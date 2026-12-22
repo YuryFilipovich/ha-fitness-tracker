@@ -160,7 +160,7 @@
   {:else if !loaded}
     <p class="muted">Loading…</p>
   {:else if !summary}
-    <p class="empty">Wrapped starts on 1 January 2027 and grows with every day you log.</p>
+    <p class="empty">The first Wrapped opens on 15 December 2027.</p>
   {:else if !cards.length}
     <p class="empty">Nothing recorded in {summary.year} yet. The first steps or exercise will start the story.</p>
   {:else}

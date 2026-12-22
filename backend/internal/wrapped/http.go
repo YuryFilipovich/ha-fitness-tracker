@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -17,6 +18,10 @@ import (
 // firstYear is the first year the app has records for.
 const firstYear = 2027
 
+// opens is the day of each year on which its Wrapped becomes available. From then
+// on it stays available.
+const opens = "12-15"
+
 type handler struct {
 	db  *sql.DB
 	now func() time.Time
@@ -25,7 +30,7 @@ type handler struct {
 type response struct {
 	// Years can be chosen, newest first.
 	Years []int `json:"years"`
-	// Summary is null before 1 January of the first year.
+	// Summary is null until the first year has opened.
 	Summary *Summary `json:"summary"`
 }
 
@@ -33,8 +38,8 @@ type response struct {
 //
 //	GET /api/people/{person_id}/wrapped?year=2027
 //
-// Without a year it answers for this year, or in January for the year that has
-// just ended.
+// A year can be asked for from 15 December on. Without a year it answers for the
+// latest one that is available.
 func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	h := handler{db, now}
 	mux.HandleFunc("GET /api/people/{person_id}/wrapped", h.get)
@@ -57,17 +62,18 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 
 	now := h.now().In(day.Location)
 	answer := response{Years: []int{}}
-	for y := now.Year(); y >= firstYear; y-- {
+	latest := now.Year()
+	if day.Of(now) < fmt.Sprintf("%d-%s", latest, opens) {
+		latest--
+	}
+	for y := latest; y >= firstYear; y-- {
 		answer.Years = append(answer.Years, y)
 	}
 	if len(answer.Years) == 0 {
 		web.JSON(w, http.StatusOK, answer)
 		return
 	}
-	year := now.Year()
-	if now.Month() == time.January && year > firstYear {
-		year--
-	}
+	year := latest
 	if q := r.URL.Query().Get("year"); q != "" {
 		if year, err = strconv.Atoi(q); err != nil || !slices.Contains(answer.Years, year) {
 			web.Error(w, http.StatusBadRequest, "There is no Wrapped for this year.")
