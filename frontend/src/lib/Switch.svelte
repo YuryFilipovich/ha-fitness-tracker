@@ -37,6 +37,8 @@
   }
   span {
     display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
     gap: 0.25rem;
   }
   input {

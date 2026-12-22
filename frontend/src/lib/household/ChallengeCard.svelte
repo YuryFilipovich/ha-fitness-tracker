@@ -169,6 +169,7 @@
     align-items: center;
   }
   .who {
+    overflow-wrap: anywhere;
     display: flex;
     align-items: center;
     gap: 0.5rem;

@@ -2,6 +2,7 @@
 
 ## 0.6.1
 
+- On an iPhone, Today should no longer scroll sideways: the hidden date field behind Other day was a little wider than the screen. Very long names no longer make a screen too wide either.
 - Fixed: on Days, 7.000 typed for steps was saved as 7. Steps can now be typed as 7000, 7,000, 7.000 or 7 000.
 - Fixed: on Days, a day opened by its date disappeared after Earlier days, and its change could no longer be undone.
 - Days adds yesterday to the list when the page stays open past midnight.

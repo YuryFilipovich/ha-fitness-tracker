@@ -276,6 +276,7 @@
     gap: 0.25rem;
   }
   .chip {
+    overflow-wrap: anywhere;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -317,6 +318,7 @@
   }
   .narrow {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
     width: 100%;
     max-width: 760px;

@@ -117,6 +117,7 @@
     border-radius: 50%;
   }
   .about {
+    overflow-wrap: anywhere;
     flex: 1;
     min-width: 0;
     display: grid;

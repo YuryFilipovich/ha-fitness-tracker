@@ -289,6 +289,7 @@
 <style>
   section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     touch-action: manipulation;
   }
@@ -317,6 +318,7 @@
   }
   ul {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 10px;
     list-style: none;
@@ -343,7 +345,7 @@
   }
   @media (min-width: 560px) {
     ul {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @media (min-width: 900px) {
@@ -354,7 +356,7 @@
       gap: 1rem;
     }
     .split ul {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .split .spark {
       display: none;
@@ -365,7 +367,7 @@
   }
   .item {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) fit-content(65%);
     align-items: center;
     column-gap: 12px;
     width: 100%;
@@ -389,9 +391,12 @@
     color: var(--text);
   }
   .name {
+    overflow-wrap: anywhere;
     font-weight: 600;
   }
   .amount {
+    overflow-wrap: anywhere;
+    text-align: right;
     font-size: 1.6rem;
     font-weight: 700;
   }

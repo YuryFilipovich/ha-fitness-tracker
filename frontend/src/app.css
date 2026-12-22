@@ -55,8 +55,7 @@ body {
   color: var(--text);
   font: 400 1rem/1.45 var(--font);
   -webkit-text-size-adjust: 100%;
-  /* A long name without spaces must not make the page wider than a phone. */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 h1,
@@ -64,6 +63,9 @@ h2,
 h3,
 p {
   margin: 0;
+  /* A long name without spaces must not make the page wider than a phone. Not for
+     everything: in a narrow row it would also split short words such as "Table". */
+  overflow-wrap: anywhere;
 }
 
 h1 {

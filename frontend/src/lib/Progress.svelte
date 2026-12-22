@@ -343,6 +343,7 @@
     min-width: 0;
   }
   .tiles button {
+    overflow-wrap: anywhere;
     display: grid;
     align-content: space-between;
     gap: 0.25rem;
@@ -375,6 +376,7 @@
     list-style: none;
   }
   li {
+    overflow-wrap: anywhere;
     display: grid;
     grid-template-columns: auto 1fr auto 3.5rem;
     align-items: center;

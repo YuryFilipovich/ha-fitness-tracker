@@ -91,6 +91,7 @@
 <style>
   .card {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
   }
   ul {
@@ -106,6 +107,7 @@
   }
   .name {
     display: grid;
+    overflow-wrap: anywhere;
     flex: 1;
     min-width: 0;
     font-weight: 600;
@@ -135,6 +137,13 @@
   li button:disabled {
     opacity: 0.3;
     cursor: default;
+  }
+  /* Room for the longest word of a name on the smallest phones. */
+  @media (max-width: 359px) {
+    li .icon {
+      min-width: 30px;
+      padding: 0;
+    }
   }
   @media (hover: hover) {
     li button:not(:disabled):hover {

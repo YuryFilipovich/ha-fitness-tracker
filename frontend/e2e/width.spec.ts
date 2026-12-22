@@ -69,3 +69,28 @@ for (const width of [320, 390, 430, 720, 1000, 1280]) {
     expect.soft(await tooWide(), 'the form').toBe(0)
   })
 }
+
+test('the smallest phone does not split ordinary words', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Ben' }).click()
+  const tabs = page.getByRole('navigation').getByRole('button')
+  for (const [tab, place, word] of [
+    ['Progress', 'button', 'Table'],
+    ['Progress', 'dt', 'Exercise'],
+    ['Settings', 'li span', 'Crunches'],
+  ]) {
+    await tabs.filter({ hasText: tab }).click()
+    const found = page.locator(`main ${place}`).filter({ hasText: word }).first()
+    await expect(found).toBeVisible()
+    const lines = await found.evaluate((el, word) => {
+      const text = [...el.childNodes].find((n) => n.textContent!.includes(word))!
+      const range = document.createRange()
+      const start = text.textContent!.indexOf(word)
+      range.setStart(text, start)
+      range.setEnd(text, start + word.length)
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+    }, word)
+    expect(lines, word).toBe(1)
+  }
+})
