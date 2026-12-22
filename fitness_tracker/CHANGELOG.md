@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0
+
+Everything new here is off until you turn it on in Settings, and each person decides for themselves. Settings has a new order: what you track comes first.
+
+- Sensors in Home Assistant: steps left, step target, streak, active day and goal status, for dashboards and automations.
+- Reminders on your own phone: steps left, a streak that would end today, and the weekly summary, at the times you choose. Nothing is sent when the day is already done.
+- Weekly summary: your week at a glance every Sunday evening, compared with the week before.
+- Weekly goals: set a target for any exercise and watch its ring fill on Today, from Monday to Sunday.
+- Weight and waist with a trend line on Progress, visible only to your own Home Assistant login.
+- Import past steps, distance and sleep from Apple Health, Samsung Health, Garmin, Fitbit, Google Fit or a CSV file. You see what would change first, and can undo it later.
+
 ## 0.6.1
 
 - On an iPhone, Today should no longer scroll sideways: the hidden date field behind Other day was a little wider than the screen. Very long names no longer make a screen too wide either.

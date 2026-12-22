@@ -31,7 +31,9 @@ for (const width of [320, 390, 430, 720, 1000, 1280]) {
     const other = await person('Schlegel')
     const { today } = await (await request.get(`api/people/${id}/progress`)).json()
     const exercises = await send('post', `api/people/${id}/exercises`, { name: long('Exercise'), unit: 'reps' })
-    const { slug } = exercises.find((x: { name: string }) => x.name === long('Exercise'))
+    const { id: exercise, slug } = exercises.find((x: { name: string }) => x.name === long('Exercise'))
+    await send('put', `api/people/${id}/weekly-goals`, { on: true })
+    await send('put', `api/people/${id}/weekly-goals/${exercise}`, { target: 1_000_000 })
     await send('put', `api/people/${id}/exercise-days/${today}/${slug}`, {
       log: { sets: [100, 100, 100], total: null },
       expected: { sets: [], total: null },

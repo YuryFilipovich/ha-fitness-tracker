@@ -3,6 +3,7 @@
   import DaySwitch from './exercises/DaySwitch.svelte'
   import ExerciseLog from './exercises/ExerciseLog.svelte'
   import Icon from './Icon.svelte'
+  import WeekGoals from './goals/WeekGoals.svelte'
   import type { Person } from './people'
   import DayRuns from './running/DayRuns.svelte'
   import { dayName, plural, whole, type Progress, type ProgressDay, type SensorStatus } from './progress'
@@ -90,6 +91,9 @@
   {/if}
   {#if progress}<div class="streaks"><Streaks {progress} /></div>{/if}
   <div class="log">
+    {#if shown}
+      <WeekGoals personId={person.id} date={shown.date} today={shown.today} {refreshes} onopen={(slug) => log?.edit(slug)} />
+    {/if}
     <ExerciseLog
       bind:this={log}
       personId={person.id}
@@ -130,7 +134,7 @@
   }
   .log {
     align-content: start;
-    gap: 10px;
+    gap: 1rem;
   }
   @media (max-width: 639px) {
     h1 {
@@ -148,7 +152,8 @@
   }
   /* A form that replaces the list gets the whole screen. */
   @media (max-width: 899px) {
-    .columns:has(:global(.back)) > :not(.log) {
+    .columns:has(:global(.back)) > :not(.log),
+    .columns:has(:global(.back)) :global([data-part='weekly-goals']) {
       display: none;
     }
   }

@@ -1,0 +1,129 @@
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import { api, explain } from '../api'
+  import Dialog from '../Dialog.svelte'
+  import DaySwitch from '../exercises/DaySwitch.svelte'
+  import { fromField, kinds, type Body, type Entry } from './body'
+
+  let { path, body, date, onsaved, onclose }: {
+    path: string
+    body: Body
+    /** The day it opens on. */
+    date: string
+    /** Gets the new state, and the entry as it was, for undoing. */
+    onsaved: (next: Body, before: Entry, deleted: boolean) => void
+    onclose: () => void
+  } = $props()
+
+  let day = $state(untrack(() => date))
+  let fields = $state<string[]>(['', ''])
+  let busy = $state(false)
+  let problem = $state('')
+  const uid = $props.id()
+
+  const entry = $derived(body.entries.find((e) => e.date === day) ?? { date: day, weight_g: null, waist_mm: null })
+  const exists = $derived(entry.weight_g !== null || entry.waist_mm !== null)
+  // The last values help to spot a slip of the finger.
+  const last = $derived(kinds.map((k) => body.entries.findLast((e) => e.date < day && e[k.id] !== null)?.[k.id]))
+
+  const fill = () => kinds.map((k) => (entry[k.id] === null ? '' : String(entry[k.id]! / k.factor)))
+  fields = untrack(fill)
+
+  function move(to: string) {
+    day = to
+    fields = fill()
+    problem = ''
+  }
+
+  async function put(values: (number | null)[]) {
+    busy = true
+    problem = ''
+    const before = { ...entry }
+    try {
+      const next = await api<Body>(`${path}/${day}`, { method: 'PUT', body: { weight_g: values[0], waist_mm: values[1] } })
+      onsaved(next, before, values.every((v) => v === null))
+    } catch (err) {
+      problem = `Not saved. ${explain(err)}`
+    } finally {
+      busy = false
+    }
+  }
+
+  function save(e: SubmitEvent) {
+    e.preventDefault()
+    if (busy) return
+    const values = kinds.map((k, i) => fromField(fields[i], k))
+    const wrong = values.find((v) => typeof v === 'string')
+    if (wrong) problem = String(wrong)
+    else if (values.every((v) => v === null)) problem = 'Enter your weight, your waist or both.'
+    else void put(values as (number | null)[])
+  }
+</script>
+
+<Dialog title={exists ? 'Edit measurements' : 'Add measurements'} {onclose}>
+  <form onsubmit={save}>
+    <div class="days"><DaySwitch date={day} today={body.today} disabled={busy} onchange={move} /></div>
+    <div class="fields">
+      {#each kinds as k, i (k.id)}
+        <div>
+          <label for="{uid}-{k.id}">{k.name}, {k.unit}</label>
+          <!-- svelte-ignore a11y_autofocus -->
+          <input
+            id="{uid}-{k.id}"
+            inputmode="decimal"
+            autocomplete="off"
+            autofocus={i === 0}
+            placeholder={last[i] ? String(last[i] / k.factor) : ''}
+            bind:value={fields[i]}
+            onfocus={(e) => e.currentTarget.select()}
+          />
+        </div>
+      {/each}
+    </div>
+    <p class="muted small">One of the two is enough. For a steady trend, measure at the same time of day.</p>
+    {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+    <button class="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+    {#if exists}<button type="button" class="btn danger" disabled={busy} onclick={() => put([null, null])}>Delete this day</button>{/if}
+  </form>
+</Dialog>
+
+<style>
+  form {
+    display: grid;
+    gap: 1rem;
+  }
+  .days {
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  input {
+    height: 68px;
+    padding: 0;
+    border-radius: 14px;
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-align: center;
+  }
+  input::placeholder {
+    color: var(--muted);
+    opacity: 0.45;
+  }
+  .small {
+    font-size: 0.875rem;
+  }
+  .danger {
+    color: var(--danger);
+  }
+</style>
