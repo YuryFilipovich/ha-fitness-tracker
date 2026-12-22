@@ -35,3 +35,15 @@ jobs:
         working-directory: backend
       - run: npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: frontend
+
+  # Most Raspberry Pi installations use this processor type.
+  test-arm:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: go test ./...
+        working-directory: backend

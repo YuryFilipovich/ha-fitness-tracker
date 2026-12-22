@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clock } from './clock.svelte'
   import ExerciseLog from './exercises/ExerciseLog.svelte'
   import Icon from './Icon.svelte'
   import type { Person } from './people'
@@ -10,7 +11,7 @@
 
   const date = () =>
     new Date().toLocaleDateString('en-GB', {
-      timeZone: 'Europe/Warsaw',
+      timeZone: clock.timeZone,
       weekday: 'long',
       day: 'numeric',
       month: 'long',

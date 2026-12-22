@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, explain } from './lib/api'
+  import { clock } from './lib/clock.svelte'
   import Icon from './lib/Icon.svelte'
   import PastDays from './lib/metrics/PastDays.svelte'
   import { phoneChoice, type Me, type Person } from './lib/people'
@@ -11,7 +12,7 @@
   import Today from './lib/Today.svelte'
 
   let people = $state<Person[]>([])
-  let me = $state<Me>({ user: null, person_id: null })
+  let me = $state<Me>({ user: null, person_id: null, time_zone: '' })
   let personId = $state<number | null>(null)
   const tabs = [
     { id: 'today', name: 'Today' },
@@ -32,6 +33,7 @@
     error = ''
     try {
       ;[people, me] = await Promise.all([api<Person[]>('api/people'), api<Me>('api/me')])
+      clock.timeZone = me.time_zone
       if (!me.user) {
         const saved = phoneChoice.get()
         me.person_id = people.some((p) => p.id === saved) ? saved : null

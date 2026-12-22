@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/day"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/exercises"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ha"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ingress"
@@ -36,6 +37,14 @@ func main() {
 func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Home Assistant passes its own time zone to every app.
+	if tz := os.Getenv("TZ"); tz != "" {
+		if err := day.Use(tz); err != nil {
+			return err
+		}
+	}
+	log.Printf("Days follow the time zone %s", day.Location)
 
 	// The defaults are the real Home Assistant values. The variables exist for
 	// development only.

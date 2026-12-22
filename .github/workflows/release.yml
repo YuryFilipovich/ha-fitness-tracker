@@ -49,7 +49,7 @@ jobs:
         with:
           context: .
           file: fitness_tracker/Dockerfile
-          platforms: linux/amd64
+          platforms: linux/amd64,linux/arm64
           push: true
           provenance: false
           build-args: BUILD_VERSION=${{ steps.version.outputs.version }}

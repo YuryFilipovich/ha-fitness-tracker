@@ -1,5 +1,6 @@
 <script lang="ts">
   import Spark from './charts/Spark.svelte'
+  import { clock } from './clock.svelte'
   import type { Person } from './people'
   import { km, whole, type Progress } from './progress'
 
@@ -17,12 +18,12 @@
 
   function syncTime(iso: string): string {
     const at = new Date(iso)
-    const format = (o: Intl.DateTimeFormatOptions) => at.toLocaleString('en-GB', { timeZone: 'Europe/Warsaw', ...o })
+    const format = (o: Intl.DateTimeFormatOptions) => at.toLocaleString('en-GB', { timeZone: clock.timeZone, ...o })
     const isToday =
       format({ dateStyle: 'short' }) ===
-      new Date().toLocaleString('en-GB', { timeZone: 'Europe/Warsaw', dateStyle: 'short' })
-    const clock = format({ hour: '2-digit', minute: '2-digit' })
-    return isToday ? clock : `${format({ day: 'numeric', month: 'short' })}, ${clock}`
+      new Date().toLocaleString('en-GB', { timeZone: clock.timeZone, dateStyle: 'short' })
+    const time = format({ hour: '2-digit', minute: '2-digit' })
+    return isToday ? time : `${format({ day: 'numeric', month: 'short' })}, ${time}`
   }
 </script>
 

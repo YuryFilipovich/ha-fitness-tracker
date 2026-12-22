@@ -16,6 +16,7 @@ import (
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/day"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ha"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ingress"
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/metrics"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/web"
 )
 
@@ -198,15 +199,16 @@ func (in *input) clean() string {
 type meResponse struct {
 	User     *ingress.User `json:"user"`      // null if Home Assistant sent no user
 	PersonID *int64        `json:"person_id"` // null until the login is linked
+	TimeZone string        `json:"time_zone"` // the one Home Assistant uses
 }
 
 func (a *api) me(w http.ResponseWriter, r *http.Request) {
 	u, ok := ingress.UserFrom(r.Context())
 	if !ok {
-		web.JSON(w, http.StatusOK, meResponse{})
+		web.JSON(w, http.StatusOK, meResponse{TimeZone: day.Location.String()})
 		return
 	}
-	res := meResponse{User: &u}
+	res := meResponse{User: &u, TimeZone: day.Location.String()}
 	var id int64
 	switch err := a.db.QueryRowContext(r.Context(), `SELECT id FROM people WHERE ha_user_id = ?`, u.ID).Scan(&id); {
 	case err == nil:
@@ -254,7 +256,7 @@ func (a *api) link(w http.ResponseWriter, r *http.Request) {
 		web.ServerError(w, err)
 		return
 	}
-	web.JSON(w, http.StatusOK, meResponse{User: &u, PersonID: &in.PersonID})
+	web.JSON(w, http.StatusOK, meResponse{User: &u, PersonID: &in.PersonID, TimeZone: day.Location.String()})
 }
 
 type sensor struct {
@@ -262,6 +264,9 @@ type sensor struct {
 	Name     string `json:"name"`
 	State    string `json:"state"`
 	Unit     string `json:"unit"`
+	// Whether the unit can be read as a distance or as a duration.
+	Distance bool `json:"distance"`
+	Sleep    bool `json:"sleep"`
 }
 
 func (a *api) listSensors(w http.ResponseWriter, r *http.Request) {
@@ -275,7 +280,10 @@ func (a *api) listSensors(w http.ResponseWriter, r *http.Request) {
 	for _, s := range states {
 		name, _ := s.Attributes["friendly_name"].(string)
 		unit, _ := s.Attributes["unit_of_measurement"].(string)
-		list = append(list, sensor{s.EntityID, name, s.State, unit})
+		list = append(list, sensor{
+			EntityID: s.EntityID, Name: name, State: s.State, Unit: unit,
+			Distance: metrics.Reads(metrics.Distance, unit), Sleep: metrics.Reads(metrics.Sleep, unit),
+		})
 	}
 	web.JSON(w, http.StatusOK, list)
 }

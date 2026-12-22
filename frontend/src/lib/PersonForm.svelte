@@ -34,9 +34,27 @@
     (err) => (sensorNote = explain(err)),
   )
 
-  function reading(id: string): string {
+  type Kind = 'steps' | 'distance' | 'sleep'
+  const units = {
+    steps: { saved: '', wanted: '' },
+    distance: { saved: 'km', wanted: 'km, m, mi, ft or yd' },
+    sleep: { saved: 'min', wanted: 'h, min or s' },
+  }
+
+  /** What the chosen sensor says now, or why it cannot be used. */
+  function check(kind: Kind, id: string): { text: string; bad?: boolean } {
     const s = sensors.find((s) => s.entity_id === id)
-    return s ? `Now: ${s.state} ${s.unit}` : ''
+    if (!s) {
+      const unknown = sensors.length > 0 && id.startsWith('sensor.') && id.length > 7
+      return { text: unknown ? 'Home Assistant has no sensor with this name.' : '', bad: true }
+    }
+    const { saved, wanted } = units[kind]
+    if (kind !== 'steps' && !s[kind]) {
+      const unit = s.unit ? `the unit “${s.unit}”` : 'no unit'
+      return { text: `This sensor has ${unit}, so it cannot be saved. It needs ${wanted}.`, bad: true }
+    }
+    const converted = saved && s.unit !== saved ? `, saved in ${saved}` : ''
+    return { text: `Now: ${s.state} ${s.unit}${converted}` }
   }
 
   async function save(e: SubmitEvent) {
@@ -70,7 +88,8 @@
   }
 </script>
 
-{#snippet sensorField(label: string, id: string, value: string, set: (v: string) => void)}
+{#snippet sensorField(kind: Kind, label: string, id: string, value: string, set: (v: string) => void)}
+  {const said = $derived(check(kind, value))}
   <div class="field">
     <label for={id}>{label}</label>
     <input
@@ -84,7 +103,7 @@
       autocorrect="off"
       spellcheck="false"
     />
-    {#if reading(value)}<small class="muted">{reading(value)}</small>{/if}
+    {#if said.text}<small class={said.bad ? 'error' : 'muted'}>{said.text}</small>{/if}
   </div>
 {/snippet}
 
@@ -107,16 +126,16 @@
     <input id="{uid}-goal" bind:value={goal} inputmode="numeric" autocomplete="off" placeholder="No goal" />
   </div>
 
-  {@render sensorField('Steps sensor', `${uid}-steps`, stepSensor, (v) => (stepSensor = v))}
-  {@render sensorField('Distance sensor', `${uid}-distance`, distanceSensor, (v) => (distanceSensor = v))}
-  {@render sensorField('Sleep sensor', `${uid}-sleep`, sleepSensor, (v) => (sleepSensor = v))}
+  {@render sensorField('steps', 'Steps sensor', `${uid}-steps`, stepSensor, (v) => (stepSensor = v))}
+  {@render sensorField('distance', 'Distance sensor', `${uid}-distance`, distanceSensor, (v) => (distanceSensor = v))}
+  {@render sensorField('sleep', 'Sleep sensor', `${uid}-sleep`, sleepSensor, (v) => (sleepSensor = v))}
   <datalist id="{uid}-sensors">
     {#each sensors as s (s.entity_id)}
       <option value={s.entity_id}>{s.name}</option>
     {/each}
   </datalist>
   <small class="muted">
-    {sensorNote || 'Sensors are optional. They come from the Home Assistant app on the iPhone.'}
+    {sensorNote || 'Sensors are optional. They usually come from the Home Assistant app on the phone. Steps and distance must count from midnight, not from the last restart of the phone.'}
   </small>
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}

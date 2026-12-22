@@ -5,6 +5,7 @@ description: Steps, exercises and runs with a year-end wrap
 url: https://github.com/YuryFilipovich/home-assistant-apps
 arch:
   - amd64
+  - aarch64
 image: ghcr.io/yuryfilipovich/fitness-tracker
 ingress: true
 ingress_port: 8099

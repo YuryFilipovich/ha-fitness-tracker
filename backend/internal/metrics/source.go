@@ -67,6 +67,26 @@ func fetch(ctx context.Context, src Source, ids []string) (time.Time, map[string
 	return started, s.Sensors, nil
 }
 
+// factors convert the units of Home Assistant to km and to minutes.
+var factors = map[Metric]map[string]float64{
+	Distance: {"km": 1, "m": 0.001, "mi": 1.609344, "ft": 0.0003048, "yd": 0.0009144},
+	Sleep:    {"min": 1, "h": 60, "s": 1.0 / 60},
+}
+
+func factorOf(m Metric, unit string) (float64, bool) {
+	if m == Steps { // a plain count, whatever the phone calls it
+		return 1, true
+	}
+	f, ok := factors[m][unit]
+	return f, ok
+}
+
+// Reads reports whether a sensor with this unit can be used for m.
+func Reads(m Metric, unit string) bool {
+	_, ok := factorOf(m, unit)
+	return ok
+}
+
 // reading converts a state to the unit that is stored: steps, km or minutes.
 // ok is false for "unavailable", "unknown" and anything else that is no number.
 func (s sensorState) reading(m Metric) (r Reading, ok bool) {
@@ -74,14 +94,8 @@ func (s sensorState) reading(m Metric) (r Reading, ok bool) {
 	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
 		return r, false
 	}
-	factor := 1.0
-	switch m {
-	case Distance:
-		factor = map[string]float64{"km": 1, "m": 0.001, "mi": 1.609344}[s.Unit]
-	case Sleep:
-		factor = map[string]float64{"min": 1, "h": 60, "s": 1.0 / 60}[s.Unit]
-	}
-	if factor == 0 { // a unit that is not known here
+	factor, ok := factorOf(m, s.Unit)
+	if !ok {
 		return r, false
 	}
 	v *= factor

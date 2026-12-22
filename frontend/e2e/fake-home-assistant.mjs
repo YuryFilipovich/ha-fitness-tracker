@@ -10,6 +10,9 @@ const sensors = [
   ['sensor.example_steps', 'Example Steps', '240', 'steps'],
   ['sensor.example_distance', 'Example Distance', '4.6', 'km'],
   ['sensor.example_sleep', 'Example Sleep', '432', 'min'],
+  ['sensor.example_miles', 'Example Miles', '1', 'mi'],
+  ['sensor.example_hours', 'Example Hours', '7.5', 'h'],
+  ['sensor.example_power', 'Example Power', '300', 'W'],
   ['light.kitchen', 'Kitchen', 'on', undefined],
 ].map(([entity_id, friendly_name, state, unit_of_measurement]) => ({
   entity_id,

@@ -12,9 +12,10 @@ export type Person = {
 export type Me = {
   user: { id: string; name: string } | null
   person_id: number | null
+  time_zone: string
 }
 
-export type Sensor = { entity_id: string; name: string; state: string; unit: string }
+export type Sensor = { entity_id: string; name: string; state: string; unit: string; distance: boolean; sleep: boolean }
 
 const key = 'fitness-person'
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte'
   import { api, explain } from '../api'
+  import { clock } from '../clock.svelte'
 
   type Field = 'steps' | 'distance_km' | 'sleep_min'
   type Day = {
@@ -50,7 +51,7 @@
 
   function syncTime(iso: string): string {
     return new Date(iso).toLocaleString('en-GB', {
-      timeZone: 'Europe/Warsaw',
+      timeZone: clock.timeZone,
       day: 'numeric',
       month: 'short',
       hour: '2-digit',
