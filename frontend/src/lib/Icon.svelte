@@ -17,6 +17,8 @@
     check: 'M5 12.500l4.500 4.500L19 7.500',
     up: 'M12 19V5M6 11l6-6l6 6',
     down: 'M12 5v14M6 13l6 6l6-6',
+    left: 'M15 5l-7 7l7 7',
+    right: 'M9 5l7 7l-7 7',
   }
   export type IconName = keyof typeof paths
 </script>

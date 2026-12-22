@@ -13,6 +13,8 @@
   import Progress from './lib/Progress.svelte'
   import Running from './lib/running/Running.svelte'
   import type { Progress as ProgressData } from './lib/progress'
+  import WeekDialog from './lib/weekly/WeekDialog.svelte'
+  import type { Weekly } from './lib/weekly/weekly'
   import Wrapped from './lib/wrapped/Wrapped.svelte'
   import Today from './lib/Today.svelte'
 
@@ -91,14 +93,16 @@
   let wrappedOpen = $state(false)
   /** Comparison and challenges. The tab appears once the person has joined. */
   let household = $state.raw<Household | null>(null)
+  let weekly = $state.raw<Weekly | null>(null)
+  let weekOpen = $state(false)
   const invitations = $derived(
     household?.challenges.filter(
       (c) => c.state !== 'finished' && c.people.some((p) => p.person_id === personId && p.status === 'invited'),
     ).length ?? 0,
   )
   let latest = 0
-  /** Belong to `progress` and `household`, so that an unchanged answer is not sent and drawn again. */
-  let tags = { progress: '', household: '' }
+  /** Belong to `progress`, `household` and `weekly`, so that an unchanged answer is not sent and drawn again. */
+  let tags = { progress: '', household: '', weekly: '' }
   /** Counts the successful refreshes, also those without a change. */
   let refreshes = $state(0)
 
@@ -107,14 +111,19 @@
     if (!id) return
     const request = ++latest
     try {
-      const [got, home] = await Promise.all([
+      const [got, home, week] = await Promise.all([
         apiIfChanged<ProgressData>(`api/people/${id}/progress`, tags.progress),
         apiIfChanged<Household>(`api/people/${id}/household`, tags.household),
+        apiIfChanged<Weekly>(`api/people/${id}/weekly`, tags.weekly),
       ])
       if (request !== latest) return
       if (home) {
         household = home.data
         tags.household = home.tag
+      }
+      if (week) {
+        weekly = week.data
+        tags.weekly = week.tag
       }
       if (got) {
         progress = got.data
@@ -134,7 +143,9 @@
     const id = personId
     progress = null
     household = null
-    tags = { progress: '', household: '' }
+    weekly = null
+    weekOpen = false
+    tags = { progress: '', household: '', weekly: '' }
     if (!id) return
     refresh(id)
     const timer = setInterval(() => document.visibilityState === 'visible' && refresh(id), 60_000)
@@ -145,6 +156,12 @@
   function changed(next: Household) {
     household = next
     tags.household = ''
+    refresh()
+  }
+
+  function weeklyChanged(next: Weekly) {
+    weekly = next
+    tags.weekly = ''
     refresh()
   }
 
@@ -215,10 +232,10 @@
       {#if progressError && view !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
       {#key person.id}
         {#if view === 'today'}
-          <Today {person} {progress} {refreshes} onsaved={() => refresh()} onopen={(date) => go('days', date)} />
+          <Today {person} {progress} {refreshes} {weekly} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} />
         {:else if view === 'progress'}
           {#if progress}
-            <Progress personId={person.id} {progress} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
+            <Progress personId={person.id} {progress} onweek={weekly?.ready ? () => (weekOpen = true) : undefined} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}
@@ -235,7 +252,7 @@
         {:else if view === 'days'}
           <div class="narrow"><PastDays personId={person.id} {openDate} now={progress?.today} sleep={person.sleep_sensor !== ''} /></div>
         {:else}
-          <div class="narrow"><Settings {people} {me} {person} {household} onhousehold={changed} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} onsaved={saved} onlink={link} /></div>
+          <div class="narrow"><Settings {people} {me} {person} {household} {weekly} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} onsaved={saved} onlink={link} /></div>
         {/if}
       {/key}
     {/if}
@@ -255,6 +272,9 @@
         </button>
       {/each}
     </nav>
+  {/if}
+  {#if weekOpen && person && weekly?.ready}
+    <WeekDialog {person} {weekly} onseen={() => refresh()} onclose={() => (weekOpen = false)} />
   {/if}
   <TrialBar />
 </div>

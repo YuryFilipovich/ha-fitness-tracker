@@ -2,17 +2,21 @@
   import PersonForm from './PersonForm.svelte'
   import ExerciseSettings from './exercises/ExerciseSettings.svelte'
   import type { Household } from './household/household'
+  import HomeSettings from './home/HomeSettings.svelte'
   import OwnCss from './customcss/OwnCss.svelte'
   import JoinSwitch from './household/JoinSwitch.svelte'
   import { visible, type Me, type Person } from './people'
   import RunningSwitch from './running/RunningSwitch.svelte'
+  import type { Weekly } from './weekly/weekly'
 
   let {
     people,
     me,
     person,
     household,
+    weekly,
     onhousehold,
+    onweekly,
     onexercises,
     onrunning,
     onsaved,
@@ -23,7 +27,9 @@
     /** The person shown in the app. */
     person: Person
     household: Household | null
+    weekly: Weekly | null
     onhousehold: (h: Household) => void
+    onweekly: (w: Weekly) => void
     /** The person's list of exercises changed. */
     onexercises: () => void
     /** Running was switched on or off for the person. */
@@ -41,7 +47,23 @@
   }
 </script>
 
-<h2>People</h2>
+<h2>What you track</h2>
+<RunningSwitch {person} onchange={onrunning} />
+
+{#if weekly}{#key person.id}<HomeSettings {person} {weekly} {onweekly} />{/key}{/if}
+
+{#if household}
+  <h2 class="next">Household</h2>
+  <JoinSwitch {person} {household} onchange={onhousehold} />
+{/if}
+
+<h2 class="next">Exercises</h2>
+{#key person.id}<ExerciseSettings {person} onchange={onexercises} />{/key}
+
+<h2 class="next">Look</h2>
+<OwnCss owner={mine?.name ?? ''} />
+
+<h2 class="next">People</h2>
 {#each people as p (p.id)}
   {#if editing === p.id}
     <PersonForm person={p} onsaved={saved} oncancel={() => (editing = null)} />
@@ -64,20 +86,6 @@
 {:else}
   <button class="btn" onclick={() => (editing = 'new')}>Add a person</button>
 {/if}
-
-<h2 class="next">Running</h2>
-<RunningSwitch {person} onchange={onrunning} />
-
-{#if household}
-  <h2 class="next">Household</h2>
-  <JoinSwitch {person} {household} onchange={onhousehold} />
-{/if}
-
-<h2 class="next">Exercises</h2>
-{#key person.id}<ExerciseSettings {person} onchange={onexercises} />{/key}
-
-<h2 class="next">Look</h2>
-<OwnCss owner={mine?.name ?? ''} />
 
 <h2 class="next">Your records</h2>
 <div data-part="export" class="card login">

@@ -43,12 +43,13 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `dialog` | A window over the page |
 | `message` | The short message with **Undo** |
 | `steps`, `sleep`, `exercises` | Today |
+| `week-ready`, `week` | The notice on Today and the weekly summary itself |
 | `streaks`, `badges`, `goal`, `active-days`, `records` | Streaks, badges and progress |
 | `chart` | A graph with bars |
 | `race`, `run-totals`, `pace`, `runs`, `run-records` | Running |
 | `challenge`, `comparison` | Together |
 | `past-day` | Days |
-| `person`, `running-switch`, `household`, `exercise-list`, `own-css`, `export`, `login` | Settings |
+| `person`, `running-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `exercise-list`, `own-css`, `export`, `login` | Settings |
 | `wrapped` | Wrapped, around the cards |
 
 The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The tabs are `today`, `progress`, `running`, `together`, `wrapped`, `days` and `settings`.

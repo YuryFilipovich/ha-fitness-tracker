@@ -288,6 +288,13 @@ func TestReminderAfterTroubleAndChanges(t *testing.T) {
 	w.ok("u1", "PUT", "/api/people/1/home/reminders", reminders)
 	w.between("2027-03-10 19:30", "2027-03-10 20:10")
 	w.sent() // choosing a time that has passed sets nothing off
+	w.ok("u1", "PUT", "/api/people/1/home/reminders", strings.Replace(reminders, "19:00", "20:30", 1))
+	w.between("2027-03-10 20:11", "2027-03-10 20:59")
+	if len(w.ha.sent) != 1 { // but one still to come counts today
+		t.Fatalf("a later time: %v", w.ha.sent)
+	}
+	w.ha.sent = nil
+	w.ok("u1", "PUT", "/api/people/1/home/reminders", reminders)
 
 	w.at("2027-03-11 18:59")
 	w.steps("2027-03-11", 4000)

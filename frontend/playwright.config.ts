@@ -22,6 +22,7 @@ export default defineConfig({
     { name: 'look', testMatch: 'look.spec.ts', dependencies: ['people'], timeout: 60_000 },
     // It adds an exercise and people to compare with, which others would see.
     { name: 'width', testMatch: 'width.spec.ts', dependencies: ['settings', 'together'], timeout: 60_000 },
+    { name: 'home', testMatch: 'home.spec.ts', dependencies: ['people'] },
     { name: 'refresh', testMatch: 'refresh.spec.ts', dependencies: ['people'] },
     {
       name: 'pc',

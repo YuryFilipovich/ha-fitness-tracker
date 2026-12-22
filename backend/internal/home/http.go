@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
@@ -234,39 +235,41 @@ func (s *Service) putReminders(w http.ResponseWriter, r *http.Request) {
 		web.ServerError(w, err)
 		return
 	}
-	// A time that has already passed starts tomorrow. Otherwise the choice itself
-	// would set off a reminder.
+	at, err := s.readyAt(r.Context(), person)
+	if err != nil {
+		web.ServerError(w, err)
+		return
+	}
 	now := s.now().In(day.Location)
-	date, clock := now.Format(time.DateOnly), now.Format("15:04")
-	skip := func(changed bool, at string) string {
-		if changed && at <= clock {
-			return date
-		}
-		return ""
-	}
-	steps := skip(was.Phone == "" || in.Steps != was.Steps || in.StepsAt != was.StepsAt, in.StepsAt)
-	streak := skip(was.Phone == "" || in.Streak != was.Streak || in.StreakAt != was.StreakAt, in.StreakAt)
-	summary := skip(was.Phone == "" || in.Summary != was.Summary, "00:00")
-	if now.Weekday() == time.Sunday {
-		if at, err := s.readyAt(r.Context(), person); err != nil {
-			web.ServerError(w, err)
-			return
-		} else if clock < at {
-			summary = ""
-		}
-	}
+	fresh := was.Phone == "" // nothing was sent before
 	_, err = s.db.ExecContext(r.Context(), `
 		INSERT INTO reminders (person_id, phone, steps, steps_at, streak, streak_at, summary, steps_done, streak_done, summary_done)
-		VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+		VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ifnull(?8, ''), ifnull(?9, ''), ifnull(?10, ''))
 		ON CONFLICT (person_id) DO UPDATE SET phone = ?2, steps = ?3, steps_at = ?4, streak = ?5, streak_at = ?6, summary = ?7,
-			steps_done = MAX(steps_done, ?8), streak_done = MAX(streak_done, ?9), summary_done = MAX(summary_done, ?10),
+			steps_done = ifnull(?8, steps_done), streak_done = ifnull(?9, streak_done), summary_done = ifnull(?10, summary_done),
 			shown = CASE phone WHEN ?2 THEN shown ELSE '' END`,
-		person, in.Phone, in.Steps, in.StepsAt, in.Streak, in.StreakAt, in.Summary, steps, streak, summary)
+		person, in.Phone, in.Steps, in.StepsAt, in.Streak, in.StreakAt, in.Summary,
+		start(fresh || in.Steps != was.Steps || in.StepsAt != was.StepsAt, in.StepsAt, now),
+		start(fresh || in.Streak != was.Streak || in.StreakAt != was.StreakAt, in.StreakAt, now),
+		start(fresh || in.Summary != was.Summary, at, now))
 	if err != nil {
 		web.ServerError(w, err)
 		return
 	}
 	web.JSON(w, http.StatusOK, in)
+}
+
+// start returns what to note as the last day of a reminder after a change, or nil to
+// leave it. A time that has already passed today starts tomorrow, because otherwise the
+// choice itself would set off a reminder. A time still to come counts today.
+func start(changed bool, at string, now time.Time) any {
+	switch {
+	case !changed:
+		return nil
+	case at <= now.Format("15:04"):
+		return now.Format(time.DateOnly)
+	}
+	return ""
 }
 
 func (s *Service) test(w http.ResponseWriter, r *http.Request) {
@@ -325,8 +328,8 @@ func (s *Service) weeklyOf(ctx context.Context, person int64) (*weekly, error) {
 	if err != nil || first == "" {
 		return out, err
 	}
-	if ready := week.Ready(s.now(), out.ReadyAt); ready >= week.Monday(first) {
-		out.Ready, out.First, out.Seen = ready, week.Monday(first), seen >= ready
+	if ready := week.Ready(s.now(), out.ReadyAt); ready >= goals.Monday(first) {
+		out.Ready, out.First, out.Seen = ready, goals.Monday(first), seen >= ready
 	}
 	return out, nil
 }
@@ -371,10 +374,9 @@ func (s *Service) putWeekly(w http.ResponseWriter, r *http.Request) {
 		_, err = s.db.ExecContext(r.Context(), `INSERT INTO weekly_summaries (person_id, wanted, ready_at) VALUES (?1, ?2, ?3)
 			ON CONFLICT (person_id) DO UPDATE SET wanted = ?2, ready_at = ?3`, person, *in.On, in.ReadyAt)
 	}
-	// As with the other reminders: a time that has passed today sets nothing off.
-	now := s.now().In(day.Location)
-	if err == nil && (!was.On || was.ReadyAt != in.ReadyAt) && now.Weekday() == time.Sunday && in.ReadyAt <= now.Format("15:04") {
-		err = s.done(r.Context(), person, "summary_done", now.Format(time.DateOnly))
+	if err == nil {
+		_, err = s.db.ExecContext(r.Context(), `UPDATE reminders SET summary_done = ifnull(?, summary_done) WHERE person_id = ?`,
+			start(!was.On || was.ReadyAt != in.ReadyAt, in.ReadyAt, s.now().In(day.Location)), person)
 	}
 	if err != nil {
 		web.ServerError(w, err)
@@ -411,7 +413,7 @@ func (s *Service) getWeek(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	monday, today := r.PathValue("monday"), day.Of(s.now())
-	if !day.Valid(monday) || week.Monday(monday) != monday || monday > today {
+	if !day.Valid(monday) || goals.Monday(monday) != monday || monday > today {
 		web.Error(w, http.StatusBadRequest, fmt.Sprintf("%q is not the Monday of a week so far.", monday))
 		return
 	}

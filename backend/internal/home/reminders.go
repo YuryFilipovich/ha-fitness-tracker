@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/week"
@@ -89,7 +90,7 @@ func (s *Service) remindPerson(ctx context.Context, r reminder, now time.Time) e
 	}
 
 	if summaryDue {
-		sum, err := week.Build(ctx, s.db, r.person, week.Monday(date), date)
+		sum, err := week.Build(ctx, s.db, r.person, goals.Monday(date), date)
 		if err != nil {
 			return err
 		}
@@ -210,6 +211,15 @@ func summaryText(w *week.Summary, person int64) ha.Notification {
 	}
 	if w.ExerciseDays > 0 {
 		parts = append(parts, "exercise on "+plural(int64(w.ExerciseDays), "day"))
+	}
+	if len(w.Goals) > 0 {
+		reached := 0
+		for _, g := range w.Goals {
+			if g.Done >= g.Target {
+				reached++
+			}
+		}
+		parts = append(parts, fmt.Sprintf("%d of %s reached", reached, plural(int64(len(w.Goals)), "weekly goal")))
 	}
 	if w.Runs > 0 {
 		parts = append(parts, strconv.FormatFloat(float64(w.RunM)/1000, 'f', 1, 64)+" km run")

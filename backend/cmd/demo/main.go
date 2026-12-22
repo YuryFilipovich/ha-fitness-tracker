@@ -29,6 +29,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/export"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/home"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/imports"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
@@ -55,6 +56,17 @@ type noSensors struct{}
 
 func (noSensors) Sensors(context.Context) ([]ha.State, error)      { return nil, nil }
 func (noSensors) Template(context.Context, string) (string, error) { return "", nil }
+
+// noHome takes sensors and reminders and does nothing with them.
+type noHome struct{}
+
+func (noHome) SetState(context.Context, string, string, map[string]any) error { return nil }
+func (noHome) RemoveState(context.Context, string) error                      { return nil }
+func (noHome) Phones(context.Context) ([]string, error) {
+	return []string{"mobile_app_annas_iphone", "mobile_app_example_tablet"}, nil
+}
+func (noHome) Notify(context.Context, string, ha.Notification) error { return nil }
+func (noHome) Clear(context.Context, string, string) error           { return nil }
 
 func run(addr, date string) error {
 	start, err := time.ParseInLocation(time.DateOnly, date, day.Location)
@@ -92,6 +104,7 @@ func run(addr, date string) error {
 	imports.Register(mux, db, now)
 	styles.Register(mux, db, true)
 	metrics.New(db, noSensors{}, now).Register(mux)
+	home.New(db, noHome{}, now).Register(mux)
 	mux.Handle("/", http.FileServerFS(ui.Files()))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -179,6 +192,13 @@ func fill(db *sql.DB, now time.Time) error {
 		return err
 	}
 	if err := fillOwn(tx, now); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`
+		INSERT INTO published_sensors VALUES (1, 'anna', 1, 0);
+		INSERT INTO reminders (person_id, phone, steps, steps_at, streak, streak_at, summary)
+			VALUES (1, 'mobile_app_annas_iphone', 1, '19:00', 1, '21:00', 1);
+		INSERT INTO weekly_summaries (person_id, wanted, ready_at) VALUES (1, 1, '19:00')`); err != nil {
 		return err
 	}
 	from := func(days int) string { return day.Of(now.AddDate(0, 0, days)) }

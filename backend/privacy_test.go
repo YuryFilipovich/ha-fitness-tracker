@@ -16,6 +16,8 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/export"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/home"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/imports"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
@@ -53,6 +55,7 @@ func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
 	body.Register(mux, db, now)
 	imports.Register(mux, db, now)
 	metrics.New(db, nil, now).Register(mux)
+	home.New(db, ha.New("http://127.0.0.1:1/", ""), now).Register(mux)
 	h := ingress.Guard(ingress.SupervisorAddr, mux)
 	call := func(user, method, path, in string) (int, string) {
 		t.Helper()
@@ -117,6 +120,7 @@ func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
 				"me", "people", "people/1/progress", "people/1/wrapped", "people/1/wrapped/2027", "people/1/wrapped?year=2027", "people/1/household",
 				"people/2/household", "people/1/badges", "people/1/runs", "people/1/export", "people/1/weekly-goals", "people/1/imports",
 				"people/1/exercises", "people/1/exercise-days/2027-12-19", "people/1/days",
+				"people/1/home", "people/1/weekly", "people/1/weeks/2027-12-13",
 			} {
 				if code, out := call(user, "GET", path, ""); holds(out) || code >= 500 {
 					t.Errorf("%s: %q can read measurements at %s (%d)", when, user, path, code)

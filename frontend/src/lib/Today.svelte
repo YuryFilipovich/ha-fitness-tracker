@@ -9,12 +9,16 @@
   import SleepCard from './SleepCard.svelte'
   import StepsToday from './StepsToday.svelte'
   import Streaks from './Streaks.svelte'
+  import type { Weekly } from './weekly/weekly'
+  import WeekReady from './weekly/WeekReady.svelte'
 
-  let { person, progress, refreshes, onsaved, onopen }: {
+  let { person, progress, refreshes, weekly, onweek, onsaved, onopen }: {
     person: Person
     progress: Progress | null
     /** Goes up with every refresh, also when `progress` stayed the same. */
     refreshes: number
+    weekly: Weekly | null
+    onweek: () => void
     onsaved: () => void
     /** Opens a past day for correction. */
     onopen: (date: string) => void
@@ -73,6 +77,7 @@
     <DaySwitch date={shown.date} today={shown.today} disabled={shown.busy} onchange={(date) => log?.show(date)} />
   </div>
 {/if}
+{#if weekly?.ready && !weekly.seen}<WeekReady {weekly} onopen={onweek} />{/if}
 {#if olderError}<p class="error" role="alert">{olderError}</p>{/if}
 <div class={['columns', { sleeps: person.sleep_sensor }]}>
   {#if progress && day && shown}

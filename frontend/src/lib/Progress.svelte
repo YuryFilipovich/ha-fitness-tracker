@@ -25,11 +25,13 @@
   import { MediaQuery } from 'svelte/reactivity'
   import Streaks from './Streaks.svelte'
 
-  let { personId, progress, sleep: tracksSleep, onopen }: {
+  let { personId, progress, sleep: tracksSleep, onweek, onopen }: {
     personId: number
     progress: Progress
     /** Without a sleep sensor, sleep is left out. */
     sleep: boolean
+    /** Opens the weekly summary, if there is one. */
+    onweek?: () => void
     onopen: (date: string) => void
   } = $props()
 
@@ -108,7 +110,10 @@
   ])
 </script>
 
-<h1>Progress</h1>
+<div class="top">
+  <h1>Progress</h1>
+  {#if onweek}<button type="button" class="btn" onclick={onweek}>Weekly summary</button>{/if}
+</div>
 
 <div class="grid">
   <section data-part="goal" class="card goal" aria-label="Step goal">
@@ -252,6 +257,13 @@
 </div>
 
 <style>
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
   .grid {
     display: grid;
     gap: 1rem;

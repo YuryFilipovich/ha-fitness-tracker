@@ -62,10 +62,28 @@ http
   })
   .listen(Number(PORT))
 
+/** What the app sent: its own sensors and the notifications. */
+const taken = { states: {}, notifications: [] }
+
 http
   .createServer((req, res) => {
     if (req.headers.authorization !== `Bearer ${TOKEN}`) return res.writeHead(401).end()
     if (req.method === 'POST' && req.url === '/core/api/template') return res.end(JSON.stringify(snapshot()))
+    if (req.url === '/core/api/services') return res.end(JSON.stringify([{ domain: 'notify', services: { notify: {}, mobile_app_example_phone: {} } }]))
+    if (req.url === '/addons/self/info') return res.end(JSON.stringify({ data: { slug: 'abc_fitness_tracker', ingress_panel: true } }))
+    if (req.url === '/test/taken') return res.end(JSON.stringify(taken))
+    if (req.method !== 'GET') {
+      const chunks = []
+      req.on('data', (c) => chunks.push(c)).on('end', () => {
+        const body = Buffer.concat(chunks).toString()
+        const id = req.url.split('/').pop()
+        if (req.url.startsWith('/core/api/services/notify/')) taken.notifications.push({ phone: id, ...JSON.parse(body) })
+        else if (req.method === 'DELETE') delete taken.states[id]
+        else taken.states[id] = JSON.parse(body)
+        res.end('{}')
+      })
+      return
+    }
     if (req.url !== '/core/api/states') return res.writeHead(404).end()
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(sensors))
   })

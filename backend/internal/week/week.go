@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 )
 
@@ -40,6 +41,7 @@ type Summary struct {
 	TargetDays   *int           `json:"target_days"` // nil without a step goal
 	ExerciseDays int            `json:"exercise_days"`
 	Exercises    []Exercise     `json:"exercises"` // the most practised first
+	Goals        []goals.Goal   `json:"goals"`     // weekly goals, if the person uses them
 	Runs         int            `json:"runs"`
 	RunM         int64          `json:"run_m"`
 	Streak       int            `json:"streak"` // active days in a row on the last day
@@ -48,15 +50,6 @@ type Summary struct {
 // Empty reports whether nothing at all was recorded.
 func (s *Summary) Empty() bool {
 	return s.Steps == nil && s.DistanceKm == nil && s.SleepMin == nil && s.ExerciseDays == 0
-}
-
-// Monday returns the first day of the week that a date is in.
-func Monday(date string) string {
-	t, err := time.Parse(time.DateOnly, date)
-	if err != nil {
-		return date
-	}
-	return t.AddDate(0, 0, -(int(t.Weekday())+6)%7).Format(time.DateOnly)
 }
 
 func addDays(date string, n int) string {
@@ -69,7 +62,7 @@ func addDays(date string, n int) string {
 
 // Build sums up the week that starts on monday, as far as it has passed today.
 func Build(ctx context.Context, db *sql.DB, person int64, monday, today string) (*Summary, error) {
-	s := &Summary{From: monday, To: addDays(monday, 6), Days: []Day{}, Exercises: []Exercise{}}
+	s := &Summary{From: monday, To: addDays(monday, 6), Days: []Day{}, Exercises: []Exercise{}, Goals: []goals.Goal{}}
 	last := min(s.To, today)
 	if last < monday {
 		return s, nil
@@ -117,6 +110,10 @@ func Build(ctx context.Context, db *sql.DB, person int64, monday, today string) 
 	s.BestDay = progress.FindBest(days, progress.StepsOf)
 	s.StepsChange = change(before, days, today)
 	if s.Streak, err = progress.StreakOn(ctx, db, person, last, today); err != nil {
+		return nil, err
+	}
+
+	if s.Goals, err = goals.Week(ctx, db, person, last); err != nil {
 		return nil, err
 	}
 
@@ -179,7 +176,7 @@ func add[T int64 | float64](sum **T, n T) {
 // Sunday at the chosen time (HH:MM), the last one before that.
 func Ready(now time.Time, at string) string {
 	now = now.In(day.Location)
-	monday := Monday(now.Format(time.DateOnly))
+	monday := goals.Monday(now.Format(time.DateOnly))
 	if now.Weekday() == time.Sunday && now.Format("15:04") >= at {
 		return monday
 	}
