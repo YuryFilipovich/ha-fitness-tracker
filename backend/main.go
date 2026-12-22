@@ -20,6 +20,7 @@ import (
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ingress"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/metrics"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/people"
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/progress"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/web"
 	"github.com/yuryfilipovich/fitness-tracker/backend/ui"
@@ -51,6 +52,7 @@ func run() error {
 	mux := http.NewServeMux()
 	people.Register(mux, db, client, time.Now)
 	exercises.Register(mux, db, time.Now)
+	progress.Register(mux, db, time.Now)
 	readings := metrics.New(db, client, time.Now)
 	readings.Register(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {

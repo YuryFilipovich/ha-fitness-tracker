@@ -1,0 +1,145 @@
+package progress
+
+import (
+	"database/sql"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
+)
+
+// The example in the specification.
+func TestGoalExample(t *testing.T) {
+	g := Goal(2027, 5_000_000, 860_000, "2027-03-02")
+	if g.Expected != 821_918 || g.DaysAhead != 2.8 || g.Status != "ahead" || g.Left != 4_140_000 ||
+		g.NeededPerDay != 13_574 || g.DailyTarget != 13_699 || *g.Finish != "2027-12-15" {
+		t.Errorf("got %+v, finish %s", g, *g.Finish)
+	}
+}
+
+func TestGoalEdges(t *testing.T) {
+	if g := Goal(2027, 5_000_000, 0, "2026-12-22"); g.Started || g.NeededPerDay != 13_699 || g.Finish != nil {
+		t.Errorf("before the year: %+v", g)
+	}
+	if g := Goal(2027, 5_000_000, 0, "2027-01-01"); !g.Started || g.Status != "on_track" || g.DaysAhead != 0 || g.Finish != nil {
+		t.Errorf("first morning: %+v", g)
+	}
+	if g := Goal(2027, 365_000, 58_000, "2027-03-02"); g.Status != "behind" || g.DaysAhead != -2 {
+		t.Errorf("behind: %+v", g)
+	}
+	if g := Goal(2027, 365_000, 59_000, "2027-03-02"); g.Status != "on_track" {
+		t.Errorf("exactly one day behind: %+v", g)
+	}
+	if g := Goal(2027, 100, 120, "2027-12-31"); g.Left != 0 || g.NeededPerDay != 0 {
+		t.Errorf("reached: %+v", g)
+	}
+}
+
+func TestFindStreak(t *testing.T) {
+	const today = "2027-03-05"
+	hit := func(d Day) bool { return d.Exercised() }
+	for _, c := range []struct {
+		name, days string // one letter per day up to today, x is a hit
+		want       Streak
+	}{
+		{"nothing", ".....", Streak{}},
+		{"today not done yet keeps the run", ".xxx.", Streak{Current: 3, Best: 3, BestFrom: "2027-03-02", BestTo: "2027-03-04"}},
+		{"today adds", "..xxx", Streak{Current: 3, Today: true, Best: 3, BestFrom: "2027-03-03", BestTo: today}},
+		{"yesterday missed", "xxx..", Streak{Best: 3, BestFrom: "2027-03-01", BestTo: "2027-03-03"}},
+		{"restart today", "xx..x", Streak{Current: 1, Today: true, Best: 2, BestFrom: "2027-03-01", BestTo: "2027-03-02"}},
+		{"the first of two equal runs is the record", "xx.xx", Streak{Current: 2, Today: true, Best: 2, BestFrom: "2027-03-01", BestTo: "2027-03-02"}},
+	} {
+		var days []Day
+		for i, r := range c.days {
+			d := Day{Date: addDays("2027-03-01", i)}
+			if r == 'x' {
+				d.Amounts = map[int64]int64{1: 10}
+			}
+			days = append(days, d)
+		}
+		if got := FindStreak(days, today, hit); got != c.want {
+			t.Errorf("%s: got %+v, want %+v", c.name, got, c.want)
+		}
+	}
+}
+
+func newDB(t *testing.T) *sql.DB {
+	t.Helper()
+	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	return db
+}
+
+func get(t *testing.T, db *sql.DB, now time.Time, path string, status int) answer {
+	t.Helper()
+	mux := http.NewServeMux()
+	Register(mux, db, func() time.Time { return now })
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+	if rec.Code != status {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+	var a answer
+	if err := json.Unmarshal(rec.Body.Bytes(), &a); err != nil && status == 200 {
+		t.Fatal(err)
+	}
+	return a
+}
+
+func TestProgress(t *testing.T) {
+	db := newDB(t)
+	if _, err := db.Exec(`
+		INSERT INTO people (id, name, colour) VALUES (1, 'A', '#ffffff'), (2, 'B', '#ffffff');
+		INSERT INTO step_goals VALUES (1, 2027, 3650000);
+		INSERT INTO daily_metrics (person_id, date, steps_auto, steps_manual, distance_km_auto) VALUES
+			(1, '2026-12-30', 10000, NULL, 7.5), -- measured against the 2027 goal
+			(1, '2026-12-31', 9999, NULL, NULL),  -- one step short
+			(1, '2027-01-01', 4000, 12000, NULL), -- corrected by hand
+			(1, '2027-01-03', 20000, NULL, NULL); -- today
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
+			(1, 1, '2027-01-02', 1, 12, ''), (1, 1, '2027-01-02', 2, 15, ''),
+			(1, 1, '2027-01-03', NULL, 40, ''),
+			(2, 1, '2027-01-03', 1, 99, '')`); err != nil {
+		t.Fatal(err)
+	}
+	// 00:30 in Warsaw on 3 January is still 2 January in UTC.
+	now := time.Date(2027, 1, 2, 23, 30, 0, 0, time.UTC)
+	a := get(t, db, now, "/api/people/1/progress", 200)
+
+	if a.Today != "2027-01-03" || a.First != "2026-12-30" {
+		t.Errorf("today %s, first %s", a.Today, a.First)
+	}
+	if len(a.Days) != historyDays || a.Days[historyDays-1].Date != a.Today {
+		t.Errorf("%d days, the last is %s", len(a.Days), a.Days[len(a.Days)-1].Date)
+	}
+	if s := a.Streaks.Active; s.Current != 3 || !s.Today || s.BestFrom != "2027-01-01" {
+		t.Errorf("active streak %+v", s)
+	}
+	if s := a.Streaks.Steps; s == nil || s.Current != 1 || s.Best != 1 {
+		t.Errorf("steps streak %+v", s)
+	}
+	if a.Goal.Done != 12_000 { // neither 2026 nor today
+		t.Errorf("done %d", a.Goal.Done)
+	}
+	if b := a.Records.Steps; b.Value != 20_000 || b.Date != "2027-01-03" {
+		t.Errorf("steps record %+v", b)
+	}
+	x := a.Exercises[0]
+	if x.Days["2027-01-02"] != 27 || x.BestDay.Value != 40 || x.BestSet.Value != 15 {
+		t.Errorf("push-ups %+v, best day %+v, best set %+v", x, x.BestDay, x.BestSet)
+	}
+
+	b := get(t, db, now, "/api/people/2/progress", 200)
+	if b.Goal != nil || b.Streaks.Steps != nil || b.Streaks.Active.Current != 1 {
+		t.Errorf("without a goal: %+v", b)
+	}
+	get(t, db, now, "/api/people/3/progress", 404)
+	get(t, db, now, "/api/people/x/progress", 404)
+}
