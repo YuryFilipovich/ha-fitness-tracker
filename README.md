@@ -1,32 +1,80 @@
-# Fitness Tracker
+# Fitness Tracker for Home Assistant
 
-A self-hosted Home Assistant app for steps, sleep, exercises and runs, with goals, streaks, household challenges and a year-end Wrapped. One small container holds a Go server, a SQLite file and Svelte screens. It opens inside Home Assistant through Ingress, so there is no second login.
+Steps, sleep, exercises and runs for everyone in your home, on your own Home Assistant. Set a step goal for the year, keep a streak, challenge each other, and see your year as a story in December.
+
+There is no account to create and no cloud: the app runs next to Home Assistant, opens in its sidebar with the login you already have, and keeps all records in its own storage on your device.
+
+![Today on a PC: a ring with the steps so far, last night's sleep and the exercises of the day](docs/images/pc-today.png)
+
+<p align="center">
+  <img src="docs/images/phone-today.png" width="31%" alt="Today on a phone, with steps, exercises and the current streak">
+  <img src="docs/images/phone-running.png" width="31%" alt="Running on a phone, with the days left until a race and an estimated finish time">
+  <img src="docs/images/phone-wrapped.png" width="31%" alt="The first Wrapped card, with one line for every day of the year">
+</p>
+
+The people and numbers in the pictures are invented.
+
+## What it does
+
+- **Steps, distance and sleep** come from sensors that Home Assistant already has, such as those of its phone app. Past days can be corrected or typed in by hand.
+- **Exercises** are logged as sets or as one total, with a timer for holds such as a plank. Eight are included. Add your own, measured by count, time, distance, or weight with repetitions.
+- **Running** shows kilometres per week and month, pace and records, and counts down to your race with an estimated finish time. Runs are typed in.
+- **Progress** compares your steps with an even pace to your goal, and adds graphs, a calendar of active days, streaks, records and badges.
+- **Together** puts the household side by side. Challenge each other, or work towards one shared target. A fair measure compares everyone with their own usual steps, so different goals do not matter.
+- **Wrapped** turns the year into cards that you can save as images. It opens every year on 15 December, for the first time in 2027.
+
+It works on a phone and on a PC, in a dark and a light look that follows your device.
+
+| Progress | Together |
+| --- | --- |
+| ![Progress: the step goal against an even pace, the streak and a calendar of active days](docs/images/pc-progress.png) | ![Together: an invitation, a shared target and a challenge between two people](docs/images/pc-together.png) |
+
+### Make it yours
+
+Each person decides what the app shows them, in **Settings**:
+
+- **Sensors and step goal:** all optional. Without a sleep sensor, sleep is left out everywhere.
+- **Exercises:** choose which ones you see, and in which order.
+- **Running:** can be switched off. Saved runs are kept.
+- **Comparison and challenges:** off until you turn them on. Each challenge has to be accepted.
+- **Look:** change it with [your own CSS](docs/custom-css.md), just for you.
+- **Your records:** download everything as CSV files.
 
 ## Install
 
 You need Home Assistant Operating System on a 64-bit PC or a 64-bit ARM device such as a Raspberry Pi 4 or 5.
 
-1. Open **Settings > Apps > Install app**. In the top-right menu choose **Repositories** and add `https://github.com/YuryFilipovich/ha-fitness-tracker`.
-2. Install **Fitness Tracker** and start it.
-3. Turn on **Show in sidebar**, open **Fitness**, add yourself and choose your own sensors.
+1. Add this repository to Home Assistant:
 
-New versions show an **Update** button in Home Assistant. [The app's page](fitness_tracker/README.md) explains which sensors work.
+   [![Add this app repository to your Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FYuryFilipovich%2Fha-fitness-tracker)
+
+   Or open **Settings > Apps > Install app**, choose **Repositories** in the top-right menu and add `https://github.com/YuryFilipovich/ha-fitness-tracker`.
+2. Install **Fitness Tracker** and start it.
+3. Turn on **Show in sidebar**, open **Fitness**, add yourself and choose your sensors.
+
+New versions show an **Update** button in Home Assistant. See the [guide](fitness_tracker/README.md) for sensors that work and everyday use, and the [changelog](fitness_tracker/CHANGELOG.md) for what is new.
+
+## Your data
+
+- Records are part of Home Assistant backups. Uninstalling the app deletes them.
+- Everyone who can open the app sees and can edit every profile. It is made for people who trust each other.
+- This repository holds only code. Never put real sensor names, addresses or health data in an issue, a commit or a test; tests use `sensor.example_*`.
 
 ## Develop
 
-Needs Go 1.27 and Node 22.
+A Go server, a SQLite file and Svelte screens, in one small container. You need Go 1.27 and Node 22.
 
 ```sh
 cd frontend && npm ci && npm run build     # screens, embedded into the Go program
 cd ../backend && go test ./...             # server tests
 cd ../frontend && npm run check && npm test
-npx playwright install chromium && npm run test:e2e   # phone-sized tests with a stand-in for Home Assistant
-docker build -f fitness_tracker/Dockerfile -t fitness-tracker .   # from the repository root
+npx playwright install chromium && npm run test:e2e   # browser tests with a stand-in for Home Assistant
+cd .. && docker build -f fitness_tracker/Dockerfile -t fitness-tracker .
 ```
 
-To try a change on a real Home Assistant, run `scripts/local-app.sh` and copy `build/fitness_tracker` into the `local_apps` share. Home Assistant treats it as a separate app with its own data.
+To look at the screens with invented data, build them, run `go run ./cmd/demo -date 2027-09-02` in `backend` and open <http://127.0.0.1:8090>. The demo uses its own temporary database and is not part of the released app. The pictures above come from it.
 
-To look at the screens with invented data, build them and run `go run ./cmd/demo -date 2027-09-02` in `backend`. It uses its own temporary database and is not part of the released app.
+To try a change on a real Home Assistant, run `scripts/local-app.sh` and copy `build/fitness_tracker` into the `local_apps` share. Home Assistant treats it as a separate app with its own data.
 
 - Database changes go into a new numbered file in `backend/internal/store/migrations/`. Never edit a file that has been released.
 - Links in the frontend are always relative (`api/people`), because the address under Ingress changes.
@@ -35,13 +83,9 @@ To look at the screens with invented data, build them and run `go run ./cmd/demo
 
 Pull requests are welcome. Please open an issue first for anything larger than a fix.
 
-## Release
+### Release
 
-Set `version` in `fitness_tracker/config.yaml`, describe the change in `CHANGELOG.md` and push both to `main`. GitHub Actions runs the tests and publishes the container. A version that is already published is never replaced. For the few minutes until it is published, Home Assistant may offer an update it cannot download yet; trying again later works.
-
-## Privacy
-
-This repository holds only code. Sensor names are entered in the app and stored in its database. Do not commit real sensor names, addresses or health data; tests use `sensor.example_*`.
+Set `version` in `fitness_tracker/config.yaml`, describe the change in `fitness_tracker/CHANGELOG.md` and push both to `main`. GitHub Actions runs the tests and publishes the container. A version that is already published is never replaced. For the few minutes until it is published, Home Assistant may offer an update it cannot download yet; trying again later works.
 
 ## Licence
 
