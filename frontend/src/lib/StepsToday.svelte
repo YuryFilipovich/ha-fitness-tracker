@@ -44,7 +44,7 @@
   }
 </script>
 
-<section class="card" aria-label="Steps">
+<section data-part="steps" class="card" aria-label="Steps">
   {#if isToday && !person.step_sensor && steps === null}
     <h2>Steps</h2>
     <p class="muted">Steps are not automatic yet. Choose the steps sensor in Settings.</p>

@@ -49,7 +49,7 @@
   }
 </script>
 
-<section class="card" aria-label="Pace">
+<section data-part="pace" class="card" aria-label="Pace">
   <header>
     <div>
       <h2>Pace</h2>

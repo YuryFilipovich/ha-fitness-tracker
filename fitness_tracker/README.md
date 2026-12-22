@@ -15,6 +15,10 @@ Runs are typed in, because Home Assistant does not receive workouts from the pho
 
 **Compare with the household** in Settings is off until each person turns it on. Then the **Together** tab shows everyone who takes part side by side, and lets them start challenges. A profile linked to a login can only be joined from that login.
 
+Exercises can be measured by count, time, distance, or weight with repetitions. **+ Your own exercise** on Today adds one. Each person chooses in Settings which exercises they see.
+
+Each person can change the look for themselves with **their own CSS** in Settings. New CSS is tried for 30 seconds first and goes back by itself if it is not kept. It cannot load anything from other servers. If something still goes wrong, turn off **Allow own CSS** on this app's **Configuration** tab in Home Assistant and restart the app. [Names and colours to use](https://github.com/YuryFilipovich/ha-fitness-tracker/blob/main/docs/custom-css.md).
+
 Everyone who can open the app sees and can edit every profile.
 
 All data stays in the app's own storage and is part of Home Assistant backups. The app stops for a moment during a backup so that the file is copied cleanly. Uninstalling the app deletes its data.

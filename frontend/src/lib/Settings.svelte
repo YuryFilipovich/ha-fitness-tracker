@@ -2,6 +2,7 @@
   import PersonForm from './PersonForm.svelte'
   import ExerciseSettings from './exercises/ExerciseSettings.svelte'
   import type { Household } from './household/household'
+  import OwnCss from './customcss/OwnCss.svelte'
   import JoinSwitch from './household/JoinSwitch.svelte'
   import type { Me, Person } from './people'
 
@@ -41,7 +42,7 @@
   {#if editing === p.id}
     <PersonForm person={p} onsaved={saved} oncancel={() => (editing = null)} />
   {:else}
-    <div class="card person">
+    <div data-part="person" class="card person">
       <span class="dot" style:background={p.colour}></span>
       <div class="about">
         <strong>{p.name}</strong>
@@ -68,8 +69,11 @@
 <h2 class="next">Exercises</h2>
 {#key person.id}<ExerciseSettings {person} onchange={onexercises} />{/key}
 
+<h2 class="next">Look</h2>
+<OwnCss owner={mine?.name ?? ''} />
+
 <h2 class="next">Your records</h2>
-<div class="card login">
+<div data-part="export" class="card login">
   <p>
     Everything saved for {person.name}, as CSV files in one zip. In Excel, open them with <strong>Data &gt; From Text/CSV</strong>.
   </p>
@@ -77,7 +81,7 @@
 </div>
 
 <h2 class="next">This login</h2>
-<div class="card login">
+<div data-part="login" class="card login">
   {#if me.user}
     <p>
       Home Assistant says you are <strong>{me.user.name || 'a user without a name'}</strong>.

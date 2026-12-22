@@ -182,7 +182,7 @@
     </p>
   {/if}
 
-  <div class="top">
+  <div class={['top', { none: weighted && !exercise.hint }]}>
     {#if !weighted}
       <div class="mode" role="group" aria-label="Enter as">
         {#each ['sets', 'total'] as const as mode}
@@ -346,6 +346,9 @@
     align-items: center;
     gap: 12px;
   }
+  .none {
+    display: none;
+  }
   .hint,
   .note {
     color: var(--muted);
@@ -431,7 +434,8 @@
     min-width: 0;
   }
   .pair :global(input) {
-    font-size: 2.25rem;
+    padding: 0 28px;
+    font-size: clamp(1.6rem, 7vw, 2.25rem);
   }
   .pair .steps {
     gap: 4px;

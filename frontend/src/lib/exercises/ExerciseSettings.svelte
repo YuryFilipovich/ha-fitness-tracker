@@ -47,7 +47,7 @@
   const measure = (x: ListItem) => (x.unit === 'reps' ? x.count_name || 'repetitions' : measures.find((m) => m.unit === x.unit)!.name.toLowerCase())
 </script>
 
-<div class="card">
+<div data-part="exercise-list" class="card">
   <p class="muted">What {person.name} sees, in this order. Everyone else has their own choice. Exercises that others add wait here as hidden, and
     hiding one keeps its records.</p>
   {#if error}<p class="error" role="alert">{error}</p>{/if}

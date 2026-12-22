@@ -1,5 +1,5 @@
 name: Fitness Tracker
-version: "0.4.1"
+version: "0.5.0"
 slug: fitness_tracker
 description: Steps, sleep, exercises and runs with goals, streaks, challenges and a year-end Wrapped
 url: https://github.com/YuryFilipovich/ha-fitness-tracker
@@ -14,3 +14,7 @@ panel_icon: mdi:run
 panel_admin: false
 homeassistant_api: true
 backup: cold
+options:
+  custom_css: true
+schema:
+  custom_css: bool

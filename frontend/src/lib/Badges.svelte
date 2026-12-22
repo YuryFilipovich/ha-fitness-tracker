@@ -41,7 +41,7 @@
   </span>
 {/snippet}
 
-<section class="card" aria-label="Badges">
+<section data-part="badges" class="card" aria-label="Badges">
   <header>
     <h2>Badges</h2>
     {#if list.length}<p class="muted">{count} of {all}</p>{/if}

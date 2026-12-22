@@ -70,7 +70,7 @@
   }
 </script>
 
-<section class="card" aria-label={title}>
+<section data-part="chart" class="card" aria-label={title}>
   <header>
     <div>
       <h2>{title}</h2>

@@ -159,7 +159,7 @@
       {#if race}
         <RaceCard {race} {runs} today={data.today} onedit={() => edit({ race })} />
       {:else}
-        <section class="card start" aria-label="Next race">
+        <section data-part="race" class="card start" aria-label="Next race">
           <h2>Running towards a race?</h2>
           <p class="muted">Add it to see the days left, how far your longest run gets you, and an estimated finish time.</p>
           <button type="button" class="btn" onclick={() => edit({ race: undefined })}>Add a race</button>
@@ -167,7 +167,7 @@
       {/if}
     </div>
 
-    <section class="card totals" aria-label="Kilometres so far">
+    <section data-part="run-totals" class="card totals" aria-label="Kilometres so far">
       {#each totals as t}
         <div>
           <span class="muted">{t.name}</span>
@@ -205,7 +205,7 @@
     </div>
     <div class="half"><PaceChart {runs} /></div>
 
-    <section class="card list" aria-label="All runs">
+    <section data-part="runs" class="card list" aria-label="All runs">
       <h2>All runs</h2>
       {#if !runs.length}
         <p class="muted">No runs yet. Type in the distance and time from your watch or phone.</p>
@@ -236,7 +236,7 @@
       {/if}
     </section>
 
-    <section class="card best" aria-label="Running records">
+    <section data-part="run-records" class="card best" aria-label="Running records">
       <h2>Records</h2>
       {#if records.length}
         <dl>

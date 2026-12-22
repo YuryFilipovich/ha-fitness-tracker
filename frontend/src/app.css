@@ -1,5 +1,7 @@
 @import '@fontsource-variable/onest';
 
+/* These variables, the classes below and the data-part names are what people's own
+   CSS builds on. Keep them, and docs/custom-css.md, in step. */
 :root {
   color-scheme: dark;
   --bg: #0b0d11;
@@ -18,6 +20,7 @@
   --sleep: #338ced;
   --run: #c23f9a;
   --radius: 20px;
+  --font: 'Onest Variable', system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: light) {
@@ -50,7 +53,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 400 1rem/1.45 'Onest Variable', system-ui, sans-serif;
+  font: 400 1rem/1.45 var(--font);
   -webkit-text-size-adjust: 100%;
 }
 

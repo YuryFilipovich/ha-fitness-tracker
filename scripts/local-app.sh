@@ -16,6 +16,7 @@ done
 # Without "image", Home Assistant builds the folder itself.
 grep -v '^image:' fitness_tracker/config.yaml > "$out/config.yaml"
 cp fitness_tracker/README.md fitness_tracker/CHANGELOG.md fitness_tracker/icon.png "$out/"
+cp -r fitness_tracker/translations "$out/"
 
 # --chmod because a network share drops the executable bit.
 cat > "$out/Dockerfile" <<'D'

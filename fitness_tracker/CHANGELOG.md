@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Your own exercises can be measured by count, time, distance in kilometres or metres, or weight with repetitions. A count can have its own word, such as laps. Add one straight from Today.
+- Each person chooses which exercises they see, and in which order. What one person adds stays hidden for the others until they turn it on.
+- Own CSS: each person can change the look in Settings, with a trial that undoes itself. The Allow own CSS option in the app's configuration switches it off for everyone.
+- Wrapped: cards for your runs and a finished race.
+
 ## 0.4.1
 
 - Faster screens, above all Progress.
