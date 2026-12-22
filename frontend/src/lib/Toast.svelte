@@ -31,7 +31,7 @@
 </script>
 
 {#if message}
-  <div class="toast" role="status">
+  <div data-part="message" class="toast" role="status">
     <span>{message.text}</span>
     {#if message.undo}<button type="button" disabled={busy} onclick={undo}>Undo</button>{/if}
   </div>

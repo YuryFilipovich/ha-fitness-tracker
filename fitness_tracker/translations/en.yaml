@@ -1,0 +1,7 @@
+configuration:
+  custom_css:
+    name: Allow own CSS
+    description: >-
+      Each person can change the look of the app for themselves in its Settings.
+      Turn this off and restart the app to show everyone the default look. Saved
+      CSS is kept.

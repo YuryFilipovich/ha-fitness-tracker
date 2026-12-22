@@ -138,7 +138,7 @@
 
 <svelte:window onkeydown={keydown} />
 
-<section aria-label="Wrapped">
+<section data-part="wrapped" aria-label="Wrapped">
   <header>
     <div>
       <h1>{summary ? `${summary.year} Wrapped` : 'Wrapped'}</h1>

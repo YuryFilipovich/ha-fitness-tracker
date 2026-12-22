@@ -193,7 +193,7 @@
   {/key}
 {/snippet}
 
-<section aria-label="Exercises">
+<section data-part="exercises" aria-label="Exercises">
   {#if exercise && !wide.current}
     <header>
       <button type="button" class="back" aria-label="Back" onclick={() => (open = null)}>‹</button>

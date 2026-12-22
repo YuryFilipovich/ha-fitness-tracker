@@ -30,6 +30,7 @@ To look at the screens with invented data, build them and run `go run ./cmd/demo
 
 - Database changes go into a new numbered file in `backend/internal/store/migrations/`. Never edit a file that has been released.
 - Links in the frontend are always relative (`api/people`), because the address under Ingress changes.
+- People's own CSS relies on the variables in `frontend/src/app.css` and on the `data-part` names. Do not rename them; describe new ones in [docs/custom-css.md](docs/custom-css.md).
 - The server accepts requests only from `172.30.32.2`, the Home Assistant Supervisor, and takes the login from its `X-Remote-User-*` headers.
 
 Pull requests are welcome. Please open an issue first for anything larger than a fix.

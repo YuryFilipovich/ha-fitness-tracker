@@ -110,7 +110,7 @@
 <h1>Progress</h1>
 
 <div class="grid">
-  <section class="card goal" aria-label="Step goal">
+  <section data-part="goal" class="card goal" aria-label="Step goal">
     {#if goal}
       <header>
         <div>
@@ -149,7 +149,7 @@
 
   <div class="streaks"><Streaks {progress} /></div>
 
-  <section class="card wide" aria-label="Active days">
+  <section data-part="active-days" class="card wide" aria-label="Active days">
     <h2>Active days in {progress.today.slice(0, 4)}</h2>
     <Heatmap days={progress.days} today={progress.today} hasGoal={goal !== null} {onopen} />
   </section>
@@ -228,7 +228,7 @@
     {/if}
   </div>
 
-  <section class="card wide" aria-label="Records">
+  <section data-part="records" class="card wide" aria-label="Records">
     <h2>Records</h2>
     {#if records.length}
       <ul>

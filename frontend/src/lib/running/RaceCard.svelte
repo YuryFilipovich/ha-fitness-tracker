@@ -32,7 +32,7 @@
   })
 </script>
 
-<section class="card" aria-label="Next race">
+<section data-part="race" class="card" aria-label="Next race">
   <header>
     <div>
       <h2>{race.name}</h2>

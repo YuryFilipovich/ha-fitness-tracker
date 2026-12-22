@@ -114,7 +114,7 @@
     <div class="measures">
       {#each shown as m (m)}
         {const top = $derived(Math.max(...period.rows.map((r) => r[m] ?? 0), m === 'usual' ? 100 : 0))}
-        <section class="card" aria-label={measures[m].name}>
+        <section data-part="comparison" class="card" aria-label={measures[m].name}>
           <header>
             <Icon name={measures[m].icon} />
             <h3>{measures[m].name}</h3>

@@ -107,7 +107,7 @@
   </div>
 {/snippet}
 
-<form class="card" onsubmit={save}>
+<form data-part="person" class="card" onsubmit={save}>
   <h2>{person ? `Edit ${person.name}` : 'Add a person'}</h2>
 
   <div class="row">

@@ -14,3 +14,7 @@ panel_icon: mdi:run
 panel_admin: false
 homeassistant_api: true
 backup: cold
+options:
+  custom_css: true
+schema:
+  custom_css: bool

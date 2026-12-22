@@ -65,7 +65,7 @@
   }
 </script>
 
-<section class="card" aria-label="Sleep">
+<section data-part="sleep" class="card" aria-label="Sleep">
   <div>
     <h2>Sleep</h2>
     <p class="muted small">{isToday ? 'Last night' : `The night to ${shortDate(day.date)}`}</p>

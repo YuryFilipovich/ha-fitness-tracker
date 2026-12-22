@@ -27,7 +27,7 @@
   )
 </script>
 
-<section class="card" aria-label="Streaks">
+<section data-part="streaks" class="card" aria-label="Streaks">
   <div class="lead">
     <span class={["flame", { lit: active.current > 0 }]}><Icon name="flame" size={34} /></span>
     <div>

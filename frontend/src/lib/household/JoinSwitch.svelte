@@ -22,7 +22,7 @@
   }
 </script>
 
-<div class="card">
+<div data-part="household" class="card">
   <label>
     <span>
       <strong>Compare {person.name} with the household</strong>

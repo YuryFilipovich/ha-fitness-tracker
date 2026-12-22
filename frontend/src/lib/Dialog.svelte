@@ -13,6 +13,7 @@
 </script>
 
 <dialog
+  data-part="dialog"
   {@attach open}
   aria-labelledby={id}
   oncancel={(e) => {

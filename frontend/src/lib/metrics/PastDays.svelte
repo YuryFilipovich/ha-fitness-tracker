@@ -183,7 +183,7 @@
   const isCorrected = (d: Day) => Object.values(d.corrected).some(Boolean)
 </script>
 
-<section class="card">
+<section data-part="past-day" class="card">
   <h2>Past days</h2>
   <p class="muted small">
     {#if lastSync}Last phone sync: {syncTime(lastSync)}{:else if today}No phone sync yet{/if}

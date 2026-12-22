@@ -27,6 +27,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/running"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/styles"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/wrapped"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/ui"
@@ -72,6 +73,7 @@ func run() error {
 	household.Register(mux, db, time.Now)
 	badges.Register(mux, db, time.Now)
 	export.Register(mux, db, time.Now)
+	styles.Register(mux, db, styles.Allowed(env("FITNESS_OPTIONS", "/data/options.json")))
 	readings := metrics.New(db, client, time.Now)
 	readings.Register(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {

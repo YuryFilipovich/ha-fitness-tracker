@@ -37,7 +37,7 @@
   let sure = $state(false)
 </script>
 
-<section class="card" aria-label={challenge.name}>
+<section data-part="challenge" class="card" aria-label={challenge.name}>
   <header>
     <h3>{challenge.name}</h3>
     <p class="muted">{time}</p>

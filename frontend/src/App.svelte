@@ -2,6 +2,8 @@
   import { api, apiIfChanged, explain } from './lib/api'
   import type { Household } from './lib/household/household'
   import Together from './lib/household/Together.svelte'
+  import { ownCss } from './lib/customcss/own-css.svelte'
+  import TrialBar from './lib/customcss/TrialBar.svelte'
   import { clock } from './lib/clock.svelte'
   import Icon from './lib/Icon.svelte'
   import PastDays from './lib/metrics/PastDays.svelte'
@@ -43,6 +45,7 @@
         const saved = phoneChoice.get()
         me.person_id = people.some((p) => p.id === saved) ? saved : null
       }
+      await ownCss.load(me.person_id)
       personId = me.person_id
       ready = true
     } catch (err) {
@@ -61,6 +64,7 @@
         me.person_id = id
       }
       personId = id
+      await ownCss.load(id)
     } catch (err) {
       error = explain(err)
       me = { ...me } // puts the select back to the saved person
@@ -142,6 +146,11 @@
     refresh()
   }
 
+  // Own CSS must never take away the way back to the setting that removes it.
+  $effect(() => {
+    if (ready && person && tab && ownCss.applied) return ownCss.watch()
+  })
+
   function go(to: typeof tab, date = '') {
     openDate = date
     tab = to
@@ -152,9 +161,9 @@
 
 <svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && refresh()} />
 
-<div class="app">
+<div class="app" data-tab={ready && person ? tab : undefined}>
   {#if ready && person}
-    <header>
+    <header data-part="header">
       <div class="people" role="group" aria-label="Person">
         {#each people as p (p.id)}
           <button class="chip" aria-pressed={p.id === personId} onclick={() => (personId = p.id)}>
@@ -165,11 +174,18 @@
     </header>
   {/if}
 
-  <main>
+  <main data-part="main">
     {#if error}
       <div class="card notice" role="alert">
         <p class="error">{error}</p>
         {#if !ready}<button class="btn" onclick={load}>Try again</button>{/if}
+      </div>
+    {/if}
+
+    {#if ownCss.hidden && ready && person}
+      <div class="card notice" role="alert">
+        <p>Your own CSS hides buttons that are needed to change it back, so the app shows its default look.</p>
+        {#if tab !== 'settings'}<button class="btn" onclick={() => go('settings')}>Open Settings</button>{/if}
       </div>
     {/if}
 
@@ -224,15 +240,21 @@
   </main>
 
   {#if ready && person}
-    <nav aria-label="Main">
+    <nav data-part="nav" aria-label="Main">
       {#each tabs.filter((t) => (t.id !== 'wrapped' || wrappedOpen) && (t.id !== 'together' || household?.joined)) as t (t.id)}
-        <button aria-current={tab === t.id ? 'page' : undefined} onclick={() => go(t.id)}>
+        <button
+          data-tab={t.id}
+          data-needed={t.id === 'settings' ? '' : undefined}
+          aria-current={tab === t.id ? 'page' : undefined}
+          onclick={() => go(t.id)}
+        >
           <Icon name={t.id} />{t.name}
           {#if t.id === 'together' && invitations}<span class="count" aria-label="{invitations} new">{invitations}</span>{/if}
         </button>
       {/each}
     </nav>
   {/if}
+  <TrialBar />
 </div>
 
 <style>

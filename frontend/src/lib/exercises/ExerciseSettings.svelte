@@ -58,7 +58,7 @@
   }
 </script>
 
-<div class="card">
+<div data-part="exercise-list" class="card">
   <p class="muted">Everyone in the household uses this list. Hidden exercises keep their records.</p>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <ul aria-label="Exercise list">
