@@ -264,6 +264,8 @@
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
+    /* The page only moves up and down. What is wider scrolls inside its own card. */
+    overflow-x: clip;
   }
   header {
     padding: 0.75rem 1rem 0;
@@ -283,6 +285,7 @@
     border-radius: 22px;
     background: none;
     color: var(--muted);
+    text-align: start;
   }
   .chip[aria-pressed='true'] {
     background: var(--surface-2);
@@ -293,6 +296,7 @@
     opacity: 0.6;
   }
   .dot {
+    flex: none;
     width: 28px;
     height: 28px;
     border: 7px solid var(--surface-2);
@@ -304,6 +308,7 @@
   main {
     flex: 1;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 1rem;
     width: 100%;
