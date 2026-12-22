@@ -6,6 +6,7 @@
   import { newKey, typedWhole } from '../key'
   import { shortDate } from '../progress'
   import { measures, type Household, type Measure, type Member } from './household'
+  import { visible } from '../people'
 
   let { me, running, household, onsaved, onclose }: {
     me: Member
@@ -161,7 +162,7 @@
       {#each others as m (m.id)}
         <label class="person">
           <input type="checkbox" value={m.id} bind:group={invited} />
-          <i style:background={m.colour}></i>{m.name}
+          <i style:background={visible(m.colour)}></i>{m.name}
         </label>
       {/each}
       <small class="muted">They take part once they accept.</small>

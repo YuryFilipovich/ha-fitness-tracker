@@ -93,7 +93,7 @@
       <Spark
         values={nights.map((d) => d.sleep_min ?? 0)}
         colour="var(--sleep)"
-        label="Sleep in 7 nights: {nights.map((d) => (d.sleep_min === null ? 'no data' : hours(d.sleep_min))).join(', ')}"
+        label="Sleep in the last {nights.length} nights: {nights.map((d) => (d.sleep_min === null ? 'no data' : hours(d.sleep_min))).join(', ')}"
       />
       <small class="muted">{isToday ? 'Last 7 nights' : 'The 7 nights up to then'}</small>
     </div>

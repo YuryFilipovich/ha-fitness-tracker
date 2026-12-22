@@ -1,7 +1,7 @@
 <script lang="ts">
   import { addDays } from './exercises/log'
   import Icon from './Icon.svelte'
-  import { plural, weekday, type Progress } from './progress'
+  import { plural, weekday, whole, type Progress } from './progress'
 
   let { progress }: { progress: Progress } = $props()
 
@@ -50,7 +50,7 @@
     {#each others as o}
       <div>
         <dt><i style:background={o.colour}></i>{o.name}</dt>
-        <dd><strong>{plural(o.streak!.current, 'day')}</strong> <span class="muted">best {o.streak!.best}</span></dd>
+        <dd><strong>{plural(o.streak!.current, 'day')}</strong> <span class="muted">best {whole(o.streak!.best)}</span></dd>
       </div>
     {/each}
     <div>

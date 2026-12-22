@@ -22,10 +22,14 @@
 
   const cards = $derived(summary ? story(summary, person.name) : [])
 
+  let wanted: number | undefined
+
   async function load(year?: number) {
+    wanted = year
     error = ''
     try {
       const got = await api<Answer>(`api/people/${person.id}/wrapped${year ? `?year=${year}` : ''}`)
+      if (wanted !== year) return // another year was chosen meanwhile
       years = got.years
       // Without a sleep sensor, sleep is left out everywhere.
       summary = person.sleep_sensor || !got.summary ? got.summary : { ...got.summary, sleep: null }
@@ -33,7 +37,7 @@
       active = 0
       track?.scrollTo({ left: 0, behavior: 'instant' })
     } catch (err) {
-      error = explain(err)
+      if (wanted === year) error = explain(err)
     }
   }
   $effect(() => {
@@ -156,7 +160,7 @@
   {#if error}
     <div class="empty" role="alert">
       <p class="error">{error}</p>
-      <button class="btn" onclick={() => load(summary?.year)}>Try again</button>
+      <button class="btn" onclick={() => load(wanted)}>Try again</button>
     </div>
   {:else if !loaded}
     <p class="muted">Loading…</p>
@@ -190,7 +194,7 @@
     {#if summary.missing.length}
       <p class="muted missing">
         {plural(summary.missing.length, 'day has', 'days have')} no step count: {dates(summary.missing)}. You can copy
-        the numbers from the Health app under Days.
+        the numbers from your phone's health app under Days.
       </p>
     {/if}
   {/if}

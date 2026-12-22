@@ -115,7 +115,7 @@
         </div>
       {/if}
     </div>
-    <p class="muted small legend"><i class="dot"></i>One run <i class="avg"></i>Average of 5 runs · higher is faster</p>
+    <p class="muted small legend"><span><i class="dot"></i>One run</span><span><i class="avg"></i>Average of 5 runs</span><span>Higher is faster</span></p>
   {/if}
 </section>
 
@@ -188,8 +188,12 @@
   .legend {
     display: flex;
     flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+  .legend span {
+    display: inline-flex;
     align-items: center;
-    gap: 0.25rem 0.5rem;
+    gap: 0.5rem;
   }
   i.dot {
     width: 9px;
@@ -199,7 +203,6 @@
   }
   i.avg {
     width: 18px;
-    margin-left: 0.5rem;
     border-top: 2.5px solid var(--run);
   }
   .tip {

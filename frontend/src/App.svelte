@@ -7,7 +7,7 @@
   import { clock } from './lib/clock.svelte'
   import Icon from './lib/Icon.svelte'
   import PastDays from './lib/metrics/PastDays.svelte'
-  import { phoneChoice, type Me, type Person } from './lib/people'
+  import { phoneChoice, visible, type Me, type Person } from './lib/people'
   import PersonForm from './lib/PersonForm.svelte'
   import Settings from './lib/Settings.svelte'
   import Progress from './lib/Progress.svelte'
@@ -56,7 +56,7 @@
   }
   load()
 
-  /** Remembers which person this login, or this phone, belongs to. */
+  /** Remembers which person this login, or this device, belongs to. */
   async function link(id: number) {
     error = ''
     try {
@@ -169,7 +169,7 @@
       <div class="people" role="group" aria-label="Person">
         {#each people as p (p.id)}
           <button class="chip" aria-pressed={p.id === personId} onclick={() => (personId = p.id)}>
-            <span class="dot" style:background={p.colour}></span>{p.name}
+            <span class="dot" style:background={visible(p.colour)}></span>{p.name}
           </button>
         {/each}
       </div>
@@ -198,7 +198,7 @@
         <h1>Who is using this app?</h1>
         {#each people as p (p.id)}
           <button class="btn who" onclick={() => link(p.id)}>
-            <span class="dot" style:background={p.colour}></span>{p.name}
+            <span class="dot" style:background={visible(p.colour)}></span>{p.name}
           </button>
         {/each}
         {#if people.length === 0 || adding}
@@ -233,7 +233,7 @@
         {:else if view === 'wrapped'}
           <Wrapped {person} />
         {:else if view === 'days'}
-          <div class="narrow"><PastDays personId={person.id} {openDate} sleep={person.sleep_sensor !== ''} /></div>
+          <div class="narrow"><PastDays personId={person.id} {openDate} now={progress?.today} sleep={person.sleep_sensor !== ''} /></div>
         {:else}
           <div class="narrow"><Settings {people} {me} {person} {household} onhousehold={changed} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} onsaved={saved} onlink={link} /></div>
         {/if}

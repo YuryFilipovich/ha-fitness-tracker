@@ -21,12 +21,37 @@ export type Sensor = { entity_id: string; name: string; state: string; unit: str
 
 const key = 'fitness-person'
 
-/** The person chosen on this phone, used when Home Assistant sends no login. */
+/** The person chosen on this device, used when Home Assistant sends no login. */
 export const phoneChoice = {
   get(): number | null {
-    return Number(localStorage.getItem(key)) || null
+    try {
+      return Number(localStorage.getItem(key)) || null
+    } catch {
+      return null // local storage is not available
+    }
   },
   set(id: number) {
-    localStorage.setItem(key, String(id))
+    try {
+      localStorage.setItem(key, String(id))
+    } catch {
+      // The app asks again next time.
+    }
   },
+}
+
+function luminance(rgb: number[]): number {
+  const [r, g, b] = rgb.map((v) => (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/**
+ * A person's colour for bars, lines and dots. White would vanish in the light look and
+ * black in the dark one, so colours close to either are mixed with grey.
+ */
+export function visible(colour: string): string {
+  const rgb = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16))
+  const light = luminance(rgb)
+  const [onWhite, onDark] = [1.05 / (light + 0.05), (light + 0.05) / 0.058]
+  if (onWhite >= 1.5 && onDark >= 1.5) return colour
+  return '#' + rgb.map((v) => Math.round((v + 128) / 2).toString(16).padStart(2, '0')).join('')
 }

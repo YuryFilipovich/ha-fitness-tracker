@@ -5,7 +5,7 @@
   import Icon from './Icon.svelte'
   import type { Person } from './people'
   import DayRuns from './running/DayRuns.svelte'
-  import { dayName, plural, type Progress, type ProgressDay, type SensorStatus } from './progress'
+  import { dayName, plural, whole, type Progress, type ProgressDay, type SensorStatus } from './progress'
   import SleepCard from './SleepCard.svelte'
   import StepsToday from './StepsToday.svelte'
   import Streaks from './Streaks.svelte'
@@ -64,7 +64,7 @@
   <h1>{shown ? dayName(shown.date) : 'Today'}</h1>
   {#if progress?.streaks.active.current}
     <span class="streak" aria-label="Active streak: {plural(progress.streaks.active.current, 'day')}">
-      <Icon name="flame" size={20} />{progress.streaks.active.current}
+      <Icon name="flame" size={20} />{whole(progress.streaks.active.current)}
     </span>
   {/if}
 </header>

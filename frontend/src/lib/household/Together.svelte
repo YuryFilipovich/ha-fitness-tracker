@@ -1,7 +1,7 @@
 <script lang="ts">
   import { api, explain } from '../api'
   import Icon from '../Icon.svelte'
-  import type { Person } from '../people'
+  import { visible, type Person } from '../people'
   import { shortDate } from '../progress'
   import ChallengeCard from './ChallengeCard.svelte'
   import ChallengeForm from './ChallengeForm.svelte'
@@ -131,7 +131,7 @@
                   <strong>{formatScore(value, m)}</strong>
                 {/if}
                 <span class="bar">
-                  {#if value}<span style:width="{(value / top) * 100}%" style:background={member.colour}></span>{/if}
+                  {#if value}<span style:width="{(value / top) * 100}%" style:background={visible(member.colour)}></span>{/if}
                   {#if m === 'usual'}<i style:left="{(100 / top) * 100}%"></i>{/if}
                 </span>
               </li>

@@ -3,6 +3,7 @@
   import { daysBetween } from '../running/running'
   import CourseChart from './CourseChart.svelte'
   import { formatScore, measures, standings, verdict, type Challenge, type Member } from './household'
+  import { visible } from '../people'
 
   let { challenge, members, today, me, mayChange, busy, onanswer, ondelete }: {
     challenge: Challenge
@@ -70,7 +71,7 @@
       >
         {#each list as s (s.member.id)}
           {#if s.score > 0}
-            <span style:width="{(s.score / Math.max(goal, total)) * 100}%" style:background={s.member.colour}></span>
+            <span style:width="{(s.score / Math.max(goal, total)) * 100}%" style:background={visible(s.member.colour)}></span>
           {/if}
         {/each}
       </div>
@@ -82,10 +83,10 @@
       <ol>
         {#each list as s (s.member.id)}
           <li>
-            <span class="who"><i style:background={s.member.colour}></i>{s.member.name}</span>
+            <span class="who"><i style:background={visible(s.member.colour)}></i>{s.member.name}</span>
             <strong>{formatScore(s.score, challenge.measure)}</strong>
             {#if challenge.mode === 'versus'}
-              <span class="bar"><span style:width="{(s.score / highest) * 100}%" style:background={s.member.colour}></span></span>
+              <span class="bar"><span style:width="{(s.score / highest) * 100}%" style:background={visible(s.member.colour)}></span></span>
             {/if}
           </li>
         {/each}

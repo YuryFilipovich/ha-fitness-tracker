@@ -3,6 +3,7 @@
   import { api, explain } from '../api'
   import { clock } from '../clock.svelte'
   import { firstDate } from '../exercises/log'
+  import { typedNumber, typedWhole } from '../key'
 
   type Field = 'steps' | 'distance_km' | 'sleep_min'
   type Day = {
@@ -17,9 +18,11 @@
 
   const PAGE = 7
 
-  let { personId, openDate = '', sleep: tracksSleep }: {
+  let { personId, openDate = '', now, sleep: tracksSleep }: {
     personId: number
     openDate?: string
+    /** Today as the rest of the app knows it. A new day adds yesterday to the list. */
+    now?: string
     /** Without a sleep sensor, sleep is left out. */
     sleep: boolean
   } = $props()
@@ -85,7 +88,9 @@
     today = got.today
     lastSync = got.last_sync
     const past = got.days.filter((d) => d.date < got.today)
-    days = from ? past : past.slice(0, PAGE)
+    const list = from ? past : past.slice(0, PAGE)
+    // A day opened by its date stays, because it may be open or about to be undone.
+    days = [...list, ...days.filter((d) => d.date < (list.at(-1)?.date ?? ''))]
   }
 
   untrack(() =>
@@ -94,6 +99,16 @@
       if (openDate) await show(openDate)
     }),
   )
+
+  $effect(() => {
+    if (!now || open) return
+    const day = now
+    // Only a new day or a closed form starts this, not its own result: a lost connection
+    // would otherwise make it try again without a pause.
+    untrack(() => {
+      if (today && day > today && !busy) run(() => load(shift(day, -shown)))
+    })
+  })
 
   const earlier = () =>
     run(async () => {
@@ -111,7 +126,7 @@
   async function show(date: string) {
     if (!days.some((d) => d.date === date)) {
       const got = await api<Answer>(`${base}?from=${date}&to=${date}`)
-      days = [...days, ...got.days]
+      days = [...days, ...got.days].sort((a, b) => b.date.localeCompare(a.date))
     }
     if (open !== date) edit(days.find((d) => d.date === date)!)
     await tick()
@@ -133,12 +148,6 @@
     }
   }
 
-  /** A typed number, null for an empty field, or NaN. A comma works as a decimal point. */
-  function number(text: string): number | null {
-    const t = text.replace(/\s/g, '').replace(',', '.')
-    return t === '' ? null : /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN
-  }
-
   function put(date: string, change: Change, undoable: boolean) {
     return run(async () => {
       const before = days.find((d) => d.date === date)!
@@ -154,14 +163,17 @@
   function save(e: SubmitEvent) {
     e.preventDefault()
     if (!editing) return
-    const steps = number(form.steps)
-    const km = number(form.km)
-    const hours = number(form.hours)
-    const minutes = number(form.minutes)
-    if ([steps, km, hours, minutes].some((n) => Number.isNaN(n)) || !Number.isInteger(steps ?? 0)) {
-      formError = 'Use numbers only.'
-      return
-    }
+    const steps = typedWhole(form.steps)
+    const km = typedNumber(form.km)
+    const hours = typedNumber(form.hours)
+    const minutes = typedNumber(form.minutes)
+    error = ''
+    formError = Number.isNaN(steps)
+      ? 'Steps must be a whole number.'
+      : [km, hours, minutes].some((n) => Number.isNaN(n))
+        ? 'Use numbers only.'
+        : ''
+    if (formError) return
     const sleep = hours === null && minutes === null ? null : Math.round((hours ?? 0) * 60 + (minutes ?? 0))
     const change: Change = {}
     if (steps !== editing.steps) change.steps = steps

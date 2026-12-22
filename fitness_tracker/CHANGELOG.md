@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1
+
+- Fixed: on Days, 7.000 typed for steps was saved as 7. Steps can now be typed as 7000, 7,000, 7.000 or 7 000.
+- Fixed: on Days, a day opened by its date disappeared after Earlier days, and its change could no longer be undone.
+- Days adds yesterday to the list when the page stays open past midnight.
+- People who chose white, black or a similar colour can now see their bars and lines in Together.
+- Wrapped: the first card always explains its exercise dots, and Try again loads the year that was chosen.
+- Clearer texts, tidier totals and graph legend on Running.
+
 ## 0.6.0
 
 - Running is optional: each person can switch it off in Settings. Saved runs and races are kept.

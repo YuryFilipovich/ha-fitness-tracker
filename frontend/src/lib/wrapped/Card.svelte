@@ -181,11 +181,11 @@
     </text>
     <text x="540" y="1172" font-size="40" font-weight="500" text-anchor="middle" fill={g.text}>{card.notes[0]}</text>
     <g font-size="34" fill={g.soft}>
-      {#if summary.steps && summary.exercises}
+      {#if summary.steps && /[23]/.test(calendar)}
         <circle cx="372" cy="1223" r="9" fill={ORANGE} /><text x="394" y="1235">steps</text>
         <circle cx="552" cy="1223" r="9" fill={TEAL} /><text x="574" y="1235">exercise</text>
       {:else}
-        <text x="540" y="1235" text-anchor="middle">{summary.steps ? 'Longer means more steps' : 'Dots are exercise days'}</text>
+        <text x="540" y="1235" text-anchor="middle">{summary.steps ? 'Longer means more steps' : /[23]/.test(calendar) ? 'Dots are exercise days' : ''}</text>
       {/if}
     </g>
   {:else if card.id === 'steps' && summary.steps}

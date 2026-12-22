@@ -4,7 +4,7 @@
   import type { Household } from './household/household'
   import OwnCss from './customcss/OwnCss.svelte'
   import JoinSwitch from './household/JoinSwitch.svelte'
-  import type { Me, Person } from './people'
+  import { visible, type Me, type Person } from './people'
   import RunningSwitch from './running/RunningSwitch.svelte'
 
   let {
@@ -47,7 +47,7 @@
     <PersonForm person={p} onsaved={saved} oncancel={() => (editing = null)} />
   {:else}
     <div data-part="person" class="card person">
-      <span class="dot" style:background={p.colour}></span>
+      <span class="dot" style:background={visible(p.colour)}></span>
       <div class="about">
         <strong>{p.name}</strong>
         <small class="muted">
@@ -95,7 +95,7 @@
       {mine ? `The app opens on ${mine.name}.` : 'This login is not linked to a person yet.'}
     </p>
   {:else}
-    <p>Home Assistant did not say who is logged in, so this phone remembers the person you choose.</p>
+    <p>Home Assistant did not say who is logged in, so this device remembers the person you choose.</p>
   {/if}
   <label for="link">Open the app as</label>
   <select id="link" value={me.person_id ?? ''} onchange={(e) => onlink(Number(e.currentTarget.value))}>

@@ -312,7 +312,7 @@
   }
   .totals div {
     display: grid;
-    align-content: center;
+    align-content: start;
     min-width: 0;
   }
   .totals strong {
@@ -459,6 +459,9 @@
     .half {
       grid-column: span 2;
       align-content: stretch;
+    }
+    .totals div {
+      align-content: center;
     }
     .totals {
       grid-template-columns: 1fr;

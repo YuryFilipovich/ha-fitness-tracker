@@ -3,6 +3,7 @@
   import { compact, shortDate, ticks } from '../progress'
   import { daysBetween } from '../running/running'
   import { formatScore, type Challenge, type Member } from './household'
+  import { visible } from '../people'
 
   /** How a challenge went, day by day: one line per person. */
   let { challenge, members }: { challenge: Challenge; members: Member[] } = $props()
@@ -64,9 +65,9 @@
       {#if days > 1}<text x={width - right} y={height - 6} text-anchor="end">{shortDate(challenge.to)}</text>{/if}
       {#if active !== null}<line class="hair" x1={x(active)} x2={x(active)} y1={top} y2={height - bottom} />{/if}
       {#each lines as l (l.member.id)}
-        <path d={path(l.course)} stroke={l.member.colour} />
+        <path d={path(l.course)} stroke={visible(l.member.colour)} />
         {#each [active !== null && active < l.course.length ? active : l.course.length - 1] as i}
-          <circle cx={x(i)} cy={y(l.course[i])} r="5" fill={l.member.colour} />
+          <circle cx={x(i)} cy={y(l.course[i])} r="5" fill={visible(l.member.colour)} />
         {/each}
       {/each}
     </svg>
@@ -75,7 +76,7 @@
         <span>{shortDate(addDays(challenge.from, active))}</span>
         {#each lines as l (l.member.id)}
           {#if active < l.course.length}
-            <span><i style:background={l.member.colour}></i>{l.member.name} <b>{formatScore(l.course[active], challenge.measure)}</b></span>
+            <span><i style:background={visible(l.member.colour)}></i>{l.member.name} <b>{formatScore(l.course[active], challenge.measure)}</b></span>
           {/if}
         {/each}
       </div>
