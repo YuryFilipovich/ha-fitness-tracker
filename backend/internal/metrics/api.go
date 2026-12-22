@@ -67,6 +67,7 @@ type dayChange struct {
 // Register adds the past-days API.
 func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/people/{person_id}/days", s.listDays)
+	mux.HandleFunc("GET /api/people/{person_id}/sensor-status", s.sensorStatus)
 	mux.HandleFunc("PUT /api/people/{person_id}/days/{date}", s.putDay)
 }
 
@@ -168,9 +169,9 @@ func (s *Service) putDay(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusBadRequest, "Dates must look like 2027-03-02.")
 		return
 	}
-	// Correcting today would freeze it while steps are still being counted.
-	if date >= day.Of(s.now()) {
-		web.Error(w, http.StatusBadRequest, "Only past days can be corrected.")
+	today := day.Of(s.now())
+	if date > today {
+		web.Error(w, http.StatusBadRequest, "The date is in the future.")
 		return
 	}
 	var c dayChange
@@ -178,6 +179,11 @@ func (s *Service) putDay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
+	// Correcting today would freeze it while steps are still being counted. The
+	// night that ended this morning is over, so its sleep can be entered.
+	case date == today && (c.Steps.sent || c.DistanceKm.sent):
+		web.Error(w, http.StatusBadRequest, "Steps and distance can only be corrected for past days.")
+		return
 	case !c.Steps.validWhole(maxSteps):
 		web.Error(w, http.StatusBadRequest, "Steps must be a whole number from 0 to 200,000.")
 		return

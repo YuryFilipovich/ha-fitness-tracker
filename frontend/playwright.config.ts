@@ -14,6 +14,7 @@ export default defineConfig({
     { name: 'people', testMatch: 'people.setup.ts', dependencies: ['shell'] },
     { name: 'exercises', testMatch: 'exercises.spec.ts', dependencies: ['people'] },
     { name: 'progress', testMatch: 'progress.spec.ts', dependencies: ['people'] },
+    { name: 'today', testMatch: 'today.spec.ts', dependencies: ['people'], timeout: 90_000 },
     {
       name: 'pc',
       testMatch: 'pc.spec.ts',

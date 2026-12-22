@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 )
 
@@ -19,10 +20,13 @@ type Service struct {
 	db  *sql.DB
 	src Source
 	now func() time.Time
+
+	mu     sync.Mutex
+	status map[statusKey]statusEntry // the latest reading of each sensor
 }
 
 func New(db *sql.DB, src Source, now func() time.Time) *Service {
-	return &Service{db: db, src: src, now: now}
+	return &Service{db: db, src: src, now: now, status: map[statusKey]statusEntry{}}
 }
 
 // Run polls until ctx is cancelled. A failed poll is logged and tried again.
@@ -61,12 +65,16 @@ func (s *Service) Poll(ctx context.Context) error {
 	}
 	started, states, err := fetch(ctx, s.src, ids)
 	if err != nil {
+		for _, sn := range sensors {
+			s.setStatus(sn, Status{Condition: Unreachable})
+		}
 		return err
 	}
 	var errs []error
 	for _, sn := range sensors {
 		r, ok := states[sn.entityID].reading(sn.metric)
 		if !ok {
+			s.setStatus(sn, Status{Condition: NoValue})
 			continue
 		}
 		if err := s.handle(ctx, sn, r, started); err != nil {
@@ -132,8 +140,10 @@ func (s *Service) handle(ctx context.Context, sn sensor, r Reading, started time
 	d := decide(sn.metric, r, prev, started, s.now())
 	switch d.action {
 	case wait:
+		s.setStatus(sn, Status{Condition: d.waiting, Value: &r.Value})
 		return nil
 	case skip:
+		s.setStatus(sn, Status{Condition: Saved, Value: &r.Value, Day: prev.Day})
 		// Reported only moves past Changed when the phone itself sent the value.
 		if r.Reported.Sub(r.Changed) < time.Second {
 			return nil
@@ -168,7 +178,11 @@ func (s *Service) handle(ctx context.Context, sn sensor, r Reading, started time
 	if err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	s.setStatus(sn, Status{Condition: Saved, Value: &r.Value, Day: d.day})
+	return nil
 }
 
 // stamp has a fixed width, so stored times also sort as text.

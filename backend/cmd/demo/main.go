@@ -99,8 +99,8 @@ func fill(db *sql.DB, now time.Time) error {
 	}
 	defer tx.Rollback()
 	if _, err := tx.Exec(`
-		INSERT INTO people (id, name, colour, step_sensor) VALUES
-			(1, 'Anna', '#ff7a1a', 'sensor.example_steps'), (2, 'Ben', '#338ced', ''), (3, 'Cleo', '#00a888', '');
+		INSERT INTO people (id, name, colour, step_sensor, sleep_sensor) VALUES
+			(1, 'Anna', '#ff7a1a', 'sensor.example_steps', 'sensor.example_sleep'), (2, 'Ben', '#338ced', '', ''), (3, 'Cleo', '#00a888', '', '');
 		INSERT INTO step_goals VALUES (1, 2027, 5000000)`); err != nil {
 		return err
 	}

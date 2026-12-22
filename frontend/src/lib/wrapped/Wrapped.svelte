@@ -27,7 +27,8 @@
     try {
       const got = await api<Answer>(`api/people/${person.id}/wrapped${year ? `?year=${year}` : ''}`)
       years = got.years
-      summary = got.summary
+      // Without a sleep sensor, sleep is left out everywhere.
+      summary = person.sleep_sensor || !got.summary ? got.summary : { ...got.summary, sleep: null }
       loaded = true
       active = 0
       track?.scrollTo({ left: 0, behavior: 'instant' })

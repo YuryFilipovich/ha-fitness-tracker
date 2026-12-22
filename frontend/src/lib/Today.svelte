@@ -1,40 +1,92 @@
 <script lang="ts">
-  import { clock } from './clock.svelte'
+  import { api, explain } from './api'
+  import DaySwitch from './exercises/DaySwitch.svelte'
   import ExerciseLog from './exercises/ExerciseLog.svelte'
   import Icon from './Icon.svelte'
   import type { Person } from './people'
-  import { plural, type Progress } from './progress'
+  import { dayName, plural, type Progress, type ProgressDay, type SensorStatus } from './progress'
+  import SleepCard from './SleepCard.svelte'
   import StepsToday from './StepsToday.svelte'
   import Streaks from './Streaks.svelte'
 
-  let { person, progress, onsaved }: { person: Person; progress: Progress | null; onsaved: () => void } = $props()
+  let { person, progress, onsaved, onopen }: {
+    person: Person
+    progress: Progress | null
+    onsaved: () => void
+    /** Opens a past day for correction. */
+    onopen: (date: string) => void
+  } = $props()
 
-  const date = () =>
-    new Date().toLocaleDateString('en-GB', {
-      timeZone: clock.timeZone,
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    })
-  let today = $state(date())
+  let log = $state<ExerciseLog>()
+  // Everything on this screen follows one day. The exercise list decides when it changes.
+  let shown = $state<{ date: string; today: string; busy: boolean } | null>(null)
+
+  // The graphs reach back to January. An older day is read by itself.
+  let older = $state<ProgressDay | null>(null)
+  let olderError = $state('')
+  $effect(() => {
+    const date = shown?.date
+    older = null
+    olderError = ''
+    if (!date || !progress || date >= progress.days[0].date) return
+    api<{ days: Omit<ProgressDay, 'target_met' | 'exercised'>[] }>(
+      `api/people/${person.id}/days?from=${date}&to=${date}`,
+    ).then(
+      ({ days }) => {
+        if (shown?.date === date) older = { ...days[0], target_met: false, exercised: false }
+      },
+      (err) => {
+        if (shown?.date === date) olderError = explain(err)
+      },
+    )
+  })
+  const day = $derived(progress?.days.find((d) => d.date === shown?.date) ?? older)
+
+  // Read again with every refresh of the graphs, so a waiting value clears by itself.
+  let sensors = $state<Partial<Record<'steps' | 'sleep', SensorStatus>>>({})
+  $effect(() => {
+    if (!progress) return
+    api<typeof sensors>(`api/people/${person.id}/sensor-status`).then(
+      (got) => (sensors = got),
+      () => (sensors = {}), // the hints are extra, the values themselves are shown anyway
+    )
+  })
 </script>
 
-<svelte:document onvisibilitychange={() => (today = date())} />
-
 <header>
-  <h1>{today}</h1>
+  <h1>{shown ? dayName(shown.date) : 'Today'}</h1>
   {#if progress?.streaks.active.current}
     <span class="streak" aria-label="Active streak: {plural(progress.streaks.active.current, 'day')}">
       <Icon name="flame" size={20} />{progress.streaks.active.current}
     </span>
   {/if}
 </header>
-<div class="columns">
-  {#if progress}
-    <div class="steps"><StepsToday {person} {progress} /></div>
-    <div class="streaks"><Streaks {progress} /></div>
+{#if shown}
+  <div class="switch">
+    <DaySwitch date={shown.date} today={shown.today} disabled={shown.busy} onchange={(date) => log?.show(date)} />
+  </div>
+{/if}
+{#if olderError}<p class="error" role="alert">{olderError}</p>{/if}
+<div class={['columns', { sleeps: person.sleep_sensor }]}>
+  {#if progress && day && shown}
+    <div class="steps"><StepsToday {person} {progress} {day} today={shown.today} status={sensors.steps} {onopen} /></div>
+    {#if person.sleep_sensor}
+      <div class="sleep">
+        <SleepCard {person} {progress} {day} today={shown.today} status={sensors.sleep} {onsaved} {onopen} />
+      </div>
+    {/if}
   {/if}
-  <div class="log"><ExerciseLog personId={person.id} history={progress?.exercises} {onsaved} /></div>
+  {#if progress}<div class="streaks"><Streaks {progress} /></div>{/if}
+  <div class="log">
+    <ExerciseLog
+      bind:this={log}
+      personId={person.id}
+      history={progress?.exercises}
+      today={progress?.today}
+      {onsaved}
+      onday={(d) => (shown = d)}
+    />
+  </div>
 </div>
 
 <style>
@@ -66,8 +118,14 @@
     h1 {
       font-size: 1.375rem;
     }
+    .sleep,
     .streaks {
       order: 1;
+    }
+  }
+  @media (min-width: 720px) {
+    .switch {
+      max-width: 420px;
     }
   }
   /* A form that replaces the list gets the whole screen. */
@@ -86,6 +144,9 @@
     .log {
       grid-column: 1 / -1;
     }
+    .sleeps .steps {
+      grid-row: span 2;
+    }
   }
   @media (min-width: 1000px) {
     .columns {
@@ -95,9 +156,16 @@
     }
     .log {
       grid-column: 2;
-      grid-row: 1 / 3;
+      grid-row: 1 / 4;
+    }
+    .sleeps .steps {
+      grid-row: auto;
+    }
+    .sleeps {
+      grid-template-rows: auto auto 1fr;
     }
     .steps,
+    .sleep,
     .streaks {
       grid-column: 1;
     }

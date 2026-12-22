@@ -128,7 +128,7 @@
 
   {@render sensorField('steps', 'Steps sensor', `${uid}-steps`, stepSensor, (v) => (stepSensor = v))}
   {@render sensorField('distance', 'Distance sensor', `${uid}-distance`, distanceSensor, (v) => (distanceSensor = v))}
-  {@render sensorField('sleep', 'Sleep sensor', `${uid}-sleep`, sleepSensor, (v) => (sleepSensor = v))}
+  {@render sensorField('sleep', 'Sleep sensor (leave empty without a watch or band)', `${uid}-sleep`, sleepSensor, (v) => (sleepSensor = v))}
   <datalist id="{uid}-sensors">
     {#each sensors as s (s.entity_id)}
       <option value={s.entity_id}>{s.name}</option>

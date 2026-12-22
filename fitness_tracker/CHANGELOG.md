@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Today, Yesterday and Other day now change steps, distance and sleep too. Before, only the exercises changed and the steps stayed on today.
+- Today shows last night's sleep. If a reading cannot be saved yet, the app says why, and last night can be confirmed by hand.
+- Sleep is optional: without a sleep sensor it is left out everywhere.
+
 ## 0.3.0
 
 - First public version, also for 64-bit Raspberry Pi and other aarch64 devices.

@@ -24,11 +24,13 @@ test('on a PC the form opens beside the list and works with the keyboard', async
 test('the screens use the width, at several window sizes', async ({ page }) => {
   await page.goto('')
   await page.getByRole('button', { name: 'Anna' }).click()
-  for (const width of [720, 900, 1100, 1440, 1920]) {
+  for (const width of [720, 900, 1100, 1293, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     for (const name of ['Today', 'Progress', 'Days', 'Settings']) {
       await page.getByRole('navigation').getByRole('button', { name }).click()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+      const main = (await page.locator('main').boundingBox())!
+      expect(Math.abs(main.x - (width - main.x - main.width))).toBeLessThanOrEqual(1) // equal margins
     }
   }
   await page.getByRole('navigation').getByRole('button', { name: 'Progress' }).click()

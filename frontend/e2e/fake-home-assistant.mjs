@@ -12,6 +12,7 @@ const sensors = [
   ['sensor.example_sleep', 'Example Sleep', '432', 'min'],
   ['sensor.example_miles', 'Example Miles', '1', 'mi'],
   ['sensor.example_hours', 'Example Hours', '7.5', 'h'],
+  ['sensor.example_unsynced_sleep', 'Example Unsynced Sleep', '444', 'min'],
   ['sensor.example_power', 'Example Power', '300', 'W'],
   ['light.kitchen', 'Kitchen', 'on', undefined],
 ].map(([entity_id, friendly_name, state, unit_of_measurement]) => ({
@@ -21,15 +22,18 @@ const sensors = [
 }))
 
 // The answer to the sensor template in backend/internal/metrics/source.go: Home
-// Assistant started yesterday and the phone has just sent its values.
+// Assistant started yesterday and the phone has just sent its values, except for the
+// "unsynced" sensor, which it has not sent since that start.
 function snapshot() {
   const now = new Date().toISOString()
+  const started = new Date(Date.now() - 86_400_000).toISOString()
+  const sent = (id) => (id.includes('unsynced') ? started : now)
   return {
-    started: new Date(Date.now() - 86_400_000).toISOString(),
+    started,
     sensors: Object.fromEntries(
       sensors.map((s) => [
         s.entity_id,
-        { state: s.state, unit: s.attributes.unit_of_measurement ?? '', changed: now, reported: now },
+        { state: s.state, unit: s.attributes.unit_of_measurement ?? '', changed: sent(s.entity_id), reported: sent(s.entity_id) },
       ]),
     ),
   }

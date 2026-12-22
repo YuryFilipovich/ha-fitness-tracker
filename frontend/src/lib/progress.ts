@@ -43,6 +43,13 @@ export type Progress = {
   last_sync: string | null
 }
 
+/** What became of the latest reading of a sensor. */
+export type SensorStatus = {
+  condition: 'unread' | 'saved' | 'waiting_restart' | 'waiting_night' | 'no_value' | 'unreachable'
+  value: number | null
+  day: string
+}
+
 export type Range = 'days' | 'weeks' | 'months'
 
 /** The dates that one bar stands for. */
@@ -52,6 +59,7 @@ const format = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
 
 export const shortDate = (date: string) => format(date, { day: 'numeric', month: 'short' })
+export const dayName = (date: string) => format(date, { weekday: 'long', day: 'numeric', month: 'long' })
 export const longDate = (date: string) => format(date, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** 0 for Monday to 6 for Sunday. */
@@ -115,6 +123,10 @@ export function ticks(max: number, kind: 'number' | 'seconds' | 'minutes' = 'num
   const step = steps.find((s) => max / s <= 4) ?? Math.ceil(max / 4)
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step)
 }
+
+/** "today", "yesterday" or "on 18 Dec". */
+export const when = (date: string, today: string) =>
+  date === today ? 'today' : date === addDays(today, -1) ? 'yesterday' : `on ${shortDate(date)}`
 
 export const whole = (n: number) => Math.round(n).toLocaleString('en-GB')
 export const compact = (n: number) =>

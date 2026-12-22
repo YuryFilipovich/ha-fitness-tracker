@@ -453,3 +453,62 @@ func TestListDays(t *testing.T) {
 	get("/api/people/1/days?from=2025-01-01", 400)
 	get("/api/people/1/days?from=2027-03-05&to=2027-03-01", 400)
 }
+
+func (w *world) status(m Metric) Status {
+	w.t.Helper()
+	rec := httptest.NewRecorder()
+	w.mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/people/1/sensor-status", nil))
+	var got map[Metric]Status
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		w.t.Fatal(err)
+	}
+	return got[m]
+}
+
+func TestSensorStatus(t *testing.T) {
+	w := newWorld(t)
+	check := func(step string, c Condition, value float64, day string) {
+		t.Helper()
+		s := w.status(Sleep)
+		if s.Condition != c || s.Day != day || (s.Value == nil) != (value == 0) || (s.Value != nil && *s.Value != value) {
+			t.Errorf("%s: %+v, value %v", step, s, s.Value)
+		}
+	}
+	check("before the first poll", Unread, 0, "")
+	w.poll("2027-03-02 20:00")
+	check("no such sensor", NoValue, 0, "")
+
+	// The sensor is chosen in the evening, after Home Assistant was restarted.
+	w.ha.started = at("2027-03-02 19:00")
+	w.ha.sensors[sleepID] = sensorState{State: "432", Unit: "min",
+		Changed: at("2027-03-02 19:00").Format(time.RFC3339), Reported: at("2027-03-02 19:00").Format(time.RFC3339)}
+	w.poll("2027-03-02 20:01")
+	check("after a restart", WaitingRestart, 432, "")
+	w.want("2027-03-02", "sleep_min", nil)
+	w.put("2027-03-02", `{"sleep_min":432}`, 200) // the person says it was last night
+	w.want("2027-03-02", "sleep_min", 432)
+
+	w.sync("2027-03-02 20:10", sleepID, "432")
+	check("the phone repeats it", Saved, 432, "2027-03-02")
+	w.sync("2027-03-02 23:30", sleepID, "40")
+	check("a nap", WaitingNight, 40, "")
+	w.ha.err = errors.New("down")
+	if w.s.Poll(context.Background()) == nil {
+		t.Error("no error")
+	}
+	check("Home Assistant is down", Unreachable, 0, "")
+
+	if _, err := w.db.Exec(`UPDATE people SET sleep_sensor = 'sensor.example_other'`); err != nil {
+		t.Fatal(err)
+	}
+	check("another sensor was chosen", Unread, 0, "")
+}
+
+func TestTodayOnlyTakesSleep(t *testing.T) {
+	w := newWorld(t)
+	w.now = at("2027-03-02 20:00")
+	w.put("2027-03-02", `{"steps":5}`, 400)
+	w.put("2027-03-02", `{"sleep_min":400,"distance_km":null}`, 400)
+	w.put("2027-03-03", `{"sleep_min":400}`, 400)
+	w.put("2027-03-02", `{"sleep_min":400}`, 200)
+}

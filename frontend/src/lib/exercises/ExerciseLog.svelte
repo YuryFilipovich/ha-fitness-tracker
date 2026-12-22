@@ -1,19 +1,22 @@
 <script lang="ts">
-  import { flushSync, onMount } from 'svelte'
+  import { flushSync, onMount, untrack } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import { api, ApiError, explain } from '../api'
-  import DaySwitch from './DaySwitch.svelte'
   import Spark from '../charts/Spark.svelte'
   import type { ExerciseHistory } from '../progress'
   import ExerciseForm from './ExerciseForm.svelte'
   import { loadDraft, moveDraft, removeDraft, toLog, type Draft } from './draft'
   import { addDays, describe, formatAmount, formatDate, isEmpty, sameLog, sum, type Day, type DayExercise, type Log } from './log'
 
-  let { personId, history = [], onsaved }: {
+  let { personId, history = [], today, onsaved, onday }: {
     personId: number
     /** Earlier amounts by date, for the small bars. */
     history?: ExerciseHistory[]
+    /** Today's date as the rest of the screen knows it. */
+    today?: string
     onsaved?: () => void
+    /** Tells which day is shown, and whether it can be changed right now. */
+    onday?: (day: { date: string; today: string; busy: boolean }) => void
   } = $props()
 
   interface Toast {
@@ -57,7 +60,8 @@
   }
 
   let latest = 0
-  async function show(date: string) {
+  /** Shows a date, or 'today'. */
+  export async function show(date: string) {
     const request = ++latest
     loading = true
     problem = ''
@@ -78,6 +82,16 @@
       if (request === latest) loading = false
     }
   }
+
+  $effect(() => {
+    if (day) onday?.({ date: day.date, today: day.today, busy: saving })
+  })
+
+  // A PC can stay on this screen past midnight.
+  $effect(() => {
+    if (!today || !day || today <= day.today || open || saving) return
+    void show(untrack(() => day!.date === day!.today) ? 'today' : day.date)
+  })
 
   onMount(() => {
     void show('today')
@@ -187,11 +201,6 @@
     </header>
   {/if}
 
-  {#if day}
-    <div class="switch">
-      <DaySwitch date={day.date} today={day.today} disabled={saving} onchange={show} />
-    </div>
-  {/if}
   {#if problem}
     <p class="problem" role="alert">
       {problem}
@@ -318,9 +327,6 @@
     }
   }
   @media (min-width: 900px) {
-    .switch {
-      max-width: 420px;
-    }
     .split {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(360px, 1.15fr);

@@ -67,6 +67,8 @@ type decision struct {
 	highest bool
 	// at is when the phone sent the value.
 	at time.Time
+	// waiting tells why the value is not saved yet.
+	waiting Condition
 }
 
 // decide works out which date a reading belongs to. started is when Home
@@ -89,7 +91,7 @@ func decide(m Metric, r Reading, prev *Previous, started, now time.Time) decisio
 		default:
 			// After a power cut Home Assistant can restore a value older than the
 			// last one seen, so a different value is no proof of a phone sync.
-			return decision{action: wait}
+			return decision{action: wait, waiting: WaitingRestart}
 		}
 	}
 
@@ -140,7 +142,7 @@ func decideSleep(minutes float64, at, now time.Time) decision {
 	}
 	// A nap or half a night. The full night normally replaces it by morning.
 	if now.Before(clearAt) {
-		return decision{action: wait}
+		return decision{action: wait, waiting: WaitingNight}
 	}
 	return decision{action: save, day: addDays(lastNight, 1), at: at}
 }

@@ -2,16 +2,33 @@
   import Spark from './charts/Spark.svelte'
   import { clock } from './clock.svelte'
   import type { Person } from './people'
-  import { km, whole, type Progress } from './progress'
+  import { km, when, whole, type Progress, type ProgressDay, type SensorStatus } from './progress'
 
-  let { person, progress }: { person: Person; progress: Progress } = $props()
+  let { person, progress, day, today, status, onopen }: {
+    person: Person
+    progress: Progress
+    day: ProgressDay
+    today: string
+    status?: SensorStatus
+    onopen: (date: string) => void
+  } = $props()
 
-  const day = $derived(progress.days.at(-1)!)
+  const isToday = $derived(day.date === today)
   const steps = $derived(day.steps)
   const target = $derived(progress.goal?.daily_target ?? 0)
   const share = $derived(target ? Math.min(1, (steps ?? 0) / target) : 0)
-  const week = $derived(progress.days.slice(-7).map((d) => d.steps ?? 0))
+  const week = $derived(progress.days
+      .filter((d) => d.date <= day.date)
+      .slice(-7)
+      .map((d) => d.steps ?? 0))
   const lastSync = $derived(progress.last_sync)
+  const missing = $derived.by(() => {
+    if (!isToday) return 'No steps saved for this day.'
+    if (status?.condition === 'no_value') return 'The steps sensor has no value right now.'
+    if (status?.condition === 'unreachable') return 'Home Assistant does not answer right now.'
+    if (status?.condition === 'waiting_restart') return 'Waiting for your phone to sync since Home Assistant restarted.'
+    return 'No steps received today yet.'
+  })
 
   const R = 88
   const round = 2 * Math.PI * R
@@ -19,16 +36,16 @@
   function syncTime(iso: string): string {
     const at = new Date(iso)
     const format = (o: Intl.DateTimeFormatOptions) => at.toLocaleString('en-GB', { timeZone: clock.timeZone, ...o })
-    const isToday =
+    const sameDay =
       format({ dateStyle: 'short' }) ===
       new Date().toLocaleString('en-GB', { timeZone: clock.timeZone, dateStyle: 'short' })
     const time = format({ hour: '2-digit', minute: '2-digit' })
-    return isToday ? time : `${format({ day: 'numeric', month: 'short' })}, ${time}`
+    return sameDay ? time : `${format({ day: 'numeric', month: 'short' })}, ${time}`
   }
 </script>
 
-<section class="card" aria-label="Steps today">
-  {#if !person.step_sensor && steps === null}
+<section class="card" aria-label="Steps">
+  {#if isToday && !person.step_sensor && steps === null}
     <h2>Steps</h2>
     <p class="muted">Steps are not automatic yet. Choose the steps sensor in Settings.</p>
   {:else}
@@ -42,29 +59,33 @@
         </svg>
       {/if}
       <div class="inside">
-        <strong>{steps === null ? '0' : whole(steps)}</strong>
-        <span class="muted">steps today</span>
+        <strong>{steps === null ? (isToday ? '0' : '–') : whole(steps)}</strong>
+        <span class="muted">steps {when(day.date, today)}</span>
       </div>
     </div>
     <p class="status">
       {#if steps === null}
-        No steps received today yet.
+        {missing}
       {:else if target && steps >= target}
         Daily target of {whole(target)} reached
       {:else if target}
-        {whole(target - steps)} to go to {whole(target)}
+        {whole(target - steps)} {isToday ? 'to go to' : 'short of'} {whole(target)}
       {/if}
       {#if day.distance_km !== null}<span class="muted">{km(day.distance_km)} walked and run</span>{/if}
     </p>
     {#if week.filter(Boolean).length > 1}
       <div class="week">
         <Spark values={week} colour="var(--steps)" label="Steps in the last 7 days: {week.map(whole).join(', ')}" />
-        <small class="muted">Last 7 days</small>
+        <small class="muted">{isToday ? 'Last 7 days' : 'The 7 days up to then'}</small>
       </div>
     {/if}
-    <small class="muted">
+    {#if isToday}<small class="muted">
       {lastSync ? `Last sync ${syncTime(lastSync)}` : person.step_sensor ? 'The first reading can take a minute.' : 'Typed by hand'}
-    </small>
+    </small>{:else}
+      <button type="button" class="btn" onclick={() => onopen(day.date)}>
+        {steps === null ? 'Add steps' : 'Correct this day'}
+      </button>
+    {/if}
   {/if}
 </section>
 

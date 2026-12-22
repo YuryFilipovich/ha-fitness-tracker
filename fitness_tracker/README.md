@@ -6,7 +6,7 @@ Saves steps, distance, sleep and exercises on your own Home Assistant, with goal
 2. Add yourself. Your Home Assistant login is linked to your profile, so the app opens on you.
 3. Choose your sensors. Each field lists the sensors of your Home Assistant and shows the current value.
 
-All sensors are optional. Steps, distance and sleep can also be typed in for past days.
+All sensors are optional. Steps and distance can also be typed in for past days. Without a watch or band, leave the sleep sensor empty: the app then leaves sleep out everywhere.
 
 - **Steps** and **distance** must count from midnight. A sensor that counts from the last restart of the phone gives wrong totals. Distance can be in km, m, mi, ft or yd and is shown in km.
 - **Sleep** is the length of the last night, in h, min or s.

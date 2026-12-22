@@ -23,7 +23,12 @@
   import { MediaQuery } from 'svelte/reactivity'
   import Streaks from './Streaks.svelte'
 
-  let { progress, onopen }: { progress: Progress; onopen: (date: string) => void } = $props()
+  let { progress, sleep: tracksSleep, onopen }: {
+    progress: Progress
+    /** Without a sleep sensor, sleep is left out. */
+    sleep: boolean
+    onopen: (date: string) => void
+  } = $props()
 
   const ranges: { id: Range; name: string; long: string }[] = [
     { id: 'days', name: '30 days', long: 'in the last 30 days' },
@@ -163,7 +168,7 @@
       empty="Your steps appear here after the first sync from your phone."
     />
   </div>
-  <div class="quarter">
+  <div class={tracksSleep ? 'quarter' : 'half'}>
     <Bars
       title="Distance"
       figure={km(total(distance, 'sum'))}
@@ -175,19 +180,21 @@
       empty="Distance appears here once its sensor is chosen in Settings."
     />
   </div>
-  <div class="quarter">
-    <Bars
-      title="Sleep"
-      figure={hours(total(sleep, 'average'))}
-      caption="a night on average {span}"
-      bars={bars(sleep, 'average')}
-      colour="var(--sleep)"
-      format={hours}
-      axis={(n) => `${+(n / 60).toFixed(1)} h`}
-      kind="minutes"
-      empty="Sleep appears here once its sensor is chosen in Settings."
-    />
-  </div>
+  {#if tracksSleep}
+    <div class="quarter">
+      <Bars
+        title="Sleep"
+        figure={hours(total(sleep, 'average'))}
+        caption="a night on average {span}"
+        bars={bars(sleep, 'average')}
+        colour="var(--sleep)"
+        format={hours}
+        axis={(n) => `${+(n / 60).toFixed(1)} h`}
+        kind="minutes"
+        empty="Your sleep appears here after the first night."
+      />
+    </div>
+  {/if}
 
   <div class="exercises wide">
     <div class="tiles" role="group" aria-label="Exercise">

@@ -160,17 +160,17 @@
       {#if progressError && tab !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
       {#key person.id}
         {#if tab === 'today'}
-          <Today {person} {progress} onsaved={() => refresh()} />
+          <Today {person} {progress} onsaved={() => refresh()} onopen={(date) => go('days', date)} />
         {:else if tab === 'progress'}
           {#if progress}
-            <Progress {progress} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
+            <Progress {progress} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}
         {:else if tab === 'wrapped'}
           <Wrapped {person} />
         {:else if tab === 'days'}
-          <div class="narrow"><PastDays personId={person.id} {openDate} /></div>
+          <div class="narrow"><PastDays personId={person.id} {openDate} sleep={person.sleep_sensor !== ''} /></div>
         {:else}
           <div class="narrow"><Settings {people} {me} onsaved={saved} onlink={link} /></div>
         {/if}

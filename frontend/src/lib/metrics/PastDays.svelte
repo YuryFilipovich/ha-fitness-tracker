@@ -16,7 +16,12 @@
 
   const PAGE = 7
 
-  let { personId, openDate = '' }: { personId: number; openDate?: string } = $props()
+  let { personId, openDate = '', sleep: tracksSleep }: {
+    personId: number
+    openDate?: string
+    /** Without a sleep sensor, sleep is left out. */
+    sleep: boolean
+  } = $props()
 
   let days = $state<Day[]>([])
   let today = $state('')
@@ -210,7 +215,7 @@
             <span class="muted small">
               {[
                 d.distance_km === null ? '' : `${d.distance_km.toFixed(1)} km`,
-                d.sleep_min === null ? '' : `sleep ${sleepText(d.sleep_min)}`,
+                d.sleep_min === null || !tracksSleep ? '' : `sleep ${sleepText(d.sleep_min)}`,
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -222,8 +227,10 @@
           <form onsubmit={save}>
             <label>Steps <input inputmode="numeric" autocomplete="off" bind:value={form.steps} /></label>
             <label>Distance, km <input inputmode="decimal" autocomplete="off" bind:value={form.km} /></label>
-            <label>Sleep, hours <input inputmode="numeric" autocomplete="off" bind:value={form.hours} /></label>
-            <label>Sleep, minutes <input inputmode="numeric" autocomplete="off" bind:value={form.minutes} /></label>
+            {#if tracksSleep}
+              <label>Sleep, hours <input inputmode="numeric" autocomplete="off" bind:value={form.hours} /></label>
+              <label>Sleep, minutes <input inputmode="numeric" autocomplete="off" bind:value={form.minutes} /></label>
+            {/if}
             {#if formError}<p class="error wide" role="alert">{formError}</p>{/if}
             <button class="btn primary wide" disabled={busy}>Save</button>
             {#if isCorrected(d)}
