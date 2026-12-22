@@ -138,7 +138,7 @@
     font-weight: 600;
   }
   .suffixed .number {
-    padding: 0 40px;
+    padding: 0 var(--side, 40px);
   }
   .time {
     display: grid;

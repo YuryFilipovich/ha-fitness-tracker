@@ -422,6 +422,12 @@
     }
     .exercises {
       grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+    /* The graph stays in view beside a long list of exercises. */
+    .exercises > :global(:last-child) {
+      position: sticky;
+      top: 5rem;
     }
     .tiles {
       grid-template-columns: 1fr 1fr;

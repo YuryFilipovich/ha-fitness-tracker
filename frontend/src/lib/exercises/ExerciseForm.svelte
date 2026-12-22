@@ -424,6 +424,7 @@
     gap: 8px;
   }
   .pair {
+    --side: 20px;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
@@ -434,7 +435,6 @@
     min-width: 0;
   }
   .pair :global(input) {
-    padding: 0 28px;
     font-size: clamp(1.6rem, 7vw, 2.25rem);
   }
   .pair .steps {
