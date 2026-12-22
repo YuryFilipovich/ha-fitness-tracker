@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 )
 
 type env struct {

@@ -1,9 +1,18 @@
 # Fitness Tracker
 
-Saves steps, exercises and runs on your own Home Assistant and shows them in the sidebar.
+Saves steps, distance, sleep and exercises on your own Home Assistant, with goals, streaks, graphs and a year-end Wrapped.
 
-After starting the app, turn on **Show in sidebar**, open **Fitness** and add yourself. The app opens on your own profile, because Home Assistant tells it who is logged in.
+1. Start the app, turn on **Show in sidebar** and open **Fitness**.
+2. Add yourself. Your Home Assistant login is linked to your profile, so the app opens on you.
+3. Choose your sensors. Each field lists the sensors of your Home Assistant and shows the current value.
 
-All data stays in the app's own storage and is part of Home Assistant backups. The app stops for a moment during a backup so that the file is copied cleanly.
+All sensors are optional. Steps, distance and sleep can also be typed in for past days.
+
+- **Steps** and **distance** must count from midnight. A sensor that counts from the last restart of the phone gives wrong totals. Distance can be in km, m, mi, ft or yd and is shown in km.
+- **Sleep** is the length of the last night, in h, min or s.
+
+Everyone who can open the app sees and can edit every profile.
+
+All data stays in the app's own storage and is part of Home Assistant backups. The app stops for a moment during a backup so that the file is copied cleanly. Uninstalling the app deletes its data.
 
 The screens use the Onest typeface, licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).

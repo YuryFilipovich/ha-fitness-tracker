@@ -3,7 +3,7 @@ package metrics
 import (
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 )
 
 // Metric is one of the values read from a phone sensor.

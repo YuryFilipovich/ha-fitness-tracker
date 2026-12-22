@@ -1,11 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+- First public version, also for 64-bit Raspberry Pi and other aarch64 devices.
+- Days follow the time zone set in Home Assistant.
+- When you choose a sensor, the app says if it cannot read its unit. Distance also accepts feet and yards.
+- Wrapped opens on 15 December 2027, and on 15 December of each later year.
+
 ## 0.2.0
 
 - New look with a layout for PC screens, in a dark and a light version.
 - Progress: step goal against an even pace, graphs for 30 days, 12 weeks and the year, a calendar of active days, and records.
 - Streaks for active days, exercises and the daily step target.
-- Wrapped: the year as cards that can be saved as images, with a preview during the year.
+- Wrapped: the year as cards that can be saved as images.
 
 ## 0.1.0
 

@@ -1,4 +1,4 @@
-module github.com/yuryfilipovich/fitness-tracker/backend
+module github.com/YuryFilipovich/ha-fitness-tracker/backend
 
 go 1.27.5
 

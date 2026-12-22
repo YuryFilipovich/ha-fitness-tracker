@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/progress"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 )
 
 type env struct {

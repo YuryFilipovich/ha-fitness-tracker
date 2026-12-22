@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/day"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 )
 
 // TestBackupAndRestore follows a cold Home Assistant backup with the real program:

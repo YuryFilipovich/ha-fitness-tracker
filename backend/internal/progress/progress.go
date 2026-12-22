@@ -13,7 +13,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 )
 
 // firstGoalYear is the first year with step goals. Days before it are measured

@@ -21,16 +21,16 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/day"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/exercises"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ha"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ingress"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/metrics"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/people"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/progress"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/wrapped"
-	"github.com/yuryfilipovich/fitness-tracker/backend/ui"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/wrapped"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/ui"
 )
 
 func main() {

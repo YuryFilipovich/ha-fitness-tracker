@@ -12,7 +12,7 @@ import (
 	"net/http"
 	"net/netip"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/web"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
 
 // SupervisorAddr is the only address that may reach the app.

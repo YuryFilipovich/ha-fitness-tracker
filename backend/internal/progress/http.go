@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/web"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
 
 // historyDays is how far back graphs reach, even early in January.

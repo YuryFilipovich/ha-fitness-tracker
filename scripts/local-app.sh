@@ -8,8 +8,10 @@ out="${1:-build}/fitness_tracker"
 mkdir -p "$out"
 
 (cd frontend && npm ci && npm run build)
-(cd backend && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o ../build/fitness-tracker.bin .)
-mv build/fitness-tracker.bin "$out/fitness-tracker"
+out=$(cd "$out" && pwd)
+for arch in amd64 arm64; do
+  (cd backend && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "$out/fitness-tracker-$arch" .)
+done
 
 # Without "image", Home Assistant builds the folder itself.
 grep -v '^image:' fitness_tracker/config.yaml > "$out/config.yaml"
@@ -18,7 +20,8 @@ cp fitness_tracker/README.md fitness_tracker/CHANGELOG.md fitness_tracker/icon.p
 # --chmod because a network share drops the executable bit.
 cat > "$out/Dockerfile" <<'D'
 FROM scratch
-COPY --chmod=755 fitness-tracker /fitness-tracker
+ARG TARGETARCH
+COPY --chmod=755 fitness-tracker-$TARGETARCH /fitness-tracker
 ENTRYPOINT ["/fitness-tracker"]
 D
 echo "Ready: $out"

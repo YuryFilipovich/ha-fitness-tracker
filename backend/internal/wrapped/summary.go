@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/progress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 )
 
 // Fewer recorded days than this say nothing about a typical Monday.

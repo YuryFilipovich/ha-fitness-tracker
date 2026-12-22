@@ -11,7 +11,7 @@ on:
 concurrency: release
 
 env:
-  IMAGE: ghcr.io/yuryfilipovich/fitness-tracker
+  IMAGE: ghcr.io/yuryfilipovich/ha-fitness-tracker
 
 jobs:
   test:

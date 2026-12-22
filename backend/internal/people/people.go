@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/day"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ha"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ingress"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/metrics"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/web"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
 
 // firstYear is the first year with step goals. Goals set before it starts are

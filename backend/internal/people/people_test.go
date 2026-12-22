@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ha"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ingress"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 )
 
 type noSensors struct{}

@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/day"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/progress"
-	"github.com/yuryfilipovich/fitness-tracker/backend/internal/web"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
 
 // firstYear is the first year the app has records for.
