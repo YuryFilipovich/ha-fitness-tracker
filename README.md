@@ -41,3 +41,7 @@ Set `version` in `fitness_tracker/config.yaml`, describe the change in `CHANGELO
 ## Privacy
 
 This repository holds only code. Sensor names are entered in the app and stored in its database. Do not commit real sensor names, addresses or health data; tests use `sensor.example_*`.
+
+## Licence
+
+[MIT](LICENSE)
