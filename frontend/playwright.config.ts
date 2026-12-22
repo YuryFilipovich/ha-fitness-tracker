@@ -6,12 +6,21 @@ const external = process.env.E2E_URL
 
 export default defineConfig({
   testDir: 'e2e',
-  workers: 1, // the tests share one database
+  fullyParallel: true,
+  workers: 3,
+  // The tests share one database. The shell tests need it empty, so they go first.
+  projects: [
+    { name: 'shell', testMatch: 'shell.spec.ts' },
+    { name: 'people', testMatch: 'people.setup.ts', dependencies: ['shell'] },
+    { name: 'exercises', testMatch: 'exercises.spec.ts', dependencies: ['people'] },
+  ],
   use: {
     ...devices['iPhone 13'],
     browserName: 'chromium',
     baseURL: external ?? 'http://127.0.0.1:8123/api/hassio_ingress/test-session/',
-    launchOptions: { executablePath: process.env.CHROME || undefined },
+    viewport: { width: 390, height: 844 },
+    timezoneId: 'Europe/Warsaw',
+    launchOptions: { executablePath: process.env.CHROME_PATH || undefined },
     screenshot: 'only-on-failure',
   },
   webServer: external

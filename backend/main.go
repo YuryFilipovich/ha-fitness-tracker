@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/exercises"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ha"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ingress"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/people"
@@ -47,6 +48,7 @@ func run() error {
 
 	mux := http.NewServeMux()
 	people.Register(mux, db, client, time.Now)
+	exercises.Register(mux, db, time.Now)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusNotFound, "Not found.")
 	})

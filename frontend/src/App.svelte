@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, explain } from './lib/api'
+  import ExerciseLog from './lib/exercises/ExerciseLog.svelte'
   import { phoneChoice, type Me, type Person } from './lib/people'
   import PersonForm from './lib/PersonForm.svelte'
   import Settings from './lib/Settings.svelte'
@@ -106,8 +107,9 @@
       {/if}
     {:else if tab === 'today'}
       <h1>{today}</h1>
-      <!-- Steps and exercise cards are mounted here. -->
-      <p class="muted">Steps and exercises appear here once those parts are added.</p>
+      {#key person.id}
+        <ExerciseLog personId={person.id} />
+      {/key}
     {:else}
       <Settings {people} {me} onsaved={saved} onlink={link} />
     {/if}

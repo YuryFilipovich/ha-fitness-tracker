@@ -17,7 +17,7 @@ Needs Go 1.27 and Node 22.
 ```sh
 cd frontend && npm ci && npm run build     # screens, embedded into the Go program
 cd ../backend && go test ./...             # server tests
-cd ../frontend && npm run check
+cd ../frontend && npm run check && npm test
 npx playwright install chromium && npm run test:e2e   # phone-sized tests with a stand-in for Home Assistant
 docker build -f fitness_tracker/Dockerfile -t fitness-tracker .   # from the repository root
 ```
