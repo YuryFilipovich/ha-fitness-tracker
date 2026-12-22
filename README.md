@@ -33,7 +33,7 @@ To look at the screens with invented data, build them and run `go run ./cmd/demo
 ## Release
 
 1. Set `version` in `fitness_tracker/config.yaml` and describe the change in `CHANGELOG.md`.
-2. Commit, then push a tag with the same number, such as `v0.2.0`. GitHub Actions runs the tests and publishes the container.
+2. Push both to `main`. GitHub Actions runs the tests and publishes the container. A version that is already published is never replaced.
 3. When that has finished, run `scripts/update-listing.sh <checkout of home-assistant-apps>`, then commit and push there. Doing this last means that Home Assistant never offers a version it cannot download.
 
 ## Privacy
