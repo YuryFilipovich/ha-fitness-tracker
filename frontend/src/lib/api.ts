@@ -18,11 +18,26 @@ export async function api<T>(
   path: string,
   { method = 'GET', body }: { method?: string; body?: unknown } = {},
 ): Promise<T> {
-  const res = await fetch(path, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  return read<T>(
+    await fetch(path, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+  )
+}
+
+/**
+ * Asks again for something the page already has. `tag` came with the earlier
+ * answer, or is empty. Returns null if nothing changed since.
+ */
+export async function apiIfChanged<T>(path: string, tag: string): Promise<{ data: T; tag: string } | null> {
+  const res = await fetch(path, { headers: tag ? { 'If-None-Match': tag } : undefined })
+  if (res.status === 304) return null
+  return { data: await read<T>(res), tag: res.headers.get('ETag') ?? '' }
+}
+
+async function read<T>(res: Response): Promise<T> {
   const text = await res.text()
   let data: unknown
   try {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Faster screens, above all Progress.
+- Less work for Home Assistant: a page in the background no longer refreshes, and data that has not changed is not sent again.
+
 ## 0.4.0
 
 - Running: log runs with distance, time, pulse and a note. See kilometres per week and month, your pace, records, and a countdown to your race with an estimated finish time. A run counts as an active day.

@@ -29,7 +29,7 @@ func TestClient(t *testing.T) {
 	c := New(srv.URL+"/core/api/", "secret")
 
 	list, err := c.Sensors(ctx)
-	if err != nil || len(list) != 1 || list[0].State != "12" || list[0].Attributes["unit_of_measurement"] != "steps" {
+	if err != nil || len(list) != 1 || list[0].State != "12" || list[0].Attributes.Unit != "steps" {
 		t.Fatalf("Sensors = %v, %v", list, err)
 	}
 	if out, err := c.Template(ctx, `{{ "x" }}`); err != nil || out != `{"template":"{{ \"x\" }}"}` {

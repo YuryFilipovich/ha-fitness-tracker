@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, explain } from './lib/api'
+  import { api, apiIfChanged, explain } from './lib/api'
   import type { Household } from './lib/household/household'
   import Together from './lib/household/Together.svelte'
   import { clock } from './lib/clock.svelte'
@@ -79,7 +79,7 @@
     await link(p.id)
   }
 
-  let progress = $state<ProgressData | null>(null)
+  let progress = $state.raw<ProgressData | null>(null)
   let progressError = $state('')
   /** The first Wrapped opens on 15 December 2027. After that there is always one to see. */
   let wrappedOpen = $state(false)
@@ -91,6 +91,10 @@
     ).length ?? 0,
   )
   let latest = 0
+  /** Belong to `progress` and `household`, so that an unchanged answer is not sent and drawn again. */
+  let tags = { progress: '', household: '' }
+  /** Counts the successful refreshes, also those without a change. */
+  let refreshes = $state(0)
 
   /** Streaks, records and graphs of the shown person. */
   async function refresh(id = personId) {
@@ -98,13 +102,20 @@
     const request = ++latest
     try {
       const [got, home] = await Promise.all([
-        api<ProgressData>(`api/people/${id}/progress`),
-        api<Household>(`api/people/${id}/household`),
+        apiIfChanged<ProgressData>(`api/people/${id}/progress`, tags.progress),
+        apiIfChanged<Household>(`api/people/${id}/household`, tags.household),
       ])
       if (request !== latest) return
-      household = home
-      progress = got
-      wrappedOpen = got.today >= '2027-12-15'
+      if (home) {
+        household = home.data
+        tags.household = home.tag
+      }
+      if (got) {
+        progress = got.data
+        tags.progress = got.tag
+        wrappedOpen = got.data.today >= '2027-12-15'
+      }
+      refreshes++
       progressError = ''
     } catch (err) {
       if (request === latest) progressError = explain(err)
@@ -112,19 +123,22 @@
   }
 
   // The page can stay open for days, on a PC as well as in the Home Assistant app.
+  // While it is hidden it asks for nothing; it catches up when it is shown again.
   $effect(() => {
     const id = personId
     progress = null
     household = null
+    tags = { progress: '', household: '' }
     if (!id) return
     refresh(id)
-    const timer = setInterval(() => refresh(id), 60_000)
+    const timer = setInterval(() => document.visibilityState === 'visible' && refresh(id), 60_000)
     return () => clearInterval(timer)
   })
 
   /** Shows an answer at once, also if an older one is still on its way. */
   function changed(next: Household) {
     household = next
+    tags.household = ''
     refresh()
   }
 
@@ -183,7 +197,7 @@
       {#if progressError && tab !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
       {#key person.id}
         {#if tab === 'today'}
-          <Today {person} {progress} onsaved={() => refresh()} onopen={(date) => go('days', date)} />
+          <Today {person} {progress} {refreshes} onsaved={() => refresh()} onopen={(date) => go('days', date)} />
         {:else if tab === 'progress'}
           {#if progress}
             <Progress personId={person.id} {progress} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />

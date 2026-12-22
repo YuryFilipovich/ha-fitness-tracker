@@ -123,11 +123,13 @@ func Load(ctx context.Context, db *sql.DB, personID int64, from, to string) ([]D
 // FirstDate is the earliest date with any record, or "" if there is none.
 func FirstDate(ctx context.Context, db *sql.DB, personID int64) (string, error) {
 	var first sql.NullString
+	// Two separate lookups, so that each can stop at its first row.
 	err := db.QueryRowContext(ctx, `SELECT MIN(date) FROM (
-			SELECT date FROM daily_totals WHERE person_id = ?1
+			SELECT * FROM (SELECT date FROM daily_totals WHERE person_id = ?1
 				AND (steps IS NOT NULL OR distance_km IS NOT NULL OR sleep_min IS NOT NULL)
-			UNION ALL SELECT date FROM exercise_entries WHERE person_id = ?1
-			UNION ALL SELECT date FROM runs WHERE person_id = ?1)`, personID).Scan(&first)
+				ORDER BY date LIMIT 1)
+			UNION ALL SELECT MIN(date) FROM exercise_entries WHERE person_id = ?1
+			UNION ALL SELECT MIN(date) FROM runs WHERE person_id = ?1)`, personID).Scan(&first)
 	return first.String, err
 }
 

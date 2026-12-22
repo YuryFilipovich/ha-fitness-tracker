@@ -278,8 +278,8 @@ func (a *api) listSensors(w http.ResponseWriter, r *http.Request) {
 	}
 	list := make([]sensor, 0, len(states))
 	for _, s := range states {
-		name, _ := s.Attributes["friendly_name"].(string)
-		unit, _ := s.Attributes["unit_of_measurement"].(string)
+		name, _ := s.Attributes.FriendlyName.(string)
+		unit, _ := s.Attributes.Unit.(string)
 		list = append(list, sensor{
 			EntityID: s.EntityID, Name: name, State: s.State, Unit: unit,
 			Distance: metrics.Reads(metrics.Distance, unit), Sleep: metrics.Reads(metrics.Sleep, unit),

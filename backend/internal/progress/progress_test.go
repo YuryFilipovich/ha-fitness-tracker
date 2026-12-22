@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -144,4 +145,28 @@ func TestProgress(t *testing.T) {
 	}
 	get(t, db, now, "/api/people/3/progress", 404)
 	get(t, db, now, "/api/people/x/progress", 404)
+}
+
+// Without these indexes every open page reads the whole history each minute.
+func TestProgressUsesIndexes(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for query, index := range map[string]string{
+		`SELECT date, exercise_id, SUM(amount) FROM exercise_entries
+			WHERE person_id = 1 AND date BETWEEN '2027-01-01' AND '2027-12-31' GROUP BY date, exercise_id`: "exercise_entries_by_day",
+		`SELECT id FROM exercise_entries WHERE person_id = 1 AND exercise_id = 1 AND set_number IS NOT NULL
+			ORDER BY amount DESC, date LIMIT 1`: "exercise_entries_best_set",
+	} {
+		var id, parent, unused int
+		var plan string
+		if err := db.QueryRow(`EXPLAIN QUERY PLAN `+query).Scan(&id, &parent, &unused, &plan); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(plan, index) {
+			t.Errorf("%s\nis read with: %s", query, plan)
+		}
+	}
 }

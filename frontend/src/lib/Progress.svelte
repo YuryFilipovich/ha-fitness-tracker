@@ -51,9 +51,12 @@
 
   const whole30 = $derived({ from: list[0].from, to: progress.today, label: '', title: '' })
 
+  /** Only the days that the bars stand for, because every bar looks through all of them. */
+  const shownDays = $derived(progress.days.filter((d) => d.date >= list[0].from))
+
   function bars(value: (d: ProgressDay) => number | null, how: 'sum' | 'average'): Bar[] {
     return list.map((b) => {
-      const t = summarise(b, progress.days, value, how, progress.today)
+      const t = summarise(b, shownDays, value, how, progress.today)
       const note =
         range === 'days' || t.value === null
           ? undefined
@@ -64,7 +67,7 @@
     })
   }
   const total = (value: (d: ProgressDay) => number | null, how: 'sum' | 'average') =>
-    summarise(whole30, progress.days, value, how, progress.today).value ?? 0
+    summarise(whole30, shownDays, value, how, progress.today).value ?? 0
 
   const steps = (d: ProgressDay) => d.steps
   const distance = (d: ProgressDay) => d.distance_km

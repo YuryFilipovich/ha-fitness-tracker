@@ -71,7 +71,7 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 			web.ServerError(w, err)
 			return
 		}
-		web.JSON(w, http.StatusOK, a)
+		web.JSONIfChanged(w, r, a)
 	})
 }
 

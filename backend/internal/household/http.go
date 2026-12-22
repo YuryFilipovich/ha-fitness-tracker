@@ -157,7 +157,7 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 		web.ServerError(w, err)
 		return
 	}
-	web.JSON(w, http.StatusOK, a)
+	web.JSONIfChanged(w, r, a)
 }
 
 func (h handler) build(r *http.Request, person int64) (*answer, error) {

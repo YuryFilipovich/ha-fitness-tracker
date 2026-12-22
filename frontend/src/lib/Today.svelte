@@ -10,9 +10,11 @@
   import StepsToday from './StepsToday.svelte'
   import Streaks from './Streaks.svelte'
 
-  let { person, progress, onsaved, onopen }: {
+  let { person, progress, refreshes, onsaved, onopen }: {
     person: Person
     progress: Progress | null
+    /** Goes up with every refresh, also when `progress` stayed the same. */
+    refreshes: number
     onsaved: () => void
     /** Opens a past day for correction. */
     onopen: (date: string) => void
@@ -46,7 +48,7 @@
   // Read again with every refresh of the graphs, so a waiting value clears by itself.
   let sensors = $state<Partial<Record<'steps' | 'sleep', SensorStatus>>>({})
   $effect(() => {
-    if (!progress) return
+    if (!refreshes || !progress) return
     api<typeof sensors>(`api/people/${person.id}/sensor-status`).then(
       (got) => (sensors = got),
       () => (sensors = {}), // the hints are extra, the values themselves are shown anyway

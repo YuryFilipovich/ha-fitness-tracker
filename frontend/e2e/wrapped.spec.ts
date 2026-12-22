@@ -61,7 +61,9 @@ test('another year can be chosen', async ({ page }) => {
 test('the tab appears on 15 December 2027', async ({ page }) => {
   let today = '2027-12-14'
   await page.route('**/api/people/1/progress', async (route) => {
-    const response = await route.fetch()
+    // Without the tag the app always sends the full answer.
+    const { 'if-none-match': _, ...headers } = route.request().headers()
+    const response = await route.fetch({ headers })
     await route.fulfill({ response, json: { ...(await response.json()), today } })
   })
   await page.goto('')

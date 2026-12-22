@@ -55,12 +55,18 @@ export type Range = 'days' | 'weeks' | 'months'
 /** The dates that one bar stands for. */
 export type Bucket = { from: string; to: string; label: string; title: string }
 
-const format = (date: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
+/** Building a formatter is slow and the calendar needs hundreds of dates, so each one is made once. */
+function dateFormat(options: Intl.DateTimeFormatOptions) {
+  const formatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
+  return (date: string) => formatter.format(new Date(`${date}T12:00:00Z`))
+}
 
-export const shortDate = (date: string) => format(date, { day: 'numeric', month: 'short' })
-export const dayName = (date: string) => format(date, { weekday: 'long', day: 'numeric', month: 'long' })
-export const longDate = (date: string) => format(date, { day: 'numeric', month: 'short', year: 'numeric' })
+export const shortDate = dateFormat({ day: 'numeric', month: 'short' })
+export const dayName = dateFormat({ weekday: 'long', day: 'numeric', month: 'long' })
+export const longDate = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
+const dayTitle = dateFormat({ weekday: 'short', day: 'numeric', month: 'short' })
+const monthName = dateFormat({ month: 'short' })
+const monthTitle = dateFormat({ month: 'long', year: 'numeric' })
 
 /** 0 for Monday to 6 for Sunday. */
 export const weekday = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7
@@ -70,7 +76,7 @@ export function buckets(range: Range, today: string): Bucket[] {
   if (range === 'days') {
     return Array.from({ length: 30 }, (_, i) => {
       const date = addDays(today, i - 29)
-      return { from: date, to: date, label: shortDate(date), title: format(date, { weekday: 'short', day: 'numeric', month: 'short' }) }
+      return { from: date, to: date, label: shortDate(date), title: dayTitle(date) }
     })
   }
   if (range === 'weeks') {
@@ -87,8 +93,8 @@ export function buckets(range: Range, today: string): Bucket[] {
     return {
       from: `${month}-01`,
       to: `${month}-31`, // compared as text, so it also ends shorter months
-      label: format(`${month}-01`, { month: 'short' }),
-      title: format(`${month}-01`, { month: 'long', year: 'numeric' }),
+      label: monthName(`${month}-01`),
+      title: monthTitle(`${month}-01`),
     }
   })
 }

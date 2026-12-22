@@ -2,19 +2,64 @@
 package web
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
+	"hash/fnv"
 	"log"
 	"net/http"
+	"strconv"
+	"strings"
 )
 
 const maxBody = 1 << 20
 
 // JSON writes v with the given status.
 func JSON(w http.ResponseWriter, status int, v any) {
+	body, err := encode(v)
+	if err != nil {
+		log.Printf("write response: %v", err)
+		status, body = http.StatusInternalServerError, []byte(`{"error":"Something went wrong."}`)
+	}
+	send(w, status, body)
+}
+
+// JSONIfChanged answers like JSON, or with 304 and no body if the page says in
+// If-None-Match that it already has this answer. Pages that stay open ask every
+// minute, and Home Assistant compresses every body it passes on.
+func JSONIfChanged(w http.ResponseWriter, r *http.Request, v any) {
+	body, err := encode(v)
+	if err != nil {
+		ServerError(w, err)
+		return
+	}
+	hash := fnv.New128a()
+	hash.Write(body)
+	tag := fmt.Sprintf(`"%x"`, hash.Sum(nil))
+	w.Header().Set("ETag", tag)
+	// A proxy that compresses may mark the tag as weak.
+	if strings.TrimPrefix(r.Header.Get("If-None-Match"), "W/") == tag {
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	send(w, http.StatusOK, body)
+}
+
+func encode(v any) ([]byte, error) {
+	var b bytes.Buffer
+	err := json.NewEncoder(&b).Encode(v)
+	return b.Bytes(), err
+}
+
+// send states the length, because Home Assistant handles answers of unknown
+// length less efficiently.
+func send(w http.ResponseWriter, status int, body []byte) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(v); err != nil {
+	if _, err := w.Write(body); err != nil {
 		log.Printf("write response: %v", err)
 	}
 }

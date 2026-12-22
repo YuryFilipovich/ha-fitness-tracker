@@ -15,11 +15,16 @@ import (
 // DefaultURL is the Core API address inside a Home Assistant app.
 const DefaultURL = "http://supervisor/core/api/"
 
-// State is one entity and its current value.
+// State is one entity and its current value. Of its attributes only these two are
+// kept: a home can have thousands of entities, some with very long ones.
 type State struct {
-	EntityID   string         `json:"entity_id"`
-	State      string         `json:"state"`
-	Attributes map[string]any `json:"attributes"`
+	EntityID   string `json:"entity_id"`
+	State      string `json:"state"`
+	Attributes struct {
+		// Text in practice, but Home Assistant does not enforce it.
+		FriendlyName any `json:"friendly_name"`
+		Unit         any `json:"unit_of_measurement"`
+	} `json:"attributes"`
 }
 
 // Client calls the Home Assistant REST API.
@@ -40,16 +45,23 @@ func (c *Client) Sensors(ctx context.Context) ([]State, error) {
 	if err != nil {
 		return nil, err
 	}
-	var all, sensors []State
-	if err := json.Unmarshal(body, &all); err != nil {
+	defer body.Close()
+	in := json.NewDecoder(body)
+	if _, err := in.Token(); err != nil { // the opening bracket
 		return nil, err
 	}
-	for _, s := range all {
+	var sensors []State
+	for in.More() {
+		var s State
+		if err := in.Decode(&s); err != nil {
+			return nil, err
+		}
 		if strings.HasPrefix(s.EntityID, "sensor.") {
 			sensors = append(sensors, s)
 		}
 	}
-	return sensors, nil
+	_, err = in.Token() // the closing bracket: a cut-off answer is an error
+	return sensors, err
 }
 
 // Template renders a Home Assistant template and returns the text.
@@ -58,11 +70,17 @@ func (c *Client) Template(ctx context.Context, template string) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	out, err := c.call(ctx, http.MethodPost, "template", in)
+	body, err := c.call(ctx, http.MethodPost, "template", in)
+	if err != nil {
+		return "", err
+	}
+	defer body.Close()
+	out, err := io.ReadAll(io.LimitReader(body, 1<<20))
 	return string(out), err
 }
 
-func (c *Client) call(ctx context.Context, method, path string, body []byte) ([]byte, error) {
+// call returns the body of a successful answer. The caller closes it.
+func (c *Client) call(ctx context.Context, method, path string, body []byte) (io.ReadCloser, error) {
 	req, err := http.NewRequestWithContext(ctx, method, c.base+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
@@ -73,9 +91,9 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte) ([]
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
+		res.Body.Close()
 		return nil, fmt.Errorf("Home Assistant answered %s", res.Status)
 	}
-	return io.ReadAll(io.LimitReader(res.Body, 64<<20))
+	return res.Body, nil
 }
