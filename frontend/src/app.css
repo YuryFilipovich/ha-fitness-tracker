@@ -1,28 +1,40 @@
+@import '@fontsource-variable/onest';
+
 :root {
   color-scheme: dark;
-  --bg: #0f1113;
-  --surface: #191c1f;
-  --surface-2: #262a2e;
-  --text: #f3f4f5;
-  --muted: #a3aab1;
+  --bg: #0b0d11;
+  --surface: #14171c;
+  --surface-2: #1f242b;
+  --text: #f4f5f7;
+  --muted: #9aa3ae;
   --accent: #ff7a1a;
   --on-accent: #1a0d02;
   --danger: #ff8a80;
-  --line: #33383d;
+  --good: #53c556;
+  --line: #2a3038;
+  /* One colour per kind of data, everywhere: movement, exercises, sleep. */
+  --steps: #f0701c;
+  --exercise: #00a888;
+  --sleep: #338ced;
+  --radius: 20px;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --bg: #f4f4f2;
+    --bg: #f3f4f6;
     --surface: #ffffff;
-    --surface-2: #e9e9e6;
-    --text: #17191b;
-    --muted: #5b6168;
+    --surface-2: #e9ebef;
+    --text: #14171c;
+    --muted: #5a6370;
     --accent: #f26a0a;
     --on-accent: #1a0d02;
     --danger: #b3261e;
-    --line: #d9d9d5;
+    --good: #006c10;
+    --line: #dde0e5;
+    --steps: #f26a0a;
+    --exercise: #00a583;
+    --sleep: #257de0;
   }
 }
 
@@ -36,7 +48,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 400 1rem/1.45 system-ui, sans-serif;
+  font: 400 1rem/1.45 'Onest Variable', system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -47,9 +59,16 @@ p {
   margin: 0;
 }
 
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
 h2 {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 /* 16px or more stops iPhones from zooming into a field. */
@@ -61,6 +80,10 @@ textarea {
   color: inherit;
 }
 
+button {
+  cursor: pointer;
+}
+
 input:not([type='color'], [type='checkbox'], [type='radio']),
 select,
 textarea {
@@ -69,7 +92,7 @@ textarea {
   padding: 0.5rem 0.75rem;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 :focus-visible {
@@ -79,8 +102,8 @@ textarea {
 
 .card {
   background: var(--surface);
-  border-radius: 16px;
-  padding: 1rem;
+  border-radius: var(--radius);
+  padding: 1.25rem;
 }
 
 .btn {
@@ -90,10 +113,9 @@ textarea {
   min-height: 48px;
   padding: 0.5rem 1rem;
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface-2);
   font-weight: 600;
-  cursor: pointer;
 }
 
 .btn.primary {
@@ -106,10 +128,31 @@ textarea {
   cursor: default;
 }
 
+@media (hover: hover) {
+  .btn:not(:disabled):hover {
+    filter: brightness(1.12);
+  }
+}
+
 .muted {
   color: var(--muted);
 }
 
 .error {
   color: var(--danger);
+}
+
+/* The large number a card leads with. */
+.figure {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

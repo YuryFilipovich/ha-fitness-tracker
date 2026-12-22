@@ -151,5 +151,9 @@ func fill(db *sql.DB, now time.Time) error {
 			}
 		}
 	}
+	if _, err := tx.Exec(`INSERT INTO sensor_readings VALUES (1, 'steps', 'sensor.example_steps', 10460, ?, ?)`,
+		day.Of(now), now.UTC().Add(-6*time.Minute).Format(time.RFC3339)); err != nil {
+		return err
+	}
 	return tx.Commit()
 }

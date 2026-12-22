@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import { api, explain } from '../api'
 
   type Field = 'steps' | 'distance_km' | 'sleep_min'
@@ -15,7 +15,7 @@
 
   const PAGE = 7
 
-  let { personId }: { personId: number } = $props()
+  let { personId, openDate = '' }: { personId: number; openDate?: string } = $props()
 
   let days = $state<Day[]>([])
   let today = $state('')
@@ -81,7 +81,12 @@
     days = from ? past : past.slice(0, PAGE)
   }
 
-  untrack(() => run(() => load()))
+  untrack(() =>
+    run(async () => {
+      await load()
+      if (openDate) await show(openDate)
+    }),
+  )
 
   const earlier = () =>
     run(async () => {
@@ -93,13 +98,17 @@
   function pick(e: Event & { currentTarget: HTMLInputElement }) {
     const date = e.currentTarget.value
     if (!date || date >= today) return
-    run(async () => {
-      if (!days.some((d) => d.date === date)) {
-        const got = await api<Answer>(`${base}?from=${date}&to=${date}`)
-        days = [...days, ...got.days]
-      }
-      edit(days.find((d) => d.date === date)!)
-    })
+    run(() => show(date))
+  }
+
+  async function show(date: string) {
+    if (!days.some((d) => d.date === date)) {
+      const got = await api<Answer>(`${base}?from=${date}&to=${date}`)
+      days = [...days, ...got.days]
+    }
+    if (open !== date) edit(days.find((d) => d.date === date)!)
+    await tick()
+    document.querySelector(`[data-date="${date}"]`)?.scrollIntoView({ block: 'center' })
   }
 
   function edit(d: Day) {
@@ -188,7 +197,7 @@
 
   <ul>
     {#each days as d (d.date)}
-      <li>
+      <li data-date={d.date}>
         <button class="day" aria-expanded={open === d.date} onclick={() => edit(d)}>
           <span class="when">
             {name(d.date)}

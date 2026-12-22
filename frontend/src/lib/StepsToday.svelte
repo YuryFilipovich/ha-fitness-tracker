@@ -1,34 +1,19 @@
 <script lang="ts">
-  import { api, explain } from './api'
+  import Spark from './charts/Spark.svelte'
   import type { Person } from './people'
+  import { km, whole, type Progress } from './progress'
 
-  let { person }: { person: Person } = $props()
+  let { person, progress }: { person: Person; progress: Progress } = $props()
 
-  type Answer = { days: { date: string; steps: number | null }[]; last_sync: string | null; today: string }
+  const day = $derived(progress.days.at(-1)!)
+  const steps = $derived(day.steps)
+  const target = $derived(progress.goal?.daily_target ?? 0)
+  const share = $derived(target ? Math.min(1, (steps ?? 0) / target) : 0)
+  const week = $derived(progress.days.slice(-7).map((d) => d.steps ?? 0))
+  const lastSync = $derived(progress.last_sync)
 
-  let steps = $state<number | null>(null)
-  let lastSync = $state<string | null>(null)
-  let loaded = $state(false)
-  let error = $state('')
-
-  async function load() {
-    try {
-      const got = await api<Answer>(`api/people/${person.id}/days`)
-      steps = got.days.find((d) => d.date === got.today)?.steps ?? null
-      lastSync = got.last_sync
-      loaded = true
-      error = ''
-    } catch (err) {
-      error = explain(err)
-    }
-  }
-
-  // The page can stay open for days inside the Home Assistant app.
-  $effect(() => {
-    load()
-    const timer = setInterval(load, 60_000)
-    return () => clearInterval(timer)
-  })
+  const R = 88
+  const round = 2 * Math.PI * R
 
   function syncTime(iso: string): string {
     const at = new Date(iso)
@@ -41,33 +26,107 @@
   }
 </script>
 
-<svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && load()} />
-
-<section aria-label="Steps today">
-  {#if error}
-    <p class="error">{error}</p>
-  {:else if !loaded}
-    <p class="muted">Loading steps…</p>
-  {:else if !person.step_sensor && steps === null}
+<section class="card" aria-label="Steps today">
+  {#if !person.step_sensor && steps === null}
+    <h2>Steps</h2>
     <p class="muted">Steps are not automatic yet. Choose the steps sensor in Settings.</p>
   {:else}
-    <p>
+    <div class={['dial', { plain: !target }]}>
+      {#if target}
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r={R} class="track" />
+          {#if share > 0}
+            <circle cx="100" cy="100" r={R} class="fill" stroke-dasharray="{round * share} {round}" />
+          {/if}
+        </svg>
+      {/if}
+      <div class="inside">
+        <strong>{steps === null ? '0' : whole(steps)}</strong>
+        <span class="muted">steps today</span>
+      </div>
+    </div>
+    <p class="status">
       {#if steps === null}
         No steps received today yet.
-      {:else}
-        <strong>{steps.toLocaleString('en-GB')}</strong> steps today
+      {:else if target && steps >= target}
+        Daily target of {whole(target)} reached
+      {:else if target}
+        {whole(target - steps)} to go to {whole(target)}
       {/if}
+      {#if day.distance_km !== null}<span class="muted">{km(day.distance_km)} walked and run</span>{/if}
     </p>
+    {#if week.filter(Boolean).length > 1}
+      <div class="week">
+        <Spark values={week} colour="var(--steps)" label="Steps in the last 7 days: {week.map(whole).join(', ')}" />
+        <small class="muted">Last 7 days</small>
+      </div>
+    {/if}
     <small class="muted">
-      {lastSync ? `Last sync ${syncTime(lastSync)}` : 'The first reading can take a minute.'}
+      {lastSync ? `Last sync ${syncTime(lastSync)}` : person.step_sensor ? 'The first reading can take a minute.' : 'Typed by hand'}
     </small>
   {/if}
 </section>
 
 <style>
-  strong {
-    font-size: 2rem;
+  section {
+    display: grid;
+    gap: 0.9rem;
+    align-content: start;
+  }
+  .dial {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 230px);
+    aspect-ratio: 1;
+    margin: 0 auto;
+  }
+  .dial.plain {
+    width: 100%;
+    aspect-ratio: auto;
+    padding: 1rem 0;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+  circle {
+    fill: none;
+    stroke-width: 18;
+  }
+  .track {
+    stroke: color-mix(in oklab, var(--steps) 20%, var(--surface));
+  }
+  .fill {
+    stroke: var(--steps);
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.6s ease-out;
+  }
+  .inside {
+    display: grid;
+    justify-items: center;
+  }
+  .inside strong {
+    font-size: 2.75rem;
     line-height: 1.1;
-    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+  }
+  .status {
+    display: grid;
+    font-weight: 600;
+    text-align: center;
+  }
+  .status span {
+    font-weight: 400;
+    font-size: 0.9375rem;
+  }
+  .week {
+    display: grid;
+    grid-template-rows: 44px auto;
+    gap: 4px;
+  }
+  small {
+    text-align: center;
   }
 </style>

@@ -1,0 +1,125 @@
+import { addDays, formatAmount, type Unit } from './exercises/log'
+
+export type Best = { date: string; value: number }
+export type Streak = { current: number; today: boolean; best: number; best_from: string; best_to: string }
+export type ProgressDay = {
+  date: string
+  steps: number | null
+  distance_km: number | null
+  sleep_min: number | null
+  target_met: boolean
+  exercised: boolean
+}
+export type ExerciseHistory = {
+  id: number
+  slug: string
+  name: string
+  unit: Unit
+  days: Record<string, number>
+  best_day: Best | null
+  best_set: Best | null
+}
+export type Goal = {
+  year: number
+  target: number
+  daily_target: number
+  started: boolean
+  done: number
+  expected: number
+  days_ahead: number
+  status: 'on_track' | 'ahead' | 'behind'
+  left: number
+  needed_per_day: number
+  finish: string | null
+}
+export type Progress = {
+  today: string
+  first: string
+  days: ProgressDay[]
+  exercises: ExerciseHistory[]
+  streaks: { active: Streak; exercise: Streak; steps: Streak | null }
+  records: { steps: Best | null; distance: Best | null }
+  goal: Goal | null
+  last_sync: string | null
+}
+
+export type Range = 'days' | 'weeks' | 'months'
+
+/** The dates that one bar stands for. */
+export type Bucket = { from: string; to: string; label: string; title: string }
+
+const format = (date: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
+
+export const shortDate = (date: string) => format(date, { day: 'numeric', month: 'short' })
+export const longDate = (date: string) => format(date, { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** 0 for Monday to 6 for Sunday. */
+export const weekday = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7
+
+/** The last 30 days, the last 12 weeks from Monday to Sunday, or the months of this year so far. */
+export function buckets(range: Range, today: string): Bucket[] {
+  if (range === 'days') {
+    return Array.from({ length: 30 }, (_, i) => {
+      const date = addDays(today, i - 29)
+      return { from: date, to: date, label: shortDate(date), title: format(date, { weekday: 'short', day: 'numeric', month: 'short' }) }
+    })
+  }
+  if (range === 'weeks') {
+    const monday = addDays(today, -weekday(today))
+    return Array.from({ length: 12 }, (_, i) => {
+      const from = addDays(monday, (i - 11) * 7)
+      const to = addDays(from, 6)
+      return { from, to, label: shortDate(from), title: `${shortDate(from)} – ${shortDate(to)}` }
+    })
+  }
+  const year = today.slice(0, 4)
+  return Array.from({ length: Number(today.slice(5, 7)) }, (_, i) => {
+    const month = `${year}-${String(i + 1).padStart(2, '0')}`
+    return {
+      from: `${month}-01`,
+      to: `${month}-31`, // compared as text, so it also ends shorter months
+      label: format(`${month}-01`, { month: 'short' }),
+      title: format(`${month}-01`, { month: 'long', year: 'numeric' }),
+    }
+  })
+}
+
+export type Total = { value: number | null; count: number }
+
+/**
+ * Adds up or averages the recorded days of a bucket; null without any. An average
+ * leaves out the unfinished today, unless there is nothing else.
+ */
+export function summarise(
+  bucket: Bucket,
+  days: ProgressDay[],
+  value: (day: ProgressDay) => number | null,
+  how: 'sum' | 'average',
+  today: string,
+): Total {
+  let recorded = days.filter((d) => d.date >= bucket.from && d.date <= bucket.to && value(d) !== null)
+  if (how === 'average' && recorded.length > 1) recorded = recorded.filter((d) => d.date !== today)
+  if (recorded.length === 0) return { value: null, count: 0 }
+  const sum = recorded.reduce((a, d) => a + value(d)!, 0)
+  return { value: how === 'sum' ? sum : sum / recorded.length, count: recorded.length }
+}
+
+/** Round axis values from 0 to at least max. */
+export function ticks(max: number, kind: 'number' | 'seconds' | 'minutes' = 'number'): number[] {
+  if (!(max > 0)) return [0]
+  const steps =
+    kind === 'number'
+      ? [1, 2, 5].map((n) => n * 10 ** Math.floor(Math.log10(max / 3))).concat(10 ** Math.ceil(Math.log10(max / 3)))
+      : [15, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 3600, 7200, 14400, 36000]
+  const step = steps.find((s) => max / s <= 4) ?? Math.ceil(max / 4)
+  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step)
+}
+
+export const whole = (n: number) => Math.round(n).toLocaleString('en-GB')
+export const compact = (n: number) =>
+  n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}M` : n >= 10_000 ? `${+(n / 1000).toFixed(1)}K` : n.toLocaleString('en-GB')
+export const km = (n: number) => `${n.toLocaleString('en-GB', { maximumFractionDigits: 1 })} km`
+export const hours = (min: number) => `${Math.floor(Math.round(min) / 60)} h ${Math.round(min) % 60} min`
+export const amount = (n: number, unit: Unit) => (unit === 'reps' ? whole(n) : formatAmount(Math.round(n), unit))
+export const plural = (n: number, word: string) => `${n.toLocaleString('en-GB')} ${word}${n === 1 ? '' : 's'}`

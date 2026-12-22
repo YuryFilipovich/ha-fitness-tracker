@@ -1,12 +1,20 @@
 <script lang="ts">
   import { flushSync, onMount } from 'svelte'
+  import { MediaQuery } from 'svelte/reactivity'
   import { api, ApiError, explain } from '../api'
   import DaySwitch from './DaySwitch.svelte'
+  import Spark from '../charts/Spark.svelte'
+  import type { ExerciseHistory } from '../progress'
   import ExerciseForm from './ExerciseForm.svelte'
   import { loadDraft, moveDraft, removeDraft, toLog, type Draft } from './draft'
-  import { describe, formatAmount, formatDate, isEmpty, sameLog, sum, type Day, type DayExercise, type Log } from './log'
+  import { addDays, describe, formatAmount, formatDate, isEmpty, sameLog, sum, type Day, type DayExercise, type Log } from './log'
 
-  let { personId }: { personId: number } = $props()
+  let { personId, history = [], onsaved }: {
+    personId: number
+    /** Earlier amounts by date, for the small bars. */
+    history?: ExerciseHistory[]
+    onsaved?: () => void
+  } = $props()
 
   interface Toast {
     text: string
@@ -23,6 +31,8 @@
   let toast = $state<Toast | null>(null)
 
   const exercise = $derived(day?.exercises.find((x) => x.slug === open))
+  // On a PC the form opens beside the list instead of replacing it.
+  const wide = new MediaQuery('min-width: 900px')
   const nothingLogged = $derived(day !== null && day.exercises.every((x) => isEmpty(x.log)))
 
   // Read again whenever the list comes back, because drafts change while a form is open.
@@ -85,11 +95,17 @@
     note = ''
     toast = null
     flushSync(() => (open = slug))
-    window.scrollTo(0, 0)
+    if (!wide.current) window.scrollTo(0, 0)
   }
 
   const put = (date: string, slug: string, log: Log, expected: Log) =>
     api(`${dayPath(date)}/${slug}`, { method: 'PUT', body: { log, expected } })
+
+  /** The seven days up to the shown one. The shown day comes from the list itself. */
+  function week(x: DayExercise): number[] {
+    const days = history.find((h) => h.slug === x.slug)?.days ?? {}
+    return [...[-6, -5, -4, -3, -2, -1].map((n) => days[addDays(day!.date, n)] ?? 0), sum(x.log)]
+  }
 
   function apply(date: string, slug: string, log: Log) {
     const shown = day?.date === date ? day.exercises.find((x) => x.slug === slug) : undefined
@@ -114,6 +130,7 @@
     }
     removeDraft(personId, date, x.slug)
     apply(date, x.slug, log)
+    onsaved?.()
     if (open === x.slug) open = null
     toast = {
       text: isEmpty(log) ? `${x.name} deleted` : `${x.name} saved: ${formatAmount(sum(log), x.unit)}`,
@@ -129,6 +146,7 @@
     try {
       await put(step.date, step.slug, step.log, step.expected)
       apply(step.date, step.slug, step.log)
+      onsaved?.()
       toast = { text: 'Undone' }
     } catch (error) {
       toast =
@@ -147,8 +165,22 @@
   })
 </script>
 
+{#snippet form(day: Day, exercise: DayExercise)}
+  {#key `${day.date} ${exercise.slug}`}
+    <ExerciseForm
+      {personId}
+      date={day.date}
+      {exercise}
+      {note}
+      busy={saving || loading}
+      onsave={(log, base) => save(day.date, exercise, log, base)}
+      onclose={() => (open = null)}
+    />
+  {/key}
+{/snippet}
+
 <section aria-label="Exercises">
-  {#if exercise}
+  {#if exercise && !wide.current}
     <header>
       <button type="button" class="back" aria-label="Back" onclick={() => (open = null)}>‹</button>
       <h2>{exercise.name}</h2>
@@ -156,7 +188,9 @@
   {/if}
 
   {#if day}
-    <DaySwitch date={day.date} today={day.today} disabled={saving} onchange={show} />
+    <div class="switch">
+      <DaySwitch date={day.date} today={day.today} disabled={saving} onchange={show} />
+    </div>
   {/if}
   {#if problem}
     <p class="problem" role="alert">
@@ -165,41 +199,50 @@
     </p>
   {/if}
 
-  {#if day && exercise}
-    {#key `${day.date} ${exercise.slug}`}
-      <ExerciseForm
-        {personId}
-        date={day.date}
-        {exercise}
-        {note}
-        busy={saving || loading}
-        onsave={(log, base) => save(day!.date, exercise!, log, base)}
-        onclose={() => (open = null)}
-      />
-    {/key}
+  {#if day && exercise && !wide.current}
+    {@render form(day, exercise)}
   {:else if day}
-    {#if nothingLogged}
-      <p class="hint">Nothing logged on this day yet. Tap an exercise to add it.</p>
+    {#if nothingLogged && !exercise}
+      <p class="hint">Nothing logged on this day yet. Choose an exercise to add it.</p>
     {/if}
-    <ul>
-      {#each day.exercises as x (x.slug)}
-        <li>
-          <button type="button" class="card" onclick={() => openForm(x.slug)}>
-            <span class="name">{x.name}</span>
-            {#if isEmpty(x.log)}
-              <span class="add">+ Add</span>
-            {:else}
-              <span class="amount">{formatAmount(sum(x.log), x.unit)}</span>
-            {/if}
-            {#if drafts[x.slug]}
-              <small class="unsaved">{drafts[x.slug]?.timer ? 'Timer running' : 'Not saved yet'}</small>
-            {:else if x.log.sets.length > 1}
-              <small>{describe(x.log, x.unit)}</small>
-            {/if}
-          </button>
-        </li>
-      {/each}
-    </ul>
+    <div class={['board', { split: exercise }]}>
+      <ul>
+        {#each day.exercises as x (x.slug)}
+          {const last = $derived(week(x))}
+          <li>
+            <button
+              type="button"
+              class={['card', 'item', { selected: x.slug === open }]}
+              onclick={() => openForm(x.slug)}
+            >
+              <span class="name">{x.name}</span>
+              {#if isEmpty(x.log)}
+                <span class="add">+ Add</span>
+              {:else}
+                <span class="amount">{formatAmount(sum(x.log), x.unit)}</span>
+              {/if}
+              {#if drafts[x.slug]}
+                <small class="unsaved">{drafts[x.slug]?.timer ? 'Timer running' : 'Not saved yet'}</small>
+              {:else if x.log.sets.length > 1}
+                <small>{describe(x.log, x.unit)}</small>
+              {/if}
+              {#if last.slice(0, 6).some(Boolean)}
+                <span class="spark" aria-hidden="true"><Spark values={last} colour="var(--exercise)" label="" /></span>
+              {/if}
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if exercise}
+        <div class="card panel">
+          <header>
+            <h2>{exercise.name}</h2>
+            <button type="button" class="btn" onclick={() => (open = null)}>Close</button>
+          </header>
+          {@render form(day, exercise)}
+        </div>
+      {/if}
+    </div>
   {:else if !problem}
     <p class="hint">Loading…</p>
   {/if}
@@ -247,10 +290,59 @@
   }
   ul {
     display: grid;
-    gap: 8px;
+    align-content: start;
+    gap: 10px;
     list-style: none;
   }
-  .card {
+  li {
+    display: grid;
+  }
+  .spark {
+    grid-column: 1 / -1;
+    align-self: end;
+    height: 26px;
+    margin-top: 8px;
+  }
+  .selected {
+    outline: 2px solid var(--exercise);
+  }
+  .panel {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+  .panel header {
+    justify-content: space-between;
+  }
+  @media (min-width: 560px) {
+    ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 900px) {
+    section {
+      padding-bottom: 0;
+    }
+    .switch {
+      max-width: 420px;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(360px, 1.15fr);
+      align-items: start;
+      gap: 1rem;
+    }
+    .split ul {
+      grid-template-columns: 1fr;
+    }
+    .split .spark {
+      display: none;
+    }
+    .item {
+      min-height: 72px;
+    }
+  }
+  .item {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
@@ -292,8 +384,8 @@
   .toast {
     position: fixed;
     right: 16px;
-    /* Above the tab bar. */
-    bottom: calc(68px + env(safe-area-inset-bottom));
+    /* Above the tab bar, which is at the top on a wide screen. */
+    bottom: calc(72px + env(safe-area-inset-bottom));
     left: 16px;
     z-index: 10;
     display: flex;
@@ -306,6 +398,11 @@
     border-radius: 14px;
     background: var(--text);
     color: var(--bg);
+  }
+  @media (min-width: 720px) {
+    .toast {
+      bottom: 24px;
+    }
   }
   .toast button {
     min-width: 72px;

@@ -47,7 +47,8 @@ type answer struct {
 		Steps    *Best `json:"steps"`
 		Distance *Best `json:"distance"`
 	} `json:"records"`
-	Goal *GoalStatus `json:"goal"`
+	Goal     *GoalStatus `json:"goal"`
+	LastSync *string     `json:"last_sync"`
 }
 
 // Register adds GET /api/people/{person}/progress.
@@ -124,6 +125,10 @@ func build(ctx context.Context, db *sql.DB, person int64, today string) (*answer
 	a.Days = make([]dayJSON, len(shown))
 	for i, d := range shown {
 		a.Days[i] = dayJSON{d.Date, d.Steps, d.DistanceKm, d.SleepMin, d.StepTargetMet(), d.Exercised()}
+	}
+	if err := db.QueryRowContext(ctx,
+		`SELECT MAX(synced_at) FROM sensor_readings WHERE person_id = ?`, person).Scan(&a.LastSync); err != nil {
+		return nil, err
 	}
 	a.Exercises, err = exercises(ctx, db, person, all, shown)
 	return a, err

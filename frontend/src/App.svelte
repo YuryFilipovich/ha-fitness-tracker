@@ -1,30 +1,31 @@
 <script lang="ts">
   import { api, explain } from './lib/api'
-  import ExerciseLog from './lib/exercises/ExerciseLog.svelte'
+  import Icon from './lib/Icon.svelte'
   import PastDays from './lib/metrics/PastDays.svelte'
   import { phoneChoice, type Me, type Person } from './lib/people'
   import PersonForm from './lib/PersonForm.svelte'
   import Settings from './lib/Settings.svelte'
-  import StepsToday from './lib/StepsToday.svelte'
+  import Progress from './lib/Progress.svelte'
+  import type { Progress as ProgressData } from './lib/progress'
+  import Today from './lib/Today.svelte'
 
   let people = $state<Person[]>([])
   let me = $state<Me>({ user: null, person_id: null })
   let personId = $state<number | null>(null)
-  let tab = $state<'today' | 'days' | 'settings'>('today')
+  const tabs = [
+    { id: 'today', name: 'Today' },
+    { id: 'progress', name: 'Progress' },
+    { id: 'days', name: 'Days' },
+    { id: 'settings', name: 'Settings' },
+  ] as const
+  let tab = $state<(typeof tabs)[number]['id']>('today')
+  /** A past day chosen in the calendar, opened on the Days tab. */
+  let openDate = $state('')
   let ready = $state(false)
   let error = $state('')
   let adding = $state(false)
 
   const person = $derived(people.find((p) => p.id === personId))
-  const dateText = () =>
-    new Date().toLocaleDateString('en-GB', {
-      timeZone: 'Europe/Warsaw',
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    })
-  let today = $state(dateText())
-
   async function load() {
     error = ''
     try {
@@ -68,9 +69,44 @@
     adding = false
     await link(p.id)
   }
+
+  let progress = $state<ProgressData | null>(null)
+  let progressError = $state('')
+  let latest = 0
+
+  /** Streaks, records and graphs of the shown person. */
+  async function refresh(id = personId) {
+    if (!id) return
+    const request = ++latest
+    try {
+      const got = await api<ProgressData>(`api/people/${id}/progress`)
+      if (request !== latest) return
+      progress = got
+      progressError = ''
+    } catch (err) {
+      if (request === latest) progressError = explain(err)
+    }
+  }
+
+  // The page can stay open for days, on a PC as well as in the Home Assistant app.
+  $effect(() => {
+    const id = personId
+    progress = null
+    if (!id) return
+    refresh(id)
+    const timer = setInterval(() => refresh(id), 60_000)
+    return () => clearInterval(timer)
+  })
+
+  function go(to: typeof tab, date = '') {
+    openDate = date
+    tab = to
+    window.scrollTo(0, 0)
+    refresh()
+  }
 </script>
 
-<svelte:document onvisibilitychange={() => (today = dateText())} />
+<svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && refresh()} />
 
 <div class="app">
   {#if ready && person}
@@ -96,43 +132,50 @@
     {#if !ready}
       {#if !error}<p class="muted">Loading…</p>{/if}
     {:else if !person}
-      <h1>Who is using this app?</h1>
-      {#each people as p (p.id)}
-        <button class="btn who" onclick={() => link(p.id)}>
-          <span class="dot" style:background={p.colour}></span>{p.name}
-        </button>
-      {/each}
-      {#if people.length === 0 || adding}
-        <PersonForm
-          suggestedName={me.user?.name}
-          onsaved={savedFirst}
-          oncancel={people.length ? () => (adding = false) : undefined}
-        />
-      {:else}
-        <button class="btn" onclick={() => (adding = true)}>I am someone else</button>
-      {/if}
-    {:else if tab === 'today'}
-      <h1>{today}</h1>
-      {#key person.id}
-        <StepsToday {person} />
-        <ExerciseLog personId={person.id} />
-      {/key}
-    {:else if tab === 'days'}
-      {#key person.id}
-        <PastDays personId={person.id} />
-      {/key}
+      <div class="narrow first">
+        <h1>Who is using this app?</h1>
+        {#each people as p (p.id)}
+          <button class="btn who" onclick={() => link(p.id)}>
+            <span class="dot" style:background={p.colour}></span>{p.name}
+          </button>
+        {/each}
+        {#if people.length === 0 || adding}
+          <PersonForm
+            suggestedName={me.user?.name}
+            onsaved={savedFirst}
+            oncancel={people.length ? () => (adding = false) : undefined}
+          />
+        {:else}
+          <button class="btn" onclick={() => (adding = true)}>I am someone else</button>
+        {/if}
+      </div>
     {:else}
-      <Settings {people} {me} onsaved={saved} onlink={link} />
+      {#if progressError && tab !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
+      {#key person.id}
+        {#if tab === 'today'}
+          <Today {person} {progress} onsaved={() => refresh()} />
+        {:else if tab === 'progress'}
+          {#if progress}
+            <Progress {progress} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
+          {:else if !progressError}
+            <p class="muted">Loading…</p>
+          {/if}
+        {:else if tab === 'days'}
+          <div class="narrow"><PastDays personId={person.id} {openDate} /></div>
+        {:else}
+          <div class="narrow"><Settings {people} {me} onsaved={saved} onlink={link} /></div>
+        {/if}
+      {/key}
     {/if}
   </main>
 
   {#if ready && person}
-    <nav>
-      <button aria-current={tab === 'today' ? 'page' : undefined} onclick={() => (tab = 'today')}>Today</button>
-      <button aria-current={tab === 'days' ? 'page' : undefined} onclick={() => (tab = 'days')}>Days</button>
-      <button aria-current={tab === 'settings' ? 'page' : undefined} onclick={() => (tab = 'settings')}>
-        Settings
-      </button>
+    <nav aria-label="Main">
+      {#each tabs as t}
+        <button aria-current={tab === t.id ? 'page' : undefined} onclick={() => go(t.id)}>
+          <Icon name={t.id} />{t.name}
+        </button>
+      {/each}
     </nav>
   {/if}
 </div>
@@ -140,8 +183,6 @@
 <style>
   .app {
     min-height: 100dvh;
-    max-width: 560px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
   }
@@ -151,42 +192,53 @@
   .people {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.25rem;
   }
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     min-height: 44px;
-    padding: 0 1rem;
-    border: 1px solid var(--line);
+    padding: 0 0.9rem 0 0.5rem;
+    border: 0;
     border-radius: 22px;
     background: none;
     color: var(--muted);
-    cursor: pointer;
   }
   .chip[aria-pressed='true'] {
     background: var(--surface-2);
-    border-color: transparent;
     color: var(--text);
     font-weight: 600;
   }
+  .chip:not([aria-pressed='true']) .dot {
+    opacity: 0.6;
+  }
   .dot {
-    width: 10px;
-    height: 10px;
+    width: 28px;
+    height: 28px;
+    border: 7px solid var(--surface-2);
     border-radius: 50%;
+  }
+  .chip[aria-pressed='true'] .dot {
+    border-color: var(--bg);
   }
   main {
     flex: 1;
     display: grid;
     align-content: start;
-    gap: 0.75rem;
+    gap: 1rem;
+    width: 100%;
     padding: 1rem;
   }
-  h1 {
-    font-size: 1.5rem;
-    line-height: 1.2;
-    margin: 0.25rem 0;
+  .narrow {
+    display: grid;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 760px;
+  }
+  .narrow.first {
+    max-width: 560px;
+    margin: 0 auto;
   }
   .notice {
     display: grid;
@@ -199,6 +251,7 @@
   nav {
     position: sticky;
     bottom: 0;
+    z-index: 8;
     display: flex;
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--bg);
@@ -206,15 +259,66 @@
   }
   nav button {
     flex: 1;
-    min-height: 56px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 60px;
     border: 0;
     background: none;
     color: var(--muted);
-    cursor: pointer;
+    font-size: 0.75rem;
   }
   nav button[aria-current] {
     color: var(--text);
     font-weight: 700;
-    box-shadow: inset 0 3px var(--accent);
+  }
+  nav button[aria-current] :global(svg) {
+    color: var(--accent);
+  }
+
+  /* On a PC the tabs and people share one bar at the top. */
+  @media (min-width: 720px) {
+    .app {
+      display: grid;
+      grid-template: 'nav people' auto 'main main' 1fr / 1fr auto;
+      padding: 0 max(1.5rem, calc((100% - 1320px) / 2));
+    }
+    header,
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      min-height: 68px;
+      padding: 0;
+      background: var(--bg);
+      border: 0;
+    }
+    header {
+      grid-area: people;
+    }
+    nav {
+      grid-area: nav;
+      gap: 0.25rem;
+    }
+    nav button {
+      flex: none;
+      grid-auto-flow: column;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 44px;
+      padding: 0 1rem;
+      border-radius: 14px;
+      font-size: 1rem;
+    }
+    nav button[aria-current] {
+      background: var(--surface-2);
+    }
+    main {
+      grid-area: main;
+      padding: 0.75rem 0 3rem;
+    }
   }
 </style>
