@@ -228,17 +228,18 @@
     align-content: start;
     gap: 1rem;
     width: 100%;
-    padding: 1rem;
+    /* Room for the undo message below the last card. */
+    padding: 1rem 1rem 80px;
   }
   .narrow {
     display: grid;
     gap: 0.75rem;
     width: 100%;
     max-width: 760px;
+    margin: 0 auto;
   }
   .narrow.first {
     max-width: 560px;
-    margin: 0 auto;
   }
   .notice {
     display: grid;

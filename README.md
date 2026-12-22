@@ -22,6 +22,8 @@ npx playwright install chromium && npm run test:e2e   # phone-sized tests with a
 docker build -f fitness_tracker/Dockerfile -t fitness-tracker .   # from the repository root
 ```
 
+To look at the screens with invented data, build them and run `go run ./cmd/demo -date 2027-09-02` in `backend`. It uses its own temporary database and is not part of the released app.
+
 - Database changes go into a new numbered file in `backend/internal/store/migrations/`. Never edit a file that has been released.
 - Links in the frontend are always relative (`api/people`), because the address under Ingress changes.
 - The server accepts requests only from `172.30.32.2`, the Home Assistant Supervisor, and takes the login from its `X-Remote-User-*` headers.

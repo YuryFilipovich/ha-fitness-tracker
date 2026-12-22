@@ -20,6 +20,7 @@
     type ProgressDay,
     type Range,
   } from './progress'
+  import { MediaQuery } from 'svelte/reactivity'
   import Streaks from './Streaks.svelte'
 
   let { progress, onopen }: { progress: Progress; onopen: (date: string) => void } = $props()
@@ -33,6 +34,13 @@
   const span = $derived(ranges.find((r) => r.id === range)!.long)
   const list = $derived(buckets(range, progress.today))
   const goal = $derived(progress.goal)
+  const wide = new MediaQuery('min-width: 1000px')
+  const untilStart = $derived(
+    goal ? Math.round((Date.parse(`${goal.year}-01-01`) - Date.parse(progress.today)) / 86_400_000) : 0,
+  )
+  const thisYear = $derived(
+    progress.days.filter((d) => d.date.startsWith(progress.today.slice(0, 4))).reduce((a, d) => a + (d.steps ?? 0), 0),
+  )
 
   const whole30 = $derived({ from: list[0].from, to: progress.today, label: '', title: '' })
 
@@ -97,7 +105,9 @@
       <header>
         <div>
           <h2>{whole(goal.target)} steps in {goal.year}</h2>
-          <p class="hero">{((goal.done / goal.target) * 100).toFixed(1)}%</p>
+          <p class="hero">
+            {goal.started ? `${((goal.done / goal.target) * 100).toFixed(1)}%` : `Starts in ${plural(untilStart, 'day')}`}
+          </p>
         </div>
         {#if status}
           <span class={['pill', { good: status.good }]}><Icon name={status.icon} size={18} />{status.text}</span>
@@ -107,16 +117,22 @@
         <Pace {goal} days={progress.days} today={progress.today} />
       {:else}
         <p class="wait muted">
-          The count starts on 1 January {goal.year}. An even pace is {whole(goal.daily_target)} steps a day.
+          An even pace is {whole(goal.daily_target)} steps a day. Until then, this target already counts for your streaks,
+          but your steps do not count towards the goal.
         </p>
       {/if}
-      <dl>
+      {#if goal.started}<dl>
         <div><dt>Done up to yesterday</dt><dd>{whole(goal.done)}</dd></div>
         <div><dt>Needed per day</dt><dd>{whole(goal.needed_per_day)}</dd></div>
         <div><dt>Finish at this pace</dt><dd>{goal.finish ? longDate(goal.finish) : 'Not known yet'}</dd></div>
-      </dl>
+      </dl>{/if}
     {:else}
-      <h2>Step goal</h2>
+      {#if thisYear}
+        <h2>Steps in {progress.today.slice(0, 4)}</h2>
+        <p class="hero">{whole(thisYear)}</p>
+      {:else}
+        <h2>Step goal</h2>
+      {/if}
       <p class="wait muted">No step goal for this year. You can set one in Settings, under Edit.</p>
     {/if}
   </section>
@@ -195,7 +211,7 @@
         format={(n) => amount(n, exercise.unit)}
         kind={exercise.unit === 'seconds' ? 'seconds' : 'number'}
         empty="Nothing logged {span}. Log it on Today and it appears here."
-        height={260}
+        height={wide.current ? 380 : 220}
       />
     {/if}
   </div>

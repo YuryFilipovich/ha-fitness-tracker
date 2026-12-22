@@ -47,7 +47,7 @@
   const thick = $derived(Math.min(24, Math.max(3, band - Math.max(2, band * 0.3))))
   const x = $derived((i: number) => left + band * (i + 0.5))
   // As many labels as fit, counted back from the newest bar.
-  const every = $derived(Math.ceil(52 / Math.max(band, 1)))
+  const every = $derived(Math.ceil(58 / Math.max(band, 1)))
 
   /** Round at the data end, square on the baseline. */
   function shape(i: number, value: number): string {
@@ -76,6 +76,7 @@
       <h2>{title}</h2>
       {#if figure && highest > 0}<p class="figure">{figure}</p>{/if}
       {#if caption && highest > 0}<p class="muted small">{caption}</p>{/if}
+      {#if target && highest > 0}<p class="muted small key"><i></i>{target.name}</p>{/if}
     </div>
     {#if highest > 0}
       <button type="button" class="view" aria-pressed={table} onclick={() => (table = !table)}>
@@ -133,7 +134,6 @@
         {/each}
         {#if target}
           <line class="target" x1={left} x2={width} y1={y(target.value)} y2={y(target.value)} />
-          <text class="name" x={width} y={y(target.value) - 6} text-anchor="end">{target.name}</text>
         {/if}
       </svg>
       {#if active !== null}
@@ -167,6 +167,15 @@
   }
   .small {
     font-size: 0.875rem;
+  }
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .key i {
+    width: 18px;
+    border-top: 2px dashed var(--muted);
   }
   .view {
     min-height: 44px;
@@ -207,13 +216,6 @@
   text {
     fill: var(--muted);
     font-size: 12px;
-  }
-  text.name {
-    fill: var(--text);
-    paint-order: stroke;
-    stroke: var(--surface);
-    stroke-width: 5px;
-    stroke-linejoin: round;
   }
   path {
     transition: opacity 0.12s;

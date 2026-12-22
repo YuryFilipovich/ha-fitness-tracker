@@ -13,6 +13,13 @@ export default defineConfig({
     { name: 'shell', testMatch: 'shell.spec.ts' },
     { name: 'people', testMatch: 'people.setup.ts', dependencies: ['shell'] },
     { name: 'exercises', testMatch: 'exercises.spec.ts', dependencies: ['people'] },
+    { name: 'progress', testMatch: 'progress.spec.ts', dependencies: ['people'] },
+    {
+      name: 'pc',
+      testMatch: 'pc.spec.ts',
+      dependencies: ['people'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
   ],
   use: {
     ...devices['iPhone 13'],

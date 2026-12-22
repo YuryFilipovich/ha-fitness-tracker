@@ -261,7 +261,6 @@
   section {
     display: grid;
     gap: 12px;
-    padding-bottom: 80px;
     touch-action: manipulation;
   }
   header {
@@ -282,8 +281,7 @@
     border: 0;
     background: none;
     color: var(--accent);
-    font-size: 2.2rem;
-    line-height: 1;
+    font: 2.2rem/1 system-ui, sans-serif;
   }
   .hint {
     color: var(--muted);
@@ -320,9 +318,6 @@
     }
   }
   @media (min-width: 900px) {
-    section {
-      padding-bottom: 0;
-    }
     .switch {
       max-width: 420px;
     }
@@ -361,7 +356,6 @@
   .amount {
     font-size: 1.6rem;
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
   }
   .add {
     color: var(--accent);

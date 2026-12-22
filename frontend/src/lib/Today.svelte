@@ -1,7 +1,8 @@
 <script lang="ts">
   import ExerciseLog from './exercises/ExerciseLog.svelte'
+  import Icon from './Icon.svelte'
   import type { Person } from './people'
-  import type { Progress } from './progress'
+  import { plural, type Progress } from './progress'
   import StepsToday from './StepsToday.svelte'
   import Streaks from './Streaks.svelte'
 
@@ -19,7 +20,14 @@
 
 <svelte:document onvisibilitychange={() => (today = date())} />
 
-<h1>{today}</h1>
+<header>
+  <h1>{today}</h1>
+  {#if progress?.streaks.active.current}
+    <span class="streak" aria-label="Active streak: {plural(progress.streaks.active.current, 'day')}">
+      <Icon name="flame" size={20} />{progress.streaks.active.current}
+    </span>
+  {/if}
+</header>
 <div class="columns">
   {#if progress}
     <div class="steps"><StepsToday {person} {progress} /></div>
@@ -29,6 +37,22 @@
 </div>
 
 <style>
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.8rem 0.35rem 0.6rem;
+    border-radius: 99px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 700;
+  }
   .columns {
     display: grid;
     gap: 1rem;
@@ -37,7 +61,24 @@
     display: grid;
     min-width: 0;
   }
+  @media (max-width: 639px) {
+    h1 {
+      font-size: 1.375rem;
+    }
+    .streaks {
+      order: 1;
+    }
+  }
+  /* A form that replaces the list gets the whole screen. */
+  @media (max-width: 899px) {
+    .columns:has(:global(.back)) > :not(.log) {
+      display: none;
+    }
+  }
   @media (min-width: 640px) {
+    .streak {
+      display: none;
+    }
     .columns {
       grid-template-columns: 1fr 1fr;
     }

@@ -100,7 +100,6 @@
     font: inherit;
     font-size: 3.5rem;
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
     text-align: center;
   }
   .number:focus {

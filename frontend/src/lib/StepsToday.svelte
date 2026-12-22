@@ -125,8 +125,37 @@
     display: grid;
     grid-template-rows: 44px auto;
     gap: 4px;
+    width: 100%;
+    max-width: 180px;
+    margin: 0 auto;
   }
   small {
     text-align: center;
+  }
+
+  /* On a phone the exercises matter most, so this card stays low. */
+  @media (max-width: 639px) {
+    section:has(.dial:not(.plain)) {
+      grid-template-columns: 128px 1fr;
+      align-items: center;
+      column-gap: 1.25rem;
+      row-gap: 0.25rem;
+    }
+    .dial:not(.plain) {
+      grid-row: 1 / 3;
+      width: 128px;
+    }
+    .dial:not(.plain) strong {
+      font-size: 1.6rem;
+    }
+    .dial:not(.plain) .inside span {
+      font-size: 0.8125rem;
+    }
+    .dial:not(.plain) ~ * {
+      text-align: left;
+    }
+    .dial:not(.plain) ~ .week {
+      display: none;
+    }
   }
 </style>
