@@ -5,6 +5,8 @@ package badges
 import (
 	"database/sql"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
@@ -163,5 +165,12 @@ func load(r *http.Request, db *sql.DB, person int64, today string) ([]Badge, err
 		}
 		lifted[date] = reps
 	}
-	return find(days, today, counts, lifted, longest), sets.Err()
+	if err := sets.Err(); err != nil {
+		return nil, err
+	}
+	list := find(days, today, counts, lifted, longest)
+	if runs, err := people.Runs(ctx, db, person); err != nil || runs {
+		return list, err
+	}
+	return slices.DeleteFunc(list, func(b Badge) bool { return strings.HasPrefix(b.ID, "run_") }), nil
 }

@@ -26,10 +26,10 @@
       .sort((a, b) => Number(invited(b)) - Number(invited(a)) || a.from.localeCompare(b.from)),
   )
   const finished = $derived(household.challenges.filter((c) => c.state === 'finished' && !invited(c)))
-  // Running is left out while nobody runs.
+  // Running is left out while nobody runs, and for someone who does not want to see it.
   const shown = $derived(
     (Object.keys(measures) as Measure[]).filter(
-      (m) => m !== 'run_km' || household.periods.some((p) => p.rows.some((r) => r.run_km)),
+      (m) => m !== 'run_km' || (person.running && household.periods.some((p) => p.rows.some((r) => r.run_km))),
     ),
   )
 
@@ -168,6 +168,7 @@
 {#if creating && me}
   <ChallengeForm
     {me}
+    running={person.running}
     {household}
     onsaved={(h) => {
       creating = false

@@ -7,8 +7,10 @@
   import { shortDate } from '../progress'
   import { measures, type Household, type Measure, type Member } from './household'
 
-  let { me, household, onsaved, onclose }: {
+  let { me, running, household, onsaved, onclose }: {
     me: Member
+    /** Whether this person wants to see running. */
+    running: boolean
     household: Household
     onsaved: (h: Household) => void
     onclose: () => void
@@ -37,7 +39,9 @@
   let problem = $state('')
 
   const choices = $derived(
-    (['usual', 'steps', 'exercise_days', 'active_days', 'run_km'] as const).filter((m) => mode === 'versus' || m !== 'usual'),
+    (['usual', 'steps', 'exercise_days', 'active_days', 'run_km'] as const).filter(
+      (m) => (mode === 'versus' || m !== 'usual') && (running || m !== 'run_km'),
+    ),
   )
   const suggested = $derived.by(() => {
     if (mode === 'together') {

@@ -71,7 +71,7 @@
       {:else if target}
         {whole(target - steps)} {isToday ? 'to go to' : 'short of'} {whole(target)}
       {/if}
-      {#if day.distance_km !== null}<span class="muted">{km(day.distance_km)} walked and run</span>{/if}
+      {#if day.distance_km !== null}<span class="muted">{km(day.distance_km)} walked{person.running ? ' and run' : ''}</span>{/if}
     </p>
     {#if week.filter(Boolean).length > 1}
       <div class="week">

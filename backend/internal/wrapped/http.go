@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/running"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
@@ -129,11 +130,15 @@ func (h handler) load(ctx context.Context, person int64, year int, today string)
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	runs, err := running.Runs(ctx, h.db, person)
-	if err != nil {
-		return nil, err
+	// Without running there are no cards for it. The days still count as trained.
+	var runs []running.Run
+	var races []running.Race
+	shown, err := people.Runs(ctx, h.db, person)
+	if err == nil && shown {
+		if runs, err = running.Runs(ctx, h.db, person); err == nil {
+			races, err = running.Races(ctx, h.db, person)
+		}
 	}
-	races, err := running.Races(ctx, h.db, person)
 	if err != nil {
 		return nil, err
 	}

@@ -131,3 +131,23 @@ func TestSensorListFailureIsReported(t *testing.T) {
 		t.Errorf("got %d %v", code, body)
 	}
 }
+
+func TestRunningIsOnUntilSwitchedOff(t *testing.T) {
+	call := newCaller(t, time.Date(2027, 1, 2, 12, 0, 0, 0, time.UTC))
+	if _, p := call("", "POST", "/api/people", `{"name":"Ann","colour":"#ff7a1a"}`); p["running"] != true {
+		t.Fatalf("created: %v", p)
+	}
+	if code, p := call("", "PUT", "/api/people/1/running", `{"running":false}`); code != 200 || p["running"] != false {
+		t.Fatalf("switch: %d %v", code, p)
+	}
+	// Changing something else leaves it alone.
+	if code, p := call("", "PUT", "/api/people/1", `{"name":"Anna","colour":"#ff7a1a"}`); code != 200 || p["running"] != false {
+		t.Errorf("edit: %d %v", code, p)
+	}
+	if code, _ := call("", "PUT", "/api/people/1/running", `{}`); code != 400 {
+		t.Errorf("empty request: %d", code)
+	}
+	if code, _ := call("", "PUT", "/api/people/9/running", `{"running":true}`); code != 404 {
+		t.Errorf("unknown person: %d", code)
+	}
+}

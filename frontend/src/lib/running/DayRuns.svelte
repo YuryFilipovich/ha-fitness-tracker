@@ -6,7 +6,7 @@
   import RunForm from './RunForm.svelte'
   import { clockTime, kilometres, paceOf, type Run, type RunningData } from './running'
 
-  /** The runs of one day, and a way to add one. */
+  /** The runs of one day, and a way to add one, as items of the list of exercises. */
   let { personId, date, today, onsaved }: { personId: number; date: string; today: string; onsaved: () => void } =
     $props()
 
@@ -58,54 +58,42 @@
 </script>
 
 {#if error}
-  <p class="error" role="alert">{error}</p>
+  <li class="error" role="alert">{error}</li>
 {:else if runs}
-  <ul aria-label="Runs">
-    {#each ofDay as r (r.id)}
-      <li>
-        <button type="button" class="card" onclick={() => edit({ run: r })}>
-          <span><strong>Run</strong><small class="muted">{clockTime(r.seconds)} · {clockTime(paceOf(r))} /km</small></span>
-          <b>{kilometres(r.distance_m, 2)} km</b>
-        </button>
-      </li>
-    {/each}
+  {#each ofDay as r (r.id)}
     <li>
-      <button type="button" class="card" onclick={() => edit({})}>
-        <strong>{ofDay.length ? 'Another run' : 'Run'}</strong><span class="add">+ Add</span>
+      <button type="button" class="card" onclick={() => edit({ run: r })}>
+        <span><strong>Run</strong><small class="muted">{clockTime(r.seconds)} · {clockTime(paceOf(r))} /km</small></span>
+        <b>{kilometres(r.distance_m, 2)} km</b>
       </button>
     </li>
-  </ul>
+  {/each}
+  <li>
+    <button type="button" class="card" onclick={() => edit({})}>
+      <strong>{ofDay.length ? 'Another run' : 'Run'}</strong><span class="add">+ Add</span>
+    </button>
+    {#if editing}
+      <RunForm
+        {personId}
+        {today}
+        {date}
+        run={editing.run}
+        onsaved={(text) => {
+          editing = null
+          toast = { text }
+          void changed()
+        }}
+        ondelete={remove}
+        onclose={() => (editing = null)}
+      />
+    {/if}
+    <Toast bind:message={toast} />
+  </li>
 {/if}
-
-{#if editing}
-  <RunForm
-    {personId}
-    {today}
-    {date}
-    run={editing.run}
-    onsaved={(text) => {
-      editing = null
-      toast = { text }
-      void changed()
-    }}
-    ondelete={remove}
-    onclose={() => (editing = null)}
-  />
-{/if}
-<Toast bind:message={toast} />
 
 <style>
-  ul {
+  li {
     display: grid;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  @media (min-width: 560px) {
-    ul {
-      grid-template-columns: 1fr 1fr;
-    }
   }
   button {
     display: flex;

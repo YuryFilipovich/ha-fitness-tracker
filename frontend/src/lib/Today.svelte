@@ -56,6 +56,10 @@
   })
 </script>
 
+{#snippet runs(date: string, today: string)}
+  <DayRuns personId={person.id} {date} {today} {onsaved} />
+{/snippet}
+
 <header>
   <h1>{shown ? dayName(shown.date) : 'Today'}</h1>
   {#if progress?.streaks.active.current}
@@ -88,10 +92,8 @@
       today={progress?.today}
       {onsaved}
       onday={(d) => (shown = d)}
+      more={person.running ? runs : undefined}
     />
-    {#if shown}
-      <div class="runs"><DayRuns personId={person.id} date={shown.date} today={shown.today} {onsaved} /></div>
-    {/if}
   </div>
 </div>
 
@@ -140,8 +142,7 @@
   }
   /* A form that replaces the list gets the whole screen. */
   @media (max-width: 899px) {
-    .columns:has(:global(.back)) > :not(.log),
-    .log:has(:global(.back)) .runs {
+    .columns:has(:global(.back)) > :not(.log) {
       display: none;
     }
   }

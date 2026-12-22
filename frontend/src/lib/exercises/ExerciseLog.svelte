@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { flushSync, onMount, untrack } from 'svelte'
+  import { flushSync, onMount, untrack, type Snippet } from 'svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import { api, ApiError, explain } from '../api'
   import Spark from '../charts/Spark.svelte'
@@ -9,7 +9,7 @@
   import { loadDraft, moveDraft, removeDraft, toLog, type Draft } from './draft'
   import { addDays, describe, formatDate, formatTotal, isEmpty, sameLog, sum, type Day, type DayExercise, type Log } from './log'
 
-  let { personId, history = [], today, onsaved, onday }: {
+  let { personId, history = [], today, onsaved, onday, more }: {
     personId: number
     /** Earlier amounts by date, for the small bars. */
     history?: ExerciseHistory[]
@@ -18,6 +18,8 @@
     onsaved?: () => void
     /** Tells which day is shown, and whether it can be changed right now. */
     onday?: (day: { date: string; today: string; busy: boolean }) => void
+    /** List items after the exercises, for the shown date. */
+    more?: Snippet<[date: string, today: string]>
   } = $props()
 
   interface Toast {
@@ -243,6 +245,7 @@
             </button>
           </li>
         {/each}
+        {@render more?.(day.date, day.today)}
         <li>
           <button type="button" class="own" onclick={() => (adding = true)}>+ Your own exercise</button>
         </li>

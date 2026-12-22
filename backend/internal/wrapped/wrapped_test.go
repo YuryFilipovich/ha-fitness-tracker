@@ -324,3 +324,15 @@ func TestOtherMeasures(t *testing.T) {
 		{"pool", "Pool", "reps", "laps", 30, 1, best("2027-02-01", 30), nil},
 	})
 }
+
+func TestWithoutRunning(t *testing.T) {
+	e := newEnv(t, "2027-12-20T12:00:00Z")
+	e.exec(`INSERT INTO runs (person_id, date, distance_m, seconds, client_key, created_at) VALUES (901, '2027-02-01', 5000, 1800, 'a', '')`)
+	if s := e.summary(901); s.Runs == nil {
+		t.Fatal("the run is missing")
+	}
+	e.exec(`UPDATE people SET running = 0 WHERE id = 901`)
+	s := e.summary(901)
+	equal(t, "runs", s.Runs, nil)
+	equal(t, "active days", s.Active.Days, 1)
+}

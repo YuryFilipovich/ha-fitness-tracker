@@ -1,6 +1,7 @@
 package people
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -26,4 +27,11 @@ func FromPath(w http.ResponseWriter, r *http.Request, db *sql.DB) (int64, bool) 
 		return 0, false
 	}
 	return id, true
+}
+
+// Runs reports whether a person wants to see anything about runs.
+func Runs(ctx context.Context, db *sql.DB, person int64) (bool, error) {
+	var running bool
+	err := db.QueryRowContext(ctx, `SELECT running FROM people WHERE id = ?`, person).Scan(&running)
+	return running, err
 }
