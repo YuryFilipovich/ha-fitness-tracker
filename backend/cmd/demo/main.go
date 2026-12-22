@@ -23,11 +23,14 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/badges"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/body"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/export"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/imports"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
@@ -84,6 +87,9 @@ func run(addr, date string) error {
 	household.Register(mux, db, now)
 	badges.Register(mux, db, now)
 	export.Register(mux, db, now)
+	goals.Register(mux, db, now)
+	body.Register(mux, db, now)
+	imports.Register(mux, db, now)
 	styles.Register(mux, db, true)
 	metrics.New(db, noSensors{}, now).Register(mux)
 	mux.Handle("/", http.FileServerFS(ui.Files()))
