@@ -18,7 +18,6 @@ FROM scratch
 ARG BUILD_VERSION=dev
 LABEL io.hass.version="${BUILD_VERSION}" \
       io.hass.type="app" \
-      io.hass.arch="amd64" \
-      org.opencontainers.image.source="https://github.com/yuryfilipovich/fitness-tracker"
+      io.hass.arch="amd64"
 COPY --from=backend /fitness-tracker /fitness-tracker
 ENTRYPOINT ["/fitness-tracker"]

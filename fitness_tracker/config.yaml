@@ -2,7 +2,7 @@ name: Fitness Tracker
 version: "0.2.0"
 slug: fitness_tracker
 description: Steps, exercises and runs with a year-end wrap
-url: https://github.com/yuryfilipovich/fitness-tracker
+url: https://github.com/YuryFilipovich/home-assistant-apps
 arch:
   - amd64
 image: ghcr.io/yuryfilipovich/fitness-tracker

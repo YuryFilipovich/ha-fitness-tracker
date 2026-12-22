@@ -4,9 +4,11 @@ A self-hosted Home Assistant app for steps, exercises and runs. One small contai
 
 ## Install
 
-**From a local folder.** This is the way while the repository is private. Run `scripts/local-app.sh`, then copy `build/fitness_tracker` into Home Assistant's `local_apps` share. Choose **Check for updates** in the app store menu and install it from **Local apps**.
+The code is private. The packaged app is public, and Home Assistant finds it through a small public repository that holds only the store listing: [home-assistant-apps](https://github.com/YuryFilipovich/home-assistant-apps).
 
-**From this repository.** In Home Assistant, open **Settings > Apps > Install app**, open the top-right menu, choose **Repositories** and add this repository's link. Then install Fitness Tracker, start it and turn on **Show in sidebar**. Home Assistant can only download the app if both the repository and its container package are public.
+**From the app store.** Add the listing's link in Home Assistant, as its README explains. New versions then show an Update button.
+
+**From a local folder, for testing.** Run `scripts/local-app.sh`, then copy `build/fitness_tracker` into Home Assistant's `local_apps` share. Choose **Check for updates** in the app store menu and install it from **Local apps**.
 
 The two installs count as different apps, and each has its own data. Moving from one to the other does not move the records.
 
@@ -31,9 +33,9 @@ To look at the screens with invented data, build them and run `go run ./cmd/demo
 ## Release
 
 1. Set `version` in `fitness_tracker/config.yaml` and describe the change in `CHANGELOG.md`.
-2. Commit, then push a tag with the same number, such as `v0.1.0`.
-3. GitHub Actions runs the tests and publishes the container.
+2. Commit, then push a tag with the same number, such as `v0.2.0`. GitHub Actions runs the tests and publishes the container.
+3. When that has finished, run `scripts/update-listing.sh <checkout of home-assistant-apps>`, then commit and push there. Doing this last means that Home Assistant never offers a version it cannot download.
 
 ## Privacy
 
-This repository holds only code. Sensor names are entered in the app and stored in its database. Do not commit real sensor names, addresses or health data; tests use `sensor.example_*`.
+The container and the listing are public, so nothing private may end up in them. This repository holds only code. Sensor names are entered in the app and stored in its database. Do not commit real sensor names, addresses or health data; tests use `sensor.example_*`.
