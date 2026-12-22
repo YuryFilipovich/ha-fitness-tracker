@@ -68,6 +68,9 @@
     text-align: center;
     cursor: pointer;
   }
+  label {
+    overflow: hidden;
+  }
   button[aria-pressed='true'],
   label.active {
     background: var(--surface-2);

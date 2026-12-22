@@ -129,6 +129,7 @@
     gap: 0.75rem;
   }
   a.btn {
+    overflow-wrap: anywhere;
     color: inherit;
     text-decoration: none;
   }

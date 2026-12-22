@@ -1,0 +1,71 @@
+import { expect, test, type Locator } from '@playwright/test'
+
+// iPhones size date fields their own way (RenderThemeIOS in WebKit), which made Today
+// wider than the screen. No other browser does, so it is imitated here. The app also
+// cuts off what is too wide; that is switched off, so that nothing hides behind it.
+const imitated = `
+  .days input[type='date'] { box-sizing: content-box; min-width: 110px }
+  .app { overflow: visible }`
+
+for (const width of [320, 390, 430, 720, 1000, 1280]) {
+  test(`no tab is wider than a screen of ${width} pixels`, async ({ page, request }) => {
+    const send = async (method: 'post' | 'put', path: string, data: object) => {
+      const answer = await request[method](path, { data })
+      const text = await answer.text()
+      expect(answer.ok(), text).toBe(true)
+      return text ? JSON.parse(text) : null
+    }
+    // Names of 40 characters, the most the app accepts, without a space to break at.
+    const long = (start: string) => `${start}${width}`.padEnd(40, 'mwx')
+    const person = async (start: string) => {
+      const { id } = await send('post', 'api/people', {
+        name: long(start),
+        colour: '#338ced',
+        step_goal: 5_000_000,
+        sleep_sensor: 'sensor.example_sleep',
+      })
+      await send('put', `api/people/${id}/household`, { joined: true })
+      return id as number
+    }
+    const id = await person('Wolfe')
+    const other = await person('Schlegel')
+    const { today } = await (await request.get(`api/people/${id}/progress`)).json()
+    const exercises = await send('post', `api/people/${id}/exercises`, { name: long('Exercise'), unit: 'reps' })
+    const { slug } = exercises.find((x: { name: string }) => x.name === long('Exercise'))
+    await send('put', `api/people/${id}/exercise-days/${today}/${slug}`, {
+      log: { sets: [100, 100, 100], total: null },
+      expected: { sets: [], total: null },
+    })
+    await send('post', `api/people/${id}/races`, { key: long('race'), name: long('Race'), date: '2027-10-10', distance_m: 42_195 })
+    await send('post', `api/people/${id}/challenges`, {
+      key: long('challenge'),
+      name: long('Challenge'),
+      mode: 'versus',
+      measure: 'steps',
+      target: null,
+      from: today,
+      to: today,
+      people: [other],
+    })
+
+    await page.setViewportSize({ width, height: 800 })
+    await page.addInitScript((id) => localStorage.setItem('fitness-person', String(id)), id)
+    await page.goto('')
+    await page.addStyleTag({ content: imitated })
+    const tabs = page.getByRole('navigation').getByRole('button')
+    await expect(tabs.filter({ hasText: 'Together' })).toBeVisible()
+    const tooWide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    // The many long names in the bar at the top can cover what is below it, so no real taps.
+    const press = (button: Locator) => button.evaluate((el: HTMLElement) => el.click())
+    for (const tab of await tabs.all()) {
+      await press(tab)
+      await expect(page.locator('main .card, main .item').first()).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      expect.soft(await tooWide(), await tab.innerText()).toBe(0)
+    }
+    await press(tabs.first())
+    await press(page.getByRole('button', { name: long('Exercise') }).first())
+    await expect(page.getByLabel('Set 3', { exact: true })).toBeVisible()
+    expect.soft(await tooWide(), 'the form').toBe(0)
+  })
+}
