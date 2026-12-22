@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/progress"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
 )
 
@@ -83,6 +84,8 @@ func (e *env) summary(person int) *Summary {
 	return e.get(fmt.Sprintf("/api/people/%d/wrapped", person), 200).Summary
 }
 
+func best(date string, value float64) progress.Best { return progress.Best{Date: date, Value: value} }
+
 func equal(t *testing.T, what string, got, want any) {
 	t.Helper()
 	g, _ := json.Marshal(got)
@@ -152,7 +155,9 @@ func TestFullYear(t *testing.T) {
 	equal(t, "steps", s.Steps.Total, 3869000)
 	equal(t, "days with steps", s.Steps.Days, 364)
 	equal(t, "average", s.Steps.Average, 10629)
-	equal(t, "best day", s.Steps.Best, Best{"2027-12-24", 31000})
+	equal(t, "best day", s.Steps.Best, best("2027-12-24", 31000))
+	equal(t, "daily counts", len(s.Steps.Daily), 365)
+	equal(t, "no count on 15 January", s.Steps.Daily[14], nil)
 	equal(t, "goal", s.Steps.Goal, 3650000)
 	// After day 346: 345 × 10,000 + 50 Sundays × 4,000 = exactly the goal
 	equal(t, "goal met", s.Steps.GoalMet, "2027-12-12")
@@ -164,7 +169,7 @@ func TestFullYear(t *testing.T) {
 	equal(t, "distance", s.Distance.TotalKm, 2730)
 	equal(t, "nights", s.Sleep.Nights, 334)
 	equal(t, "average night", s.Sleep.AverageMin, 420)
-	equal(t, "longest night", s.Sleep.Longest, Best{"2027-03-28", 500})
+	equal(t, "longest night", s.Sleep.Longest, best("2027-03-28", 500))
 	equal(t, "sleep per month", s.Sleep.Months[:3], []any{nil, 420, 423})
 
 	x := s.Exercises
@@ -173,8 +178,8 @@ func TestFullYear(t *testing.T) {
 	equal(t, "exercise days", x.Days, 52+13-3) // 1 February, March and November are Mondays
 	equal(t, "exercise days in June", x.Months[5], 4+2)
 	want := []Item{
-		{"push-ups", "Push-ups", "reps", 1768, 52, Best{"2027-01-04", 34}, &Best{"2027-01-04", 12}},
-		{"plank", "Plank", "seconds", 1530, 13, Best{"2027-01-01", 120}, &Best{"2027-06-15", 90}},
+		{"push-ups", "Push-ups", "reps", 1768, 52, best("2027-01-04", 34), new(best("2027-01-04", 12))},
+		{"plank", "Plank", "seconds", 1530, 13, best("2027-01-01", 120), new(best("2027-06-15", 90))},
 	}
 	equal(t, "items", x.Items, want)
 
@@ -215,7 +220,7 @@ func TestOnlyWhatWasRecordedIsShown(t *testing.T) {
 	equal(t, "active", s.Active.Days, 1)
 	equal(t, "streak", s.Active.Longest, Streak{"2027-02-28", "2027-02-28", 1})
 	equal(t, "goal", s.Steps.Goal, nil)
-	equal(t, "best set", s.Exercises.Items[0].BestSet, Best{"2027-02-28", 50})
+	equal(t, "best set", s.Exercises.Items[0].BestSet, best("2027-02-28", 50))
 }
 
 func TestCorrectionCounts(t *testing.T) {

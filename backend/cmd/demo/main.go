@@ -29,6 +29,7 @@ import (
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/people"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/progress"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/wrapped"
 	"github.com/yuryfilipovich/fitness-tracker/backend/ui"
 )
 
@@ -72,6 +73,7 @@ func run(addr, date string) error {
 	people.Register(mux, db, noSensors{}, now)
 	exercises.Register(mux, db, now)
 	progress.Register(mux, db, now)
+	wrapped.Register(mux, db, now)
 	metrics.New(db, noSensors{}, now).Register(mux)
 	mux.Handle("/", http.FileServerFS(ui.Files()))
 

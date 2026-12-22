@@ -4,13 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
 	"time"
 
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/day"
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/progress"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/web"
 )
 
@@ -79,65 +79,49 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 		web.ServerError(w, err)
 		return
 	}
-	answer.Summary = &summary
+	answer.Summary = summary
 	web.JSON(w, http.StatusOK, answer)
 }
 
-func (h handler) load(ctx context.Context, person int64, year int, today string) (Summary, error) {
-	from, to := fmt.Sprintf("%d-01-01", year), fmt.Sprintf("%d-12-31", year)
-	// One transaction, so that the cards agree with each other.
-	tx, err := h.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
-	if err != nil {
-		return Summary{}, err
+func (h handler) load(ctx context.Context, person int64, year int, today string) (*Summary, error) {
+	from, to, ok := period(year, today)
+	if !ok {
+		return nil, nil
 	}
-	defer tx.Rollback()
-
+	goals, err := progress.Goals(ctx, h.db, person)
+	if err != nil {
+		return nil, err
+	}
 	var goal *int64
-	err = tx.QueryRowContext(ctx, `SELECT target FROM step_goals WHERE person_id = ? AND year = ?`, person, year).Scan(&goal)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return Summary{}, err
+	if target, ok := goals[year]; ok {
+		goal = &target
 	}
-
-	records := map[string]record{}
-	rows, err := tx.QueryContext(ctx, `
-		SELECT date, steps, distance_km, sleep_min FROM daily_totals
-		 WHERE person_id = ? AND date BETWEEN ? AND ?`, person, from, to)
+	days, err := progress.Load(ctx, h.db, person, from, to)
 	if err != nil {
-		return Summary{}, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var date string
-		var r record
-		if err := rows.Scan(&date, &r.steps, &r.km, &r.sleepMin); err != nil {
-			return Summary{}, err
-		}
-		records[date] = r
-	}
-	if err := rows.Err(); err != nil {
-		return Summary{}, err
+		return nil, err
 	}
 
-	var entries []entry
-	logged, err := tx.QueryContext(ctx, `
+	// progress adds up the sets of a day. The best single set needs them one by one.
+	rows, err := h.db.QueryContext(ctx, `
 		SELECT x.slug, x.name, x.unit, e.date, e.set_number IS NOT NULL, e.amount
 		  FROM exercise_entries e JOIN exercises x ON x.id = e.exercise_id
 		 WHERE e.person_id = ? AND e.date BETWEEN ? AND ?
 		 ORDER BY e.date, x.position, e.set_number`, person, from, to)
 	if err != nil {
-		return Summary{}, err
+		return nil, err
 	}
-	defer logged.Close()
-	for logged.Next() {
+	defer rows.Close()
+	var entries []entry
+	for rows.Next() {
 		var e entry
-		if err := logged.Scan(&e.slug, &e.name, &e.unit, &e.date, &e.set, &e.amount); err != nil {
-			return Summary{}, err
+		if err := rows.Scan(&e.slug, &e.name, &e.unit, &e.date, &e.set, &e.amount); err != nil {
+			return nil, err
 		}
 		entries = append(entries, e)
 	}
-	if err := logged.Err(); err != nil {
-		return Summary{}, err
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
-	summary, _ := summarize(year, today, goal, records, entries)
-	return summary, nil
+	summary := summarize(year, today, goal, days, entries)
+	return &summary, nil
 }

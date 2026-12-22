@@ -7,6 +7,8 @@ import (
 	"math"
 	"slices"
 	"time"
+
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/progress"
 )
 
 // Fewer recorded days than this say nothing about a typical Monday.
@@ -31,34 +33,30 @@ type Summary struct {
 	Missing []string `json:"missing"`
 }
 
-// Best is the highest value and the first date it was reached.
-type Best struct {
-	Date  string  `json:"date"`
-	Value float64 `json:"value"`
-}
-
 type Steps struct {
-	Total   int64   `json:"total"`
-	Days    int     `json:"days"` // days with a step count
-	Average int64   `json:"average"`
-	Best    Best    `json:"best"`
-	Goal    *int64  `json:"goal"`
-	GoalMet *string `json:"goal_met"` // the date the year's goal was reached
+	Total   int64          `json:"total"`
+	Days    int            `json:"days"` // days with a step count
+	Average int64          `json:"average"`
+	Best    *progress.Best `json:"best"`
+	Goal    *int64         `json:"goal"`
+	GoalMet *string        `json:"goal_met"` // the date the year's goal was reached
 	// Months has twelve totals. Null is a month without a single count.
 	Months [12]*int64 `json:"months"`
 	// Weekdays holds the average from Monday to Sunday, or null early in the year.
 	Weekdays *[7]int64 `json:"weekdays"`
+	// Daily has one count per counted day, null without a record.
+	Daily []*int64 `json:"daily"`
 }
 
 type Distance struct {
-	TotalKm float64 `json:"total_km"`
-	Best    Best    `json:"best"`
+	TotalKm float64        `json:"total_km"`
+	Best    *progress.Best `json:"best"`
 }
 
 type Sleep struct {
-	Nights     int   `json:"nights"`
-	AverageMin int64 `json:"average_min"`
-	Longest    Best  `json:"longest"`
+	Nights     int            `json:"nights"`
+	AverageMin int64          `json:"average_min"`
+	Longest    *progress.Best `json:"longest"`
 	// Months has twelve averages in minutes.
 	Months [12]*int64 `json:"months"`
 }
@@ -74,14 +72,14 @@ type Exercises struct {
 }
 
 type Item struct {
-	Slug    string `json:"slug"`
-	Name    string `json:"name"`
-	Unit    string `json:"unit"`
-	Total   int64  `json:"total"`
-	Days    int    `json:"days"`
-	BestDay Best   `json:"best_day"`
+	Slug    string        `json:"slug"`
+	Name    string        `json:"name"`
+	Unit    string        `json:"unit"`
+	Total   int64         `json:"total"`
+	Days    int           `json:"days"`
+	BestDay progress.Best `json:"best_day"`
 	// BestSet is null if only day totals were entered.
-	BestSet *Best `json:"best_set"`
+	BestSet *progress.Best `json:"best_set"`
 }
 
 type Active struct {
@@ -89,21 +87,14 @@ type Active struct {
 	// Calendar has one character per counted day: "0" neither, "1" step target
 	// met, "2" exercised, "3" both.
 	Calendar string `json:"calendar"`
-	// Longest is the longest run of active days, null if there was none.
-	Longest *Streak `json:"longest"`
+	// Longest is the longest run of active days within the year.
+	Longest Streak `json:"longest"`
 }
 
 type Streak struct {
 	From string `json:"from"`
 	To   string `json:"to"`
 	Days int    `json:"days"`
-}
-
-// record is what one day holds. Nil means nothing was recorded.
-type record struct {
-	steps    *int64
-	km       *float64
-	sleepMin *int64
 }
 
 // entry is one logged set, or a day's total when set is false.
@@ -114,98 +105,73 @@ type entry struct {
 	amount           int64
 }
 
-// summarize counts the days of year up to and including today. entries must be
-// in order of date. It returns false if the year has not started.
-func summarize(year int, today string, goal *int64, records map[string]record, entries []entry) (Summary, bool) {
-	first := time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)
-	last := time.Date(year, 12, 31, 0, 0, 0, 0, time.UTC)
-	s := Summary{Year: year, From: first.Format(time.DateOnly), To: last.Format(time.DateOnly), Missing: []string{}}
-	if today < s.From {
-		return s, false
-	}
-	s.Complete = today > s.To
-	if !s.Complete {
-		s.To = today
-	}
+// period returns the first and last day that count for year on the date today, or
+// false if the year has not started.
+func period(year int, today string) (from, to string, ok bool) {
+	from = time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+	to = time.Date(year, 12, 31, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)
+	return from, min(to, today), today >= from
+}
 
-	s.Exercises = exercises(s.To, entries)
-	exercised := map[string]bool{}
-	for _, e := range entries {
-		exercised[e.date] = true
-	}
+// summarize expects every date of the period in days, and entries in order of date.
+func summarize(year int, today string, goal *int64, days []progress.Day, entries []entry) Summary {
+	s := Summary{Year: year, From: days[0].Date, To: days[len(days)-1].Date, Days: len(days), Missing: []string{}}
+	s.Complete = s.To < today
+	s.Exercises = exercises(entries)
 
 	steps, distance, sleep, active := Steps{Goal: goal}, Distance{}, Sleep{}, Active{}
 	var weekdaySum, weekdayDays [7]int64
 	var sleepSum int64
 	var sleepSums, sleepNights [12]int64
 	var calendar []byte
-	var streak Streak
 	var missing []string
-	daysInYear := int64(last.YearDay())
 
-	for d := first; d.Format(time.DateOnly) <= s.To; d = d.AddDate(0, 0, 1) {
-		date, month := d.Format(time.DateOnly), int(d.Month())-1
-		r := records[date]
-		s.Days++
-		mark := byte('0')
-
-		if r.steps != nil {
-			n := *r.steps
-			steps.Total += n
+	for _, d := range days {
+		t, _ := time.Parse(time.DateOnly, d.Date)
+		month := int(t.Month()) - 1
+		steps.Daily = append(steps.Daily, d.Steps)
+		if d.Steps != nil {
+			steps.Total += *d.Steps
 			steps.Days++
-			raise(&steps.Best, date, float64(n))
 			if steps.Months[month] == nil {
 				steps.Months[month] = new(int64)
 			}
-			*steps.Months[month] += n
-			weekday := (int(d.Weekday()) + 6) % 7
-			weekdaySum[weekday] += n
+			*steps.Months[month] += *d.Steps
+			weekday := (int(t.Weekday()) + 6) % 7
+			weekdaySum[weekday] += *d.Steps
 			weekdayDays[weekday]++
-			if goal != nil {
-				if steps.GoalMet == nil && steps.Total >= *goal {
-					steps.GoalMet = &date
-				}
-				if n*daysInYear >= *goal {
-					mark++
-				}
+			if goal != nil && steps.GoalMet == nil && steps.Total >= *goal {
+				steps.GoalMet = &d.Date
 			}
-		} else if date < today {
-			missing = append(missing, date)
+		} else if d.Date < today {
+			missing = append(missing, d.Date)
 		}
-		if r.km != nil {
-			distance.TotalKm += *r.km
-			raise(&distance.Best, date, *r.km)
+		if d.DistanceKm != nil {
+			distance.TotalKm += *d.DistanceKm
 		}
-		if r.sleepMin != nil {
+		if d.SleepMin != nil {
 			sleep.Nights++
-			sleepSum += *r.sleepMin
-			sleepSums[month] += *r.sleepMin
+			sleepSum += *d.SleepMin
+			sleepSums[month] += *d.SleepMin
 			sleepNights[month]++
-			raise(&sleep.Longest, date, float64(*r.sleepMin))
 		}
 
-		if exercised[date] {
+		mark := byte('0')
+		if d.StepTargetMet() {
+			mark++
+		}
+		if d.Exercised() {
 			mark += 2
 		}
 		calendar = append(calendar, mark)
-		if mark == '0' {
-			streak = Streak{}
-			continue
-		}
-		active.Days++
-		if streak.Days == 0 {
-			streak.From = date
-		}
-		streak.To = date
-		streak.Days++
-		if active.Longest == nil || streak.Days > active.Longest.Days {
-			longest := streak
-			active.Longest = &longest
+		if d.Active() {
+			active.Days++
 		}
 	}
 
 	if steps.Total > 0 {
 		steps.Average = average(steps.Total, int64(steps.Days))
+		steps.Best = progress.FindBest(days, progress.StepsOf)
 		if steps.Days >= minDaysForWeekdays && !slices.Contains(weekdayDays[:], 0) {
 			steps.Weekdays = &[7]int64{}
 			for i := range weekdaySum {
@@ -217,10 +183,17 @@ func summarize(year int, today string, goal *int64, records map[string]record, e
 	}
 	if distance.TotalKm > 0 {
 		distance.TotalKm = math.Round(distance.TotalKm*10) / 10
+		distance.Best = progress.FindBest(days, progress.DistanceOf)
 		s.Distance = &distance
 	}
 	if sleep.Nights > 0 {
 		sleep.AverageMin = average(sleepSum, int64(sleep.Nights))
+		sleep.Longest = progress.FindBest(days, func(d progress.Day) float64 {
+			if d.SleepMin == nil {
+				return 0
+			}
+			return float64(*d.SleepMin)
+		})
 		for i, nights := range sleepNights {
 			if nights > 0 {
 				sleep.Months[i] = new(average(sleepSums[i], nights))
@@ -230,22 +203,21 @@ func summarize(year int, today string, goal *int64, records map[string]record, e
 	}
 	if active.Days > 0 {
 		active.Calendar = string(calendar)
+		best := progress.FindStreak(days, today, progress.Day.Active)
+		active.Longest = Streak{best.BestFrom, best.BestTo, best.Best}
 		s.Active = &active
 	}
-	return s, true
+	return s
 }
 
-// exercises adds up the entries up to the date to, or returns nil if there are none.
-func exercises(to string, entries []entry) *Exercises {
+// exercises adds up the entries, or returns nil if there are none.
+func exercises(entries []entry) *Exercises {
 	type dayOf struct{ slug, date string }
 	x := Exercises{}
 	items := map[string]*Item{}
 	perDay := map[dayOf]int64{}
 	dates := map[string]bool{}
 	for _, e := range entries {
-		if e.date > to {
-			continue
-		}
 		it := items[e.slug]
 		if it == nil {
 			it = &Item{Slug: e.slug, Name: e.name, Unit: e.unit}
@@ -265,7 +237,7 @@ func exercises(to string, entries []entry) *Exercises {
 		raise(&it.BestDay, e.date, float64(perDay[key]))
 		if e.set {
 			if it.BestSet == nil {
-				it.BestSet = &Best{}
+				it.BestSet = &progress.Best{}
 			}
 			raise(it.BestSet, e.date, float64(e.amount))
 		}
@@ -288,9 +260,9 @@ func exercises(to string, entries []entry) *Exercises {
 	return &x
 }
 
-func raise(b *Best, date string, value float64) {
+func raise(b *progress.Best, date string, value float64) {
 	if value > b.Value {
-		*b = Best{date, value}
+		*b = progress.Best{Date: date, Value: value}
 	}
 }
 
