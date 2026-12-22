@@ -4,9 +4,9 @@ A self-hosted Home Assistant app for steps, exercises and runs. One small contai
 
 ## Install
 
-**From this repository.** In Home Assistant, open **Settings > Apps > Install app**, open the top-right menu, choose **Repositories** and add this repository's link. Then install Fitness Tracker, start it and turn on **Show in sidebar**. Home Assistant can only download the app if both the repository and its container package are public.
+**From a local folder.** This is the way while the repository is private. Run `scripts/local-app.sh`, then copy `build/fitness_tracker` into Home Assistant's `local_apps` share. Choose **Check for updates** in the app store menu and install it from **Local apps**.
 
-**From a local folder.** Run `scripts/local-app.sh`, then copy `build/fitness_tracker` into Home Assistant's `local_apps` share. Choose **Check for updates** in the app store menu and install it from **Local apps**.
+**From this repository.** In Home Assistant, open **Settings > Apps > Install app**, open the top-right menu, choose **Repositories** and add this repository's link. Then install Fitness Tracker, start it and turn on **Show in sidebar**. Home Assistant can only download the app if both the repository and its container package are public.
 
 The two installs count as different apps, and each has its own data. Moving from one to the other does not move the records.
 
