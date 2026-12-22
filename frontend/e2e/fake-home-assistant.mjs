@@ -7,7 +7,7 @@ const { APP = 'http://127.0.0.1:8099', PORT = '8123', API_PORT = '8124', TOKEN =
 export const base = '/api/hassio_ingress/test-session/'
 
 const sensors = [
-  ['sensor.example_steps', 'Example Steps', '6240', 'steps'],
+  ['sensor.example_steps', 'Example Steps', '240', 'steps'],
   ['sensor.example_distance', 'Example Distance', '4.6', 'km'],
   ['sensor.example_sleep', 'Example Sleep', '432', 'min'],
   ['light.kitchen', 'Kitchen', 'on', undefined],
@@ -16,6 +16,21 @@ const sensors = [
   state,
   attributes: { friendly_name, unit_of_measurement },
 }))
+
+// The answer to the sensor template in backend/internal/metrics/source.go: Home
+// Assistant started yesterday and the phone has just sent its values.
+function snapshot() {
+  const now = new Date().toISOString()
+  return {
+    started: new Date(Date.now() - 86_400_000).toISOString(),
+    sensors: Object.fromEntries(
+      sensors.map((s) => [
+        s.entity_id,
+        { state: s.state, unit: s.attributes.unit_of_measurement ?? '', changed: now, reported: now },
+      ]),
+    ),
+  }
+}
 
 http
   .createServer((req, res) => {
@@ -43,6 +58,7 @@ http
 http
   .createServer((req, res) => {
     if (req.headers.authorization !== `Bearer ${TOKEN}`) return res.writeHead(401).end()
+    if (req.method === 'POST' && req.url === '/core/api/template') return res.end(JSON.stringify(snapshot()))
     if (req.url !== '/core/api/states') return res.writeHead(404).end()
     res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(sensors))
   })

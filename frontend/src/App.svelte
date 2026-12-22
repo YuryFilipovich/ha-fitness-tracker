@@ -1,25 +1,29 @@
 <script lang="ts">
   import { api, explain } from './lib/api'
   import ExerciseLog from './lib/exercises/ExerciseLog.svelte'
+  import PastDays from './lib/metrics/PastDays.svelte'
   import { phoneChoice, type Me, type Person } from './lib/people'
   import PersonForm from './lib/PersonForm.svelte'
   import Settings from './lib/Settings.svelte'
+  import StepsToday from './lib/StepsToday.svelte'
 
   let people = $state<Person[]>([])
   let me = $state<Me>({ user: null, person_id: null })
   let personId = $state<number | null>(null)
-  let tab = $state<'today' | 'settings'>('today')
+  let tab = $state<'today' | 'days' | 'settings'>('today')
   let ready = $state(false)
   let error = $state('')
   let adding = $state(false)
 
   const person = $derived(people.find((p) => p.id === personId))
-  const today = new Date().toLocaleDateString('en-GB', {
-    timeZone: 'Europe/Warsaw',
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  })
+  const dateText = () =>
+    new Date().toLocaleDateString('en-GB', {
+      timeZone: 'Europe/Warsaw',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    })
+  let today = $state(dateText())
 
   async function load() {
     error = ''
@@ -66,6 +70,8 @@
   }
 </script>
 
+<svelte:document onvisibilitychange={() => (today = dateText())} />
+
 <div class="app">
   {#if ready && person}
     <header>
@@ -108,7 +114,12 @@
     {:else if tab === 'today'}
       <h1>{today}</h1>
       {#key person.id}
+        <StepsToday {person} />
         <ExerciseLog personId={person.id} />
+      {/key}
+    {:else if tab === 'days'}
+      {#key person.id}
+        <PastDays personId={person.id} />
       {/key}
     {:else}
       <Settings {people} {me} onsaved={saved} onlink={link} />
@@ -118,6 +129,7 @@
   {#if ready && person}
     <nav>
       <button aria-current={tab === 'today' ? 'page' : undefined} onclick={() => (tab = 'today')}>Today</button>
+      <button aria-current={tab === 'days' ? 'page' : undefined} onclick={() => (tab = 'days')}>Days</button>
       <button aria-current={tab === 'settings' ? 'page' : undefined} onclick={() => (tab = 'settings')}>
         Settings
       </button>

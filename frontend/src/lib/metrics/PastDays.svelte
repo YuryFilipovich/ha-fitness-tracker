@@ -1,0 +1,304 @@
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import { api, explain } from '../api'
+
+  type Field = 'steps' | 'distance_km' | 'sleep_min'
+  type Day = {
+    date: string
+    steps: number | null
+    distance_km: number | null
+    sleep_min: number | null
+    corrected: Record<Field, boolean>
+  }
+  type Answer = { days: Day[]; last_sync: string | null; today: string }
+  type Change = Partial<Record<Field, number | null>>
+
+  const PAGE = 7
+
+  let { personId }: { personId: number } = $props()
+
+  let days = $state<Day[]>([])
+  let today = $state('')
+  let shown = $state(PAGE)
+  let lastSync = $state<string | null>(null)
+  let error = $state('')
+  let busy = $state(false)
+  let open = $state('') // date being edited
+  let undo = $state<{ date: string; change: Change } | null>(null)
+  let form = $state({ steps: '', km: '', hours: '', minutes: '' })
+  let formError = $state('')
+
+  const base = $derived(`api/people/${personId}/days`)
+  const editing = $derived(days.find((d) => d.date === open))
+
+  function shift(date: string, n: number): string {
+    const d = new Date(date + 'T00:00:00Z')
+    d.setUTCDate(d.getUTCDate() + n)
+    return d.toISOString().slice(0, 10)
+  }
+
+  function name(date: string): string {
+    if (date === shift(today, -1)) return 'Yesterday'
+    return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', {
+      timeZone: 'UTC',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
+    })
+  }
+
+  function syncTime(iso: string): string {
+    return new Date(iso).toLocaleString('en-GB', {
+      timeZone: 'Europe/Warsaw',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  const sleepText = (min: number) => `${Math.floor(min / 60)} h ${min % 60} min`
+
+  async function run(work: () => Promise<void>) {
+    busy = true
+    error = ''
+    try {
+      await work()
+    } catch (err) {
+      error = explain(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  /** Shows the days from `from` up to yesterday. */
+  async function load(from?: string) {
+    const got = await api<Answer>(from ? `${base}?from=${from}` : base)
+    today = got.today
+    lastSync = got.last_sync
+    const past = got.days.filter((d) => d.date < got.today)
+    days = from ? past : past.slice(0, PAGE)
+  }
+
+  untrack(() => run(() => load()))
+
+  const earlier = () =>
+    run(async () => {
+      await load(shift(today, -(shown + PAGE)))
+      shown += PAGE
+    })
+
+  /** Opens any past date, also one that is not in the list. */
+  function pick(e: Event & { currentTarget: HTMLInputElement }) {
+    const date = e.currentTarget.value
+    if (!date || date >= today) return
+    run(async () => {
+      if (!days.some((d) => d.date === date)) {
+        const got = await api<Answer>(`${base}?from=${date}&to=${date}`)
+        days = [...days, ...got.days]
+      }
+      edit(days.find((d) => d.date === date)!)
+    })
+  }
+
+  function edit(d: Day) {
+    if (open === d.date) {
+      open = ''
+      return
+    }
+    open = d.date
+    formError = ''
+    form = {
+      steps: d.steps?.toString() ?? '',
+      km: d.distance_km?.toString() ?? '',
+      hours: d.sleep_min === null ? '' : String(Math.floor(d.sleep_min / 60)),
+      minutes: d.sleep_min === null ? '' : String(d.sleep_min % 60),
+    }
+  }
+
+  /** A typed number, null for an empty field, or NaN. A comma works as a decimal point. */
+  function number(text: string): number | null {
+    const t = text.replace(/\s/g, '').replace(',', '.')
+    return t === '' ? null : /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN
+  }
+
+  function put(date: string, change: Change, undoable: boolean) {
+    return run(async () => {
+      const before = days.find((d) => d.date === date)!
+      const after = await api<Day>(`${base}/${date}`, { method: 'PUT', body: change })
+      const back: Change = {}
+      for (const f of Object.keys(change) as Field[]) back[f] = before.corrected[f] ? (before[f] ?? 0) : null
+      days = days.map((d) => (d.date === date ? after : d))
+      undo = undoable ? { date, change: back } : null
+      open = ''
+    })
+  }
+
+  function save(e: SubmitEvent) {
+    e.preventDefault()
+    if (!editing) return
+    const steps = number(form.steps)
+    const km = number(form.km)
+    const hours = number(form.hours)
+    const minutes = number(form.minutes)
+    if ([steps, km, hours, minutes].some((n) => Number.isNaN(n)) || !Number.isInteger(steps ?? 0)) {
+      formError = 'Use numbers only.'
+      return
+    }
+    const sleep = hours === null && minutes === null ? null : Math.round((hours ?? 0) * 60 + (minutes ?? 0))
+    const change: Change = {}
+    if (steps !== editing.steps) change.steps = steps
+    if (km !== editing.distance_km) change.distance_km = km
+    // An emptied night means "no sleep recorded", which is stored as 0.
+    if (sleep !== editing.sleep_min) change.sleep_min = sleep ?? 0
+    if (Object.keys(change).length === 0) {
+      open = ''
+      return
+    }
+    put(editing.date, change, true)
+  }
+
+  function automatic(d: Day) {
+    const change: Change = {}
+    for (const f of Object.keys(d.corrected) as Field[]) if (d.corrected[f]) change[f] = null
+    put(d.date, change, true)
+  }
+
+  const isCorrected = (d: Day) => Object.values(d.corrected).some(Boolean)
+</script>
+
+<section class="card">
+  <h2>Past days</h2>
+  <p class="muted small">
+    {#if lastSync}Last phone sync: {syncTime(lastSync)}{:else if today}No phone sync yet{/if}
+  </p>
+
+  {#if error}
+    <p class="error" role="alert">{error}</p>
+    {#if !today}<button class="btn" onclick={() => run(() => load())}>Try again</button>{/if}
+  {/if}
+
+  {#if undo}
+    <div class="undo" role="status">
+      <span>{name(undo.date)} saved</span>
+      <button class="btn" disabled={busy} onclick={() => undo && put(undo.date, undo.change, false)}>Undo</button>
+    </div>
+  {/if}
+
+  <ul>
+    {#each days as d (d.date)}
+      <li>
+        <button class="day" aria-expanded={open === d.date} onclick={() => edit(d)}>
+          <span class="when">
+            {name(d.date)}
+            {#if isCorrected(d)}<span class="muted small">corrected by hand</span>{/if}
+          </span>
+          <span class="what">
+            {#if d.steps === null}<span class="muted">No steps saved</span>
+            {:else}<strong>{d.steps.toLocaleString('en-GB')}</strong> steps{/if}
+            <span class="muted small">
+              {[
+                d.distance_km === null ? '' : `${d.distance_km.toFixed(1)} km`,
+                d.sleep_min === null ? '' : `sleep ${sleepText(d.sleep_min)}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </span>
+        </button>
+
+        {#if open === d.date}
+          <form onsubmit={save}>
+            <label>Steps <input inputmode="numeric" autocomplete="off" bind:value={form.steps} /></label>
+            <label>Distance, km <input inputmode="decimal" autocomplete="off" bind:value={form.km} /></label>
+            <label>Sleep, hours <input inputmode="numeric" autocomplete="off" bind:value={form.hours} /></label>
+            <label>Sleep, minutes <input inputmode="numeric" autocomplete="off" bind:value={form.minutes} /></label>
+            {#if formError}<p class="error wide" role="alert">{formError}</p>{/if}
+            <button class="btn primary wide" disabled={busy}>Save</button>
+            {#if isCorrected(d)}
+              <button type="button" class="btn wide" disabled={busy} onclick={() => automatic(d)}>
+                Use the phone’s values again
+              </button>
+            {/if}
+          </form>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+
+  {#if days.length}
+    <div class="more">
+      <button class="btn" disabled={busy || shown + PAGE > 365} onclick={earlier}>Earlier days</button>
+      <label class="muted small">Or open a date <input type="date" max={shift(today, -1)} onchange={pick} /></label>
+    </div>
+  {/if}
+</section>
+
+<style>
+  section {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .small {
+    font-size: 0.875rem;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li + li {
+    border-top: 1px solid var(--line);
+  }
+  .day {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    min-height: 56px;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .when,
+  .what {
+    display: grid;
+    align-content: center;
+  }
+  .what {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    display: block;
+    align-self: center;
+  }
+  .what .small {
+    display: block;
+  }
+  form,
+  .more {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    align-items: end;
+    padding: 0.25rem 0 1rem;
+  }
+  label {
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  .undo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 0.75rem;
+    border-radius: 12px;
+    background: var(--surface-2);
+  }
+</style>

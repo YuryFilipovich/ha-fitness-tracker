@@ -11,12 +11,14 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/exercises"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ha"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ingress"
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/metrics"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/people"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
 	"github.com/yuryfilipovich/fitness-tracker/backend/internal/web"
@@ -49,6 +51,8 @@ func run() error {
 	mux := http.NewServeMux()
 	people.Register(mux, db, client, time.Now)
 	exercises.Register(mux, db, time.Now)
+	readings := metrics.New(db, client, time.Now)
+	readings.Register(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusNotFound, "Not found.")
 	})
@@ -61,12 +65,18 @@ func run() error {
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
+	// The database may only be closed once the sensor reader has stopped.
+	var reader sync.WaitGroup
+	defer reader.Wait()
+	reader.Go(func() { readings.Run(ctx) })
+
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
 	log.Printf("Fitness Tracker is listening on %s", srv.Addr)
 
 	select {
 	case err := <-failed:
+		stop()
 		return err
 	case <-ctx.Done():
 	}

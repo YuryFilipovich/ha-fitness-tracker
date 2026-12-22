@@ -17,10 +17,10 @@ test('the first login adds a person with goal and sensors', async ({ page, conte
   await expect(page.getByLabel('Name')).toHaveValue('Zoë')
   await page.getByLabel(/Step goal/).fill('5 000 000')
   await page.getByLabel('Steps sensor').fill('sensor.example_steps')
-  await expect(page.getByText('Now: 6240 steps')).toBeVisible()
+  await expect(page.getByText('Now: 240 steps')).toBeVisible()
   await page.getByRole('button', { name: 'Save person' }).click()
 
-  await expect(page.getByRole('button', { name: 'Today' })).toBeVisible()
+  await expect(page.getByRole('navigation')).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByText('5,000,000 steps in')).toBeVisible()
@@ -59,7 +59,7 @@ test('editing keeps the sensors and can switch the goal off', async ({ page, con
 test('without a login the phone remembers the person', async ({ page }) => {
   await page.goto('')
   await page.getByRole('button', { name: 'Bob' }).click()
-  await expect(page.getByRole('button', { name: 'Today' })).toBeVisible()
+  await expect(page.getByRole('navigation')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Bob', pressed: true })).toBeVisible()
 })

@@ -1,0 +1,99 @@
+package metrics
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Source renders a Home Assistant template (POST /api/template).
+//
+// Templates are used instead of GET /api/states because that endpoint returns an
+// outdated last_reported when a phone re-sends an unchanged value (seen on
+// Home Assistant 2026.12.3).
+type Source interface {
+	Template(ctx context.Context, template string) (string, error)
+}
+
+// Entity ids become part of a template, so nothing else may get through.
+var entityID = regexp.MustCompile(`^sensor\.[a-z0-9_]+$`)
+
+type sensorState struct {
+	State    string `json:"state"`
+	Unit     string `json:"unit"`
+	Changed  string `json:"changed"`
+	Reported string `json:"reported"`
+}
+
+type snapshot struct {
+	// Started is the oldest last_changed of any entity. All of them are reset at
+	// start-up, so it marks the last start of Home Assistant.
+	Started string                 `json:"started"`
+	Sensors map[string]sensorState `json:"sensors"`
+}
+
+const templateText = `{%% set ns = namespace(sensors={}) %%}` +
+	`{%% for id in [%s] %%}{%% set s = states[id] %%}{%% if s %%}` +
+	`{%% set ns.sensors = dict(ns.sensors, **{id: {'state': s.state, ` +
+	`'unit': s.attributes.get('unit_of_measurement') or '', ` +
+	`'changed': s.last_changed.isoformat(), 'reported': s.last_reported.isoformat()}}) %%}` +
+	`{%% endif %%}{%% endfor %%}` +
+	`{{ {'started': (states | map(attribute='last_changed') | min).isoformat(), ` +
+	`'sensors': ns.sensors} | to_json }}`
+
+// fetch reads all sensors in one request, so they share one moment in time.
+func fetch(ctx context.Context, src Source, ids []string) (time.Time, map[string]sensorState, error) {
+	quoted := make([]string, len(ids))
+	for i, id := range ids {
+		quoted[i] = "'" + id + "'"
+	}
+	text, err := src.Template(ctx, fmt.Sprintf(templateText, strings.Join(quoted, ", ")))
+	if err != nil {
+		return time.Time{}, nil, err
+	}
+	var s snapshot
+	if err := json.Unmarshal([]byte(text), &s); err != nil {
+		return time.Time{}, nil, fmt.Errorf("read Home Assistant answer: %w", err)
+	}
+	started, err := time.Parse(time.RFC3339, s.Started)
+	if err != nil {
+		return time.Time{}, nil, fmt.Errorf("read Home Assistant start time: %w", err)
+	}
+	return started, s.Sensors, nil
+}
+
+// reading converts a state to the unit that is stored: steps, km or minutes.
+// ok is false for "unavailable", "unknown" and anything else that is no number.
+func (s sensorState) reading(m Metric) (r Reading, ok bool) {
+	v, err := strconv.ParseFloat(s.State, 64)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+		return r, false
+	}
+	factor := 1.0
+	switch m {
+	case Distance:
+		factor = map[string]float64{"km": 1, "m": 0.001, "mi": 1.609344}[s.Unit]
+	case Sleep:
+		factor = map[string]float64{"min": 1, "h": 60, "s": 1.0 / 60}[s.Unit]
+	}
+	if factor == 0 { // a unit that is not known here
+		return r, false
+	}
+	v *= factor
+	if m == Distance {
+		v = math.Round(v*1000) / 1000
+	} else {
+		v = math.Round(v)
+	}
+	changed, err1 := time.Parse(time.RFC3339, s.Changed)
+	reported, err2 := time.Parse(time.RFC3339, s.Reported)
+	if err1 != nil || err2 != nil {
+		return r, false
+	}
+	return Reading{Value: v, Changed: changed, Reported: reported}, true
+}
