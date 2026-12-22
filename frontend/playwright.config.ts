@@ -13,6 +13,8 @@ export default defineConfig({
     { name: 'shell', testMatch: 'shell.spec.ts' },
     { name: 'people', testMatch: 'people.setup.ts', dependencies: ['shell'] },
     { name: 'exercises', testMatch: 'exercises.spec.ts', dependencies: ['people'] },
+    // The demo with an invented year, on the day after it ended.
+    ...(external ? [] : [{ name: 'wrapped', testMatch: 'wrapped.spec.ts', use: { baseURL: 'http://127.0.0.1:8092/' } }]),
   ],
   use: {
     ...devices['iPhone 13'],
@@ -38,6 +40,7 @@ export default defineConfig({
             SUPERVISOR_TOKEN: 'test-token',
           },
         },
+        { command: 'go run ./cmd/demo -date 2028-01-01 -addr 127.0.0.1:8092', cwd: '../backend', port: 8092 },
         { command: 'node e2e/fake-home-assistant.mjs', url: 'http://127.0.0.1:8123/ready' },
       ],
 })

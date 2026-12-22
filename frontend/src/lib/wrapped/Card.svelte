@@ -30,7 +30,7 @@
   const INK = '#14171c'
   const grounds = {
     dark: { bg: '#0b0d11', text: '#f4f5f7', soft: '#9aa3ae', faint: '#2a3038' },
-    light: { bg: '#f3f4f6', text: INK, soft: '#5a6370', faint: '#d3d7dd' },
+    light: { bg: '#ffffff', text: INK, soft: '#5a6370', faint: '#d3d7dd' },
     steps: { bg: ORANGE, text: INK, soft: INK, faint: '#c95a12' },
     exercise: { bg: TEAL, text: INK, soft: INK, faint: '#008a70' },
     sleep: { bg: BLUE, text: INK, soft: INK, faint: '#2873c4' },

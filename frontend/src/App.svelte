@@ -7,6 +7,7 @@
   import Settings from './lib/Settings.svelte'
   import Progress from './lib/Progress.svelte'
   import type { Progress as ProgressData } from './lib/progress'
+  import Wrapped from './lib/wrapped/Wrapped.svelte'
   import Today from './lib/Today.svelte'
 
   let people = $state<Person[]>([])
@@ -15,6 +16,7 @@
   const tabs = [
     { id: 'today', name: 'Today' },
     { id: 'progress', name: 'Progress' },
+    { id: 'wrapped', name: 'Wrapped' },
     { id: 'days', name: 'Days' },
     { id: 'settings', name: 'Settings' },
   ] as const
@@ -160,6 +162,8 @@
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}
+        {:else if tab === 'wrapped'}
+          <Wrapped {person} />
         {:else if tab === 'days'}
           <div class="narrow"><PastDays personId={person.id} {openDate} /></div>
         {:else}

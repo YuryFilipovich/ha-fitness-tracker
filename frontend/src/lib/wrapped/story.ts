@@ -70,7 +70,7 @@ export function duration(seconds: number): string {
   return minutes % 60 ? `${count(Math.floor(minutes / 60))} h ${minutes % 60} min` : `${count(minutes / 60)} h`
 }
 
-export const amount = (n: number, unit: Item['unit']) => (unit === 'seconds' ? duration(n) : `${count(n)} reps`)
+export const amount = (n: number, unit: Item['unit']) => (unit === 'seconds' ? duration(n) : plural(n, 'rep'))
 
 export function day(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }): string {
   return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
@@ -109,7 +109,8 @@ export function story(s: Summary, name: string): Card[] {
   if (steps) {
     const notes: string[] = []
     if (steps.goal) {
-      notes.push(`${Math.floor((steps.total / steps.goal) * 100)}% of your ${count(steps.goal)} goal`)
+      const percent = (steps.total / steps.goal) * 100
+      notes.push(`${percent < 10 ? Math.floor(percent * 10) / 10 : Math.floor(percent)}% of your ${count(steps.goal)} goal`)
       if (steps.goal_met) notes.push(`Goal reached on ${day(steps.goal_met)}`)
     }
     notes.push(`${count(steps.average)} on an average day`)

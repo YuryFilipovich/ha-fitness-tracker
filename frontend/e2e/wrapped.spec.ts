@@ -1,0 +1,90 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+
+async function open(page: Page, person: string) {
+  await page.goto('')
+  await page.getByRole('button', { name: person }).click()
+  await page.getByRole('button', { name: 'Wrapped' }).click()
+}
+
+test('the finished year is a story from cover to finale', async ({ page }) => {
+  const problems: string[] = []
+  page.on('pageerror', (e) => problems.push(e.message))
+  await open(page, 'Anna')
+  await expect(page.getByRole('heading', { name: '2027 Wrapped' })).toBeVisible()
+  await expect(page.getByRole('img', { name: /^Anna 2027. One line/ })).toBeInViewport()
+  await expect(page.getByText('final cards')).toHaveCount(0)
+
+  const back = page.getByRole('button', { name: 'Back' })
+  const next = page.getByRole('button', { name: 'Next' })
+  await expect(back).toBeDisabled()
+  const cards = await page.getByRole('button', { name: /^Card \d/ }).count()
+  expect(cards).toBe(12)
+  for (let i = 2; i <= cards; i++) {
+    await next.click()
+    await expect(page.getByRole('button', { name: `Card ${i} of` })).toHaveAttribute('aria-current', 'true')
+  }
+  await expect(next).toBeDisabled()
+  await expect(page.getByRole('img', { name: /steps.*kilometres/ })).toBeInViewport()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('button', { name: 'Card 11 of' })).toHaveAttribute('aria-current', 'true')
+  expect(problems).toEqual([])
+})
+
+test('no text leaves its card', async ({ page }) => {
+  await open(page, 'Anna')
+  await expect(page.locator('.track svg')).toHaveCount(12)
+  await page.evaluate(() => document.fonts.ready)
+  const outside = await page.locator('.track svg text').evaluateAll((all) =>
+    (all as SVGTextElement[])
+      .filter((t) => t.textContent!.trim())
+      .filter((t) => {
+        const b = t.getBBox()
+        return b.x < 60 || b.x + b.width > 1020
+      })
+      .map((t) => t.textContent),
+  )
+  expect(outside).toEqual([])
+})
+
+test('another year can be chosen', async ({ page }) => {
+  await open(page, 'Anna')
+  await page.getByLabel('Year').selectOption('2028')
+  await expect(page.getByRole('heading', { name: '2028 Wrapped' })).toBeVisible()
+  await expect(page.getByText('final cards are ready on 1 January 2029')).toBeVisible()
+})
+
+test('someone without records sees what to expect', async ({ page }) => {
+  await open(page, 'Cleo')
+  await expect(page.getByText('Nothing recorded in 2027 yet')).toBeVisible()
+})
+
+test('on a phone without a share sheet the image is shown for saving', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }))
+  await open(page, 'Anna')
+  await page.getByRole('button', { name: 'Save image' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Touch and hold')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test.describe('on a PC', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false })
+
+  test('a card is saved as a full-size PNG', async ({ page }) => {
+    await open(page, 'Anna')
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save image' }).click(),
+    ])
+    expect(download.suggestedFilename()).toBe('Anna 2027 01 cover.png')
+    const png = await readFile(await download.path())
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
+  })
+
+  test('card and buttons fit the window', async ({ page }) => {
+    await open(page, 'Anna')
+    await expect(page.locator('.slide.active')).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Save image' })).toBeInViewport({ ratio: 1 })
+  })
+})
