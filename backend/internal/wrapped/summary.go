@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/running"
 )
 
 // Fewer recorded days than this say nothing about a typical Monday.
@@ -27,6 +28,7 @@ type Summary struct {
 	Distance  *Distance  `json:"distance"`
 	Sleep     *Sleep     `json:"sleep"`
 	Exercises *Exercises `json:"exercises"`
+	Runs      *Runs      `json:"runs"`
 	Active    *Active    `json:"active"`
 	// Missing lists finished days without a step count, so that they can be typed
 	// in before the year is wrapped up. Empty if steps were never recorded.
@@ -64,11 +66,31 @@ type Sleep struct {
 type Exercises struct {
 	Reps    int64 `json:"reps"`
 	Seconds int64 `json:"seconds"`
-	Days    int   `json:"days"` // days with at least one exercise
+	Days    int   `json:"days"` // days with an exercise or a run, as for streaks
 	// Items are the exercises that were done, most frequent first.
 	Items []Item `json:"items"`
-	// Months has twelve numbers of days with at least one exercise.
-	Months [12]int `json:"months"`
+}
+
+type Runs struct {
+	Count   int      `json:"count"`
+	Days    int      `json:"days"`
+	Metres  int64    `json:"metres"`
+	Seconds int64    `json:"seconds"`
+	Longest RunBest  `json:"longest"`
+	Daily   []int64  `json:"daily"` // metres per counted day
+	Race    *RaceRun `json:"race"`  // the longest race that was finished
+}
+
+type RunBest struct {
+	Date   string `json:"date"`
+	Metres int64  `json:"metres"`
+}
+
+type RaceRun struct {
+	Name    string `json:"name"`
+	Date    string `json:"date"`
+	Metres  int64  `json:"metres"` // as run, not as announced
+	Seconds int64  `json:"seconds"`
 }
 
 type Item struct {
@@ -114,10 +136,19 @@ func period(year int, today string) (from, to string, ok bool) {
 }
 
 // summarize expects every date of the period in days, and entries in order of date.
-func summarize(year int, today string, goal *int64, days []progress.Day, entries []entry) Summary {
+// Runs and races outside the period are left out.
+func summarize(year int, today string, goal *int64, days []progress.Day, entries []entry, runs []running.Run, races []running.Race) Summary {
 	s := Summary{Year: year, From: days[0].Date, To: days[len(days)-1].Date, Days: len(days), Missing: []string{}}
 	s.Complete = s.To < today
 	s.Exercises = exercises(entries)
+	s.Runs = sumRuns(days, runs, races)
+	if s.Exercises != nil {
+		for _, d := range days {
+			if d.Exercised() {
+				s.Exercises.Days++
+			}
+		}
+	}
 
 	steps, distance, sleep, active := Steps{Goal: goal}, Distance{}, Sleep{}, Active{}
 	var weekdaySum, weekdayDays [7]int64
@@ -210,13 +241,49 @@ func summarize(year int, today string, goal *int64, days []progress.Day, entries
 	return s
 }
 
-// exercises adds up the entries, or returns nil if there are none.
+// sumRuns adds up the runs within days, or returns nil if there are none.
+func sumRuns(days []progress.Day, runs []running.Run, races []running.Race) *Runs {
+	from, to := days[0].Date, days[len(days)-1].Date
+	x := Runs{}
+	for _, d := range days {
+		x.Daily = append(x.Daily, d.RunM)
+		if d.RunM > 0 {
+			x.Days++
+		}
+	}
+	for _, r := range runs {
+		if r.Date < from || r.Date > to {
+			continue
+		}
+		x.Count++
+		x.Metres += r.DistanceM
+		x.Seconds += r.Seconds
+		// Runs come newest first. Of equally long ones the first run counts.
+		if r.DistanceM >= x.Longest.Metres {
+			x.Longest = RunBest{r.Date, r.DistanceM}
+		}
+		for _, race := range races {
+			// The same rule as on the Running screen: a run on the day of the race
+			// that covers the distance, allowing for GPS error.
+			finished := r.Date == race.Date && float64(r.DistanceM) >= float64(race.DistanceM)*0.97
+			if finished && (x.Race == nil || r.DistanceM > x.Race.Metres) {
+				x.Race = &RaceRun{race.Name, r.Date, r.DistanceM, r.Seconds}
+			}
+		}
+	}
+	if x.Count == 0 {
+		return nil
+	}
+	return &x
+}
+
+// exercises adds up the entries, or returns nil if there are none. Days is left
+// to the caller, because runs count too.
 func exercises(entries []entry) *Exercises {
 	type dayOf struct{ slug, date string }
 	x := Exercises{}
 	items := map[string]*Item{}
 	perDay := map[dayOf]int64{}
-	dates := map[string]bool{}
 	for _, e := range entries {
 		it := items[e.slug]
 		if it == nil {
@@ -241,14 +308,8 @@ func exercises(entries []entry) *Exercises {
 			}
 			raise(it.BestSet, e.date, float64(e.amount))
 		}
-		if !dates[e.date] {
-			dates[e.date] = true
-			x.Days++
-			month, _ := time.Parse(time.DateOnly, e.date)
-			x.Months[month.Month()-1]++
-		}
 	}
-	if x.Days == 0 {
+	if len(items) == 0 {
 		return nil
 	}
 	for _, it := range items {

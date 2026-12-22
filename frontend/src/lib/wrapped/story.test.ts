@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { duration, inWords, story, type Summary } from './story'
+import { duration, inWords, story, trained, type Summary } from './story'
 
 const empty: Summary = {
   year: 2027,
@@ -11,6 +11,7 @@ const empty: Summary = {
   distance: null,
   sleep: null,
   exercises: null,
+  runs: null,
   active: null,
   missing: [],
 }
@@ -38,7 +39,6 @@ test('only recorded parts get a card', () => {
       reps: 1,
       seconds: 0,
       days: 1,
-      months: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       items: [
         {
           slug: 'squats',
@@ -55,7 +55,7 @@ test('only recorded parts get a card', () => {
   }
   const cards = story(s, 'Anna')
   expect(cards.map((c) => c.id)).toEqual(['cover', 'exercises', 'favourite', 'active', 'finale'])
-  expect(inWords(cards[1], s)).toBe('You trained on 1 day. 1 rep. Squats: 1 rep')
+  expect(inWords(cards[1], s)).toBe('You trained on 1 day. 1 rep. Squats: 1')
 })
 
 test('the goal and its date', () => {
@@ -91,4 +91,48 @@ test('the first weeks show a part of a percent', () => {
     daily: [],
   }
   expect(story({ ...empty, steps }, 'Anna')[1].notes[0]).toBe('0.8% of your 5,000,000 goal')
+})
+
+const runs: Summary['runs'] = {
+  count: 2,
+  days: 2,
+  metres: 31_100,
+  seconds: 11_100,
+  longest: { date: '2027-09-26', metres: 21_100 },
+  daily: [],
+  race: { name: 'City Half', date: '2027-09-26', metres: 21_100, seconds: 7200 },
+}
+
+test('runs alone make a story, with a card for a finished race', () => {
+  const cards = story({ ...empty, runs }, 'Anna')
+  expect(cards.map((c) => c.id)).toEqual(['cover', 'runs', 'race', 'finale'])
+  expect(cards[1]).toMatchObject({
+    value: '31 km',
+    notes: ['2 runs, 3 h 5 min in all', 'Longest: 21.1 km on 26 September'],
+  })
+  expect(inWords(cards[2], { ...empty, runs })).toBe(
+    'City Half 2:00:00. You finished the race. Day: 26 September. Distance: 21.1 km. Pace: 5:41 per km',
+  )
+  expect(story({ ...empty, runs: { ...runs!, race: null } }, 'Anna').map((c) => c.id)).not.toContain('race')
+})
+
+test('a long exercise list says how many are left out', () => {
+  const item = (i: number) => ({
+    slug: `x${i}`,
+    name: `Exercise ${i}`,
+    unit: 'reps' as const,
+    total: 10,
+    days: 1,
+    best_day: { date: '2027-01-05', value: 10 },
+    best_set: null,
+  })
+  const s = (n: number) => ({
+    ...empty,
+    runs,
+    exercises: { reps: 10 * n, seconds: 0, days: 1, items: Array.from({ length: n }, (_, i) => item(i)) },
+  })
+  expect(trained(s(8))).toHaveLength(9)
+  expect(trained(s(8))[0]).toEqual({ name: 'Running', value: '31 km' })
+  expect(trained(s(11))).toHaveLength(9)
+  expect(trained(s(11))[8]).toEqual({ name: 'and 4 more', value: '' })
 })

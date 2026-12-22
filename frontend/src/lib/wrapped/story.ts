@@ -1,3 +1,5 @@
+import { clockTime, kilometres, paceOf } from '../running/running'
+
 export type Best = { date: string; value: number }
 export type Item = {
   slug: string
@@ -29,7 +31,16 @@ export type Summary = {
   } | null
   distance: { total_km: number; best: Best } | null
   sleep: { nights: number; average_min: number; longest: Best; months: (number | null)[] } | null
-  exercises: { reps: number; seconds: number; days: number; items: Item[]; months: number[] } | null
+  exercises: { reps: number; seconds: number; days: number; items: Item[] } | null
+  runs: {
+    count: number
+    days: number
+    metres: number
+    seconds: number
+    longest: { date: string; metres: number }
+    daily: number[]
+    race: { name: string; date: string; metres: number; seconds: number } | null
+  } | null
   active: { days: number; calendar: string; longest: { from: string; to: string; days: number } } | null
   missing: string[]
 }
@@ -41,6 +52,8 @@ export type CardId =
   | 'distance'
   | 'best-day'
   | 'weekdays'
+  | 'runs'
+  | 'race'
   | 'exercises'
   | 'favourite'
   | 'active'
@@ -50,7 +63,7 @@ export type CardId =
 
 export type Card = {
   id: CardId
-  ground: 'dark' | 'light' | 'steps' | 'exercise' | 'sleep'
+  ground: 'dark' | 'light' | 'steps' | 'run' | 'exercise' | 'sleep'
   title: string
   value: string
   /** Lines of text below the picture. */
@@ -92,8 +105,8 @@ export const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC
 
 /** The cards that this person's records can fill, in the order they are shown. */
 export function story(s: Summary, name: string): Card[] {
-  const { steps, distance, sleep, exercises, active } = s
-  if (!steps && !distance && !sleep && !exercises) return []
+  const { steps, distance, sleep, exercises, runs, active } = s
+  if (!steps && !distance && !sleep && !exercises && !runs) return []
   const cards: Card[] = [
     {
       id: 'cover',
@@ -146,6 +159,17 @@ export function story(s: Summary, name: string): Card[] {
   if (steps?.weekdays) {
     add('weekdays', 'dark', 'You walk most on', `${weekdayNames[top(steps.weekdays)]}s`, 'Average steps per weekday')
   }
+  if (runs) {
+    add(
+      'runs',
+      'run',
+      'You ran',
+      `${km(runs.metres)} km`,
+      `${plural(runs.count, 'run')}, ${duration(runs.seconds)} in all`,
+      `Longest: ${kilometres(runs.longest.metres)} km on ${day(runs.longest.date)}`,
+    )
+    if (runs.race) add('race', 'light', runs.race.name, clockTime(runs.race.seconds), 'You finished the race')
+  }
   if (exercises) {
     const { reps, seconds } = exercises
     add(
@@ -180,12 +204,38 @@ export function story(s: Summary, name: string): Card[] {
   return cards
 }
 
-/** The figures on the last card: at most six, only those that exist. */
+/** Whole kilometres, but 0.8 does not become 1. */
+const km = (metres: number) => (metres < 10_000 ? kilometres(metres) : count(metres / 1000))
+
+const ROWS = 8
+
+/** What was trained, for the list on the exercise card. */
+export function trained(s: Summary): { name: string; value: string }[] {
+  const rows = [
+    ...(s.runs ? [{ name: 'Running', value: `${km(s.runs.metres)} km` }] : []),
+    ...(s.exercises?.items ?? []).map((x) => ({
+      name: x.name,
+      value: x.unit === 'reps' ? count(x.total) : duration(x.total),
+    })),
+  ]
+  // People can add their own exercises, so the list can be longer than the card.
+  return rows.length <= ROWS + 1 ? rows : [...rows.slice(0, ROWS), { name: `and ${rows.length - ROWS} more`, value: '' }]
+}
+
+/** The facts on the card of a finished race. */
+export const raceFacts = (race: NonNullable<NonNullable<Summary['runs']>['race']>) => [
+  { label: 'Day', value: day(race.date), note: '' },
+  { label: 'Distance', value: `${kilometres(race.metres)} km`, note: '' },
+  { label: 'Pace', value: `${clockTime(paceOf({ distance_m: race.metres, seconds: race.seconds }))} per km`, note: '' },
+]
+
+/** The figures on the last card: at most seven, only those that exist. */
 export function finale(s: Summary): { label: string; value: string }[] {
-  const { steps, distance, sleep, exercises, active } = s
+  const { steps, distance, sleep, exercises, runs, active } = s
   return [
     steps && { label: 'steps', value: count(steps.total) },
     distance && { label: 'kilometres', value: count(distance.total_km) },
+    runs && { label: 'kilometres run', value: km(runs.metres) },
     exercises && exercises.reps > 0 && { label: 'reps', value: count(exercises.reps) },
     exercises && exercises.seconds > 0 && { label: 'of holding still', value: duration(exercises.seconds) },
     active && { label: active.longest.days === 1 ? 'day in a row' : 'days in a row', value: count(active.longest.days) },
@@ -199,7 +249,6 @@ export const inWords = (c: Card, s: Summary) =>
     `${c.title} ${c.value}`,
     ...c.notes,
     ...(c.id === 'finale' ? finale(s).map((f) => `${f.value} ${f.label}`) : []),
-    ...(c.id === 'exercises' && s.exercises
-      ? s.exercises.items.map((x) => `${x.name}: ${amount(x.total, x.unit)}`)
-      : []),
+    ...(c.id === 'exercises' ? trained(s).map((x) => (x.value ? `${x.name}: ${x.value}` : x.name)) : []),
+    ...(c.id === 'race' && s.runs?.race ? raceFacts(s.runs.race).map((f) => `${f.label}: ${f.value}`) : []),
   ].join('. ')

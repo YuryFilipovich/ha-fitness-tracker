@@ -14,7 +14,9 @@
     inWords,
     marathons,
     monthNames,
+    raceFacts,
     top,
+    trained,
     weekdayNames,
     type Card,
     type Summary,
@@ -26,12 +28,14 @@
 
   const ORANGE = '#f0701c'
   const TEAL = '#00a888'
+  const MAGENTA = '#c23f9a'
   const BLUE = '#338ced'
   const INK = '#14171c'
   const grounds = {
     dark: { bg: '#0b0d11', text: '#f4f5f7', soft: '#9aa3ae', faint: '#2a3038' },
     light: { bg: '#ffffff', text: INK, soft: '#5a6370', faint: '#d3d7dd' },
     steps: { bg: ORANGE, text: INK, soft: INK, faint: '#c95a12' },
+    run: { bg: MAGENTA, text: '#ffffff', soft: '#ffffff', faint: '#9d2f7b' },
     exercise: { bg: TEAL, text: INK, soft: INK, faint: '#008a70' },
     sleep: { bg: BLUE, text: INK, soft: INK, faint: '#2873c4' },
   }
@@ -126,6 +130,20 @@
     <text x={x + 38} y="1048" font-size="30" font-weight="500" text-anchor="middle" fill={g.soft}>
       {monthNames[i][0]}
     </text>
+  {/each}
+{/snippet}
+
+{#snippet facts(items: { label: string; value: string; note: string }[], colour: string)}
+  {#each items as f, i (f.label)}
+    {const y = $derived(560 + i * 190)}
+    <g class="rise" style:--i={i * 2}>
+      <rect x={LEFT} y={y - 40} width="14" height="130" rx="7" fill={colour} />
+      <text x={LEFT + 46} {y} font-size="38" font-weight="500" fill={g.soft}>{f.label}</text>
+      <text x={LEFT + 44} y={y + 84} font-size={fit(f.value, 84, 560)} font-weight="700" letter-spacing="-0.02em" fill={g.text}>
+        {f.value}
+      </text>
+      <text x={WIDTH - LEFT} y={y + 84} font-size="36" font-weight="500" text-anchor="end" fill={g.soft}>{f.note}</text>
+    </g>
   {/each}
 {/snippet}
 
@@ -237,22 +255,36 @@
       </text>
     {/each}
     {@render notes()}
+  {:else if card.id === 'runs' && summary.runs}
+    {@render head()}
+    {#each summary.runs.daily as metres, i (i)}
+      {#if metres}
+        {const h = $derived((metres / Math.max(...summary.runs.daily)) * 420)}
+        <rect class="up" style:--i={i / 30} x={LEFT + (i * (INNER - 5)) / total} y={900 - h} width="5" height={h} rx="2.5" fill={g.text} />
+      {/if}
+    {/each}
+    <rect x={LEFT} y="900" width={INNER} height="3" fill={g.text} />
+    <text x={LEFT} y="948" font-size="30" font-weight="500" fill={g.text}>1 January</text>
+    <text x={WIDTH - LEFT} y="948" font-size="30" font-weight="500" text-anchor="end" fill={g.text}>31 December</text>
+    {@render notes()}
+  {:else if card.id === 'race' && summary.runs?.race}
+    {@render head()}
+    {@render facts(raceFacts(summary.runs.race), MAGENTA)}
+    {@render notes()}
   {:else if card.id === 'exercises' && summary.exercises}
     {@render head()}
-    {#each summary.exercises.items.slice(0, 8) as x, i (x.slug)}
-      {const y = $derived(520 + i * 70)}
+    {#each trained(summary) as x, i (i)}
+      {const y = $derived(505 + i * 67)}
       <g class="rise" style:--i={i} font-size="42" fill={g.text}>
         <text x={LEFT} {y} font-size={fit(x.name, 42, 560)} font-weight="500">{x.name}</text>
-        <text x={WIDTH - LEFT} {y} font-weight="700" text-anchor="end">
-          {x.unit === 'reps' ? count(x.total) : duration(x.total)}
-        </text>
+        <text x={WIDTH - LEFT} {y} font-weight="700" text-anchor="end">{x.value}</text>
       </g>
     {/each}
     {@render notes()}
   {:else if card.id === 'favourite' && summary.exercises}
     {const x = $derived(summary.exercises.items[0])}
     {@render head()}
-    {const facts = $derived([
+    {const items = $derived([
       { label: 'In total', value: amount(x.total, x.unit), note: '' },
       { label: 'Best day', value: amount(x.best_day.value, x.unit), note: day(x.best_day.date) },
       x.best_set && {
@@ -261,17 +293,7 @@
         note: day(x.best_set.date),
       },
     ].filter((f) => !!f))}
-    {#each facts as f, i (f.label)}
-      {const y = $derived(560 + i * 190)}
-      <g class="rise" style:--i={i * 2}>
-        <rect x={LEFT} y={y - 40} width="14" height="130" rx="7" fill={TEAL} />
-        <text x={LEFT + 46} {y} font-size="38" font-weight="500" fill={g.soft}>{f.label}</text>
-        <text x={LEFT + 44} y={y + 84} font-size={fit(f.value, 84, 560)} font-weight="700" letter-spacing="-0.02em" fill={g.text}>
-          {f.value}
-        </text>
-        <text x={WIDTH - LEFT} y={y + 84} font-size="36" font-weight="500" text-anchor="end" fill={g.soft}>{f.note}</text>
-      </g>
-    {/each}
+    {@render facts(items, TEAL)}
     {@render notes()}
   {:else if card.id === 'active'}
     {@render head()}
@@ -333,10 +355,10 @@
     {@render notes()}
   {:else if card.id === 'finale'}
     {const figures = $derived(finale(summary))}
-    {@render head(170, 170)}
+    {@render head(150, 170)}
     {#each figures as f, i (f.label)}
       {const x = $derived(LEFT + (i % 2) * 470)}
-      {const y = $derived(500 + Math.floor(i / 2) * 200)}
+      {const y = $derived(figures.length > 6 ? 470 + Math.floor(i / 2) * 160 : 500 + Math.floor(i / 2) * 200)}
       <g class="rise" style:--i={i * 2}>
         <text {x} {y} font-size={fit(f.value, 84, 430)} font-weight="700" letter-spacing="-0.02em" fill={g.text}>{f.value}</text>
         <text {x} y={y + 54} font-size="36" font-weight="500" fill={g.soft}>{f.label}</text>

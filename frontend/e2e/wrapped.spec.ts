@@ -19,7 +19,7 @@ test('the finished year is a story from cover to finale', async ({ page }) => {
   const next = page.getByRole('button', { name: 'Next' })
   await expect(back).toBeDisabled()
   const cards = await page.getByRole('button', { name: /^Card \d/ }).count()
-  expect(cards).toBe(12)
+  expect(cards).toBe(14)
   for (let i = 2; i <= cards; i++) {
     await next.click()
     await expect(page.getByRole('button', { name: `Card ${i} of` })).toHaveAttribute('aria-current', 'true')
@@ -27,13 +27,13 @@ test('the finished year is a story from cover to finale', async ({ page }) => {
   await expect(next).toBeDisabled()
   await expect(page.getByRole('img', { name: /steps.*kilometres/ })).toBeInViewport()
   await page.keyboard.press('ArrowLeft')
-  await expect(page.getByRole('button', { name: 'Card 11 of' })).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('button', { name: 'Card 13 of' })).toHaveAttribute('aria-current', 'true')
   expect(problems).toEqual([])
 })
 
 test('no text leaves its card', async ({ page }) => {
   await open(page, 'Anna')
-  await expect(page.locator('.track svg')).toHaveCount(12)
+  await expect(page.locator('.track svg')).toHaveCount(14)
   await page.evaluate(() => document.fonts.ready)
   const outside = await page.locator('.track svg text').evaluateAll((all) =>
     (all as SVGTextElement[])

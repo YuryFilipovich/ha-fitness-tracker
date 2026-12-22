@@ -210,6 +210,9 @@ func fillRuns(tx *sql.Tx, first, now time.Time) error {
 		if km == 0 || (i/7)%9 == 5 || rnd.IntN(8) == 0 {
 			continue
 		}
+		if day.Of(t) == "2027-09-26" {
+			km, note = 21.1, "Race"
+		}
 		if err := add(1, t, km, 385-45*progress+rnd.NormFloat64()*9, note); err != nil {
 			return err
 		}

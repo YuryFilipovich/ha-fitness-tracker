@@ -12,6 +12,7 @@ import (
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/running"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
 
@@ -128,6 +129,14 @@ func (h handler) load(ctx context.Context, person int64, year int, today string)
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	summary := summarize(year, today, goal, days, entries)
+	runs, err := running.Runs(ctx, h.db, person)
+	if err != nil {
+		return nil, err
+	}
+	races, err := running.Races(ctx, h.db, person)
+	if err != nil {
+		return nil, err
+	}
+	summary := summarize(year, today, goal, days, entries, runs, races)
 	return &summary, nil
 }

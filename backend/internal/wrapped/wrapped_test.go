@@ -176,7 +176,7 @@ func TestFullYear(t *testing.T) {
 	equal(t, "reps", x.Reps, 34*52)
 	equal(t, "seconds", x.Seconds, 12*120+90)
 	equal(t, "exercise days", x.Days, 52+13-3) // 1 February, March and November are Mondays
-	equal(t, "exercise days in June", x.Months[5], 4+2)
+	equal(t, "runs", s.Runs, nil)
 	want := []Item{
 		{"push-ups", "Push-ups", "reps", 1768, 52, best("2027-01-04", 34), new(best("2027-01-04", 12))},
 		{"plank", "Plank", "seconds", 1530, 13, best("2027-01-01", 120), new(best("2027-06-15", 90))},
@@ -202,10 +202,51 @@ func TestBeforeTheYearIsOver(t *testing.T) {
 	equal(t, "longest streak", s.Active.Longest, Streak{"2027-01-16", "2027-12-20", 339})
 }
 
+func (e *env) run(person int, date string, metres, seconds int) {
+	e.t.Helper()
+	e.exec(`INSERT INTO runs (person_id, date, distance_m, seconds, client_key, created_at)
+		VALUES (?, ?, ?, ?, hex(randomblob(8)), '')`, person, date, metres, seconds)
+}
+
+func TestRuns(t *testing.T) {
+	e := newEnv(t, "2028-01-02T09:00:00Z")
+	e.run(901, "2026-12-31", 50000, 18000)
+	e.run(901, "2027-03-01", 10000, 3600)
+	e.run(901, "2027-03-02", 5000, 1700) // two runs on one day
+	e.run(901, "2027-03-02", 10000, 3500)
+	e.run(901, "2027-09-26", 20900, 7200)
+	e.run(901, "2028-01-01", 50000, 18000)
+	e.run(902, "2027-05-05", 30000, 9000)
+	race := func(name, date string, metres int) {
+		e.exec(`INSERT INTO races (person_id, name, date, distance_m, client_key) VALUES (901, ?1, ?2, ?3, ?1)`, name, date, metres)
+	}
+	race("Half", "2027-09-26", 21100) // 20.9 km is close enough
+	race("Not finished", "2027-03-01", 21100)
+	race("Another year", "2028-01-01", 21100)
+
+	s := e.summary(901)
+	r := s.Runs
+	equal(t, "runs", []int64{int64(r.Count), int64(r.Days), r.Metres, r.Seconds}, []int64{4, 3, 45900, 16000})
+	equal(t, "longest", r.Longest, RunBest{"2027-09-26", 20900})
+	equal(t, "days of the year", len(r.Daily), 365)
+	equal(t, "2 March", r.Daily[31+28+1], 15000)
+	equal(t, "race", r.Race, RaceRun{"Half", "2027-09-26", 20900, 7200})
+	// A run makes a day active even without other exercises.
+	equal(t, "exercises", s.Exercises, nil)
+	equal(t, "active days", s.Active.Days, 3)
+
+	// "Trained on" counts days with a run too, each day once.
+	e.log(901, "2027-03-02", "squats", 20)
+	e.log(901, "2027-03-05", "squats", 20)
+	x := e.summary(901).Exercises
+	equal(t, "days trained", x.Days, 4)
+	equal(t, "days with squats", x.Items[0].Days, 2)
+}
+
 func TestOnlyWhatWasRecordedIsShown(t *testing.T) {
 	e := newEnv(t, "2027-12-20T12:00:00Z")
 	s := e.summary(902)
-	if s.Steps != nil || s.Distance != nil || s.Sleep != nil || s.Exercises != nil || s.Active != nil || len(s.Missing) != 0 {
+	if s.Steps != nil || s.Distance != nil || s.Sleep != nil || s.Exercises != nil || s.Runs != nil || s.Active != nil || len(s.Missing) != 0 {
 		t.Fatalf("got %+v", s)
 	}
 	// Someone without a step goal is active through exercise alone.
