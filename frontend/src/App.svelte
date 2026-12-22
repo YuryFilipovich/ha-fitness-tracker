@@ -7,6 +7,7 @@
   import Settings from './lib/Settings.svelte'
   import Progress from './lib/Progress.svelte'
   import type { Progress as ProgressData } from './lib/progress'
+  import Wrapped from './lib/wrapped/Wrapped.svelte'
   import Today from './lib/Today.svelte'
 
   let people = $state<Person[]>([])
@@ -15,6 +16,7 @@
   const tabs = [
     { id: 'today', name: 'Today' },
     { id: 'progress', name: 'Progress' },
+    { id: 'wrapped', name: 'Wrapped' },
     { id: 'days', name: 'Days' },
     { id: 'settings', name: 'Settings' },
   ] as const
@@ -160,6 +162,8 @@
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}
+        {:else if tab === 'wrapped'}
+          <Wrapped {person} />
         {:else if tab === 'days'}
           <div class="narrow"><PastDays personId={person.id} {openDate} /></div>
         {:else}
@@ -282,7 +286,7 @@
   @media (min-width: 720px) {
     .app {
       display: grid;
-      grid-template: 'nav people' auto 'main main' 1fr / 1fr auto;
+      grid-template: 'nav people' auto 'main main' 1fr / auto minmax(0, 1fr);
       padding: 0 max(1.5rem, calc((100% - 1320px) / 2));
     }
     header,
@@ -299,6 +303,10 @@
     }
     header {
       grid-area: people;
+      justify-content: end;
+    }
+    .people {
+      justify-content: end;
     }
     nav {
       grid-area: nav;
@@ -320,6 +328,14 @@
     main {
       grid-area: main;
       padding: 0.75rem 0 3rem;
+    }
+  }
+  @media (min-width: 720px) and (max-width: 1080px) {
+    nav button {
+      padding: 0 0.7rem;
+    }
+    nav button :global(svg) {
+      display: none;
     }
   }
 </style>
