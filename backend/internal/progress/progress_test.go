@@ -147,6 +147,27 @@ func TestProgress(t *testing.T) {
 	get(t, db, now, "/api/people/x/progress", 404)
 }
 
+func TestWeightsCountAsLifted(t *testing.T) {
+	db := newDB(t)
+	if _, err := db.Exec(`
+		INSERT INTO people (id, name, colour) VALUES (1, 'A', '#ffffff');
+		INSERT INTO exercises (id, slug, name, unit, position) VALUES (20, 'bench', 'Bench press', 'weight', 20);
+		INSERT INTO exercise_choices (person_id, exercise_id, shown, position) VALUES (1, 20, 1, 0), (1, 1, 0, NULL);
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, weight_g, created_at) VALUES
+			(1, 20, '2027-01-01', 1, 10, 60000, ''), (1, 20, '2027-01-01', 2, 5, 60000, ''),
+			(1, 20, '2027-01-02', 1, 5, 80000, '')`); err != nil {
+		t.Fatal(err)
+	}
+	a := get(t, db, time.Date(2027, 1, 3, 12, 0, 0, 0, time.UTC), "/api/people/1/progress", 200)
+	x := a.Exercises[0]
+	if x.Slug != "bench" || len(a.Exercises) != 8 { // push-ups are hidden and have no records
+		t.Fatalf("%d exercises, first %+v", len(a.Exercises), x)
+	}
+	if x.Days["2027-01-01"] != 900_000 || *x.BestDay != (Best{"2027-01-01", 900_000}) || *x.BestSet != (Best{"2027-01-02", 80_000}) {
+		t.Errorf("%+v, best day %+v, heaviest %+v", x, x.BestDay, x.BestSet)
+	}
+}
+
 // Without these indexes every open page reads the whole history each minute.
 func TestProgressUsesIndexes(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
@@ -155,8 +176,8 @@ func TestProgressUsesIndexes(t *testing.T) {
 	}
 	defer db.Close()
 	for query, index := range map[string]string{
-		`SELECT date, exercise_id, SUM(amount) FROM exercise_entries
-			WHERE person_id = 1 AND date BETWEEN '2027-01-01' AND '2027-12-31' GROUP BY date, exercise_id`: "exercise_entries_by_day",
+		`SELECT date, exercise_id, SUM(amount * ifnull(weight_g, 1)) FROM exercise_entries
+			WHERE person_id = 1 AND date BETWEEN '2027-01-01' AND '2027-12-31' GROUP BY date, exercise_id`: "COVERING INDEX exercise_entries_by_day",
 		`SELECT id FROM exercise_entries WHERE person_id = 1 AND exercise_id = 1 AND set_number IS NOT NULL
 			ORDER BY amount DESC, date LIMIT 1`: "exercise_entries_best_set",
 	} {

@@ -1,16 +1,24 @@
-export type Unit = 'reps' | 'seconds'
+/** Distances are stored in metres, also those shown in kilometres. */
+export type Unit = 'reps' | 'seconds' | 'metres' | 'kilometres' | 'weight'
+
+/** How an exercise is measured. `count_name` says what is counted if not repetitions. */
+export interface Measure {
+  unit: Unit
+  count_name: string
+}
 
 /** What was done of one exercise on one day: sets or one total, never both. */
 export interface Log {
   sets: number[]
   total: number | null
+  /** The grams of each set, only for exercises with weights. */
+  weights?: number[]
 }
 
-export interface DayExercise {
+export interface DayExercise extends Measure {
   id: number
   slug: string
   name: string
-  unit: Unit
   hint: string
   log: Log
   last: { date: string; log: Log } | null
@@ -26,22 +34,68 @@ export const emptyLog = (): Log => ({ sets: [], total: null })
 
 export const isEmpty = (log: Log) => log.sets.length === 0 && log.total === null
 
+const same = (a: number[], b: number[]) => a.length === b.length && a.every((n, i) => n === b[i])
+
 export const sameLog = (a: Log, b: Log) =>
-  a.total === b.total && a.sets.length === b.sets.length && a.sets.every((n, i) => n === b.sets[i])
+  a.total === b.total && same(a.sets, b.sets) && same(a.weights ?? [], b.weights ?? [])
 
-export const sum = (log: Log) => log.total ?? log.sets.reduce((a, b) => a + b, 0)
+/** The amount of the whole day. With weights these are the grams lifted: 8 times 60 kg are 480 kg. */
+export const sum = (log: Log) => log.total ?? log.sets.reduce((a, n, i) => a + n * (log.weights?.[i] ?? 1), 0)
 
-/** 34, or 1:30 for seconds. */
+const decimals = (n: number, digits: number) => n.toLocaleString('en-GB', { maximumFractionDigits: digits })
+
+export const kilograms = (grams: number) => `${decimals(grams / 1000, grams < 1_000_000 ? 2 : 0)} kg`
+
+/** One set, or a total: 34, 1:30, 400 m, 12.5 km or 480 kg. */
 export function formatAmount(amount: number, unit: Unit): string {
-  if (unit === 'reps') return String(amount)
-  return `${Math.floor(amount / 60)}:${String(amount % 60).padStart(2, '0')}`
+  switch (unit) {
+    case 'reps':
+      return decimals(amount, 0)
+    case 'seconds':
+      return `${Math.floor(amount / 60)}:${String(amount % 60).padStart(2, '0')}`
+    case 'metres':
+      return `${decimals(amount, 0)} m`
+    case 'kilometres':
+      return `${decimals(amount / 1000, 2)} km`
+    case 'weight':
+      return kilograms(amount)
+  }
 }
 
-/** The sets one by one, such as "12 · 12 · 10", or the total. */
+/** The same for reading by itself: own counts are named, such as 30 laps. */
+export const formatTotal = (amount: number, x: Measure) =>
+  x.unit === 'reps' && x.count_name ? `${formatAmount(amount, x.unit)} ${x.count_name}` : formatAmount(amount, x.unit)
+
+/** The sets one by one, such as "12 · 12 · 10" or "8 × 60 kg · 5 × 65 kg", or the total. */
 export function describe(log: Log, unit: Unit): string {
-  const amounts = log.total === null ? log.sets : [log.total]
-  return amounts.map((n) => formatAmount(n, unit)).join(' · ')
+  if (log.total !== null) return formatAmount(log.total, unit)
+  return log.sets
+    .map((n, i) => (log.weights ? `${n} × ${kilograms(log.weights[i])}` : formatAmount(n, unit)))
+    .join(' · ')
 }
+
+/** An exercise in the list that a person chooses from. */
+export interface ListItem extends Measure {
+  id: number
+  name: string
+  hint: string
+  shown: boolean
+  /** Someone has records of it. */
+  used: boolean
+}
+
+/** The choices when adding an exercise. */
+export const measures: { unit: Unit; name: string; example: string }[] = [
+  { unit: 'reps', name: 'Count', example: 'Repetitions, or anything else you count' },
+  { unit: 'seconds', name: 'Time', example: 'With a timer, such as holding a plank' },
+  { unit: 'kilometres', name: 'Distance in kilometres', example: 'Such as cycling or hiking' },
+  { unit: 'metres', name: 'Distance in metres', example: 'Such as swimming or sprints' },
+  { unit: 'weight', name: 'Weight and repetitions', example: 'Sets such as 8 × 60 kg' },
+]
+
+/** Units with the same stored amounts. Others cannot replace each other once there are records. */
+export const sameStorage = (a: Unit, b: Unit) =>
+  a === b || (a === 'metres' && b === 'kilometres') || (a === 'kilometres' && b === 'metres')
 
 /** Moves a calendar date. Noon UTC keeps clock changes out of it. */
 export function addDays(date: string, days: number): string {

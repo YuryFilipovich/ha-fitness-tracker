@@ -10,6 +10,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -169,6 +170,9 @@ func fill(db *sql.DB, now time.Time) error {
 	if err := fillRuns(tx, first, now); err != nil {
 		return err
 	}
+	if err := fillOwn(tx, now); err != nil {
+		return err
+	}
 	from := func(days int) string { return day.Of(now.AddDate(0, 0, days)) }
 	if _, err := tx.Exec(`
 		INSERT INTO household_members VALUES (1, ''), (2, '');
@@ -183,6 +187,33 @@ func fill(db *sql.DB, now time.Time) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// fillOwn gives Anna three exercises of her own, one for each other way to measure.
+// Ben can turn them on.
+func fillOwn(tx *sql.Tx, now time.Time) error {
+	if _, err := tx.Exec(`
+		INSERT INTO exercises (id, slug, name, unit, count_name, hidden, position) VALUES
+			(9, 'own-9', 'Bench press', 'weight', '', 1, 9), (10, 'own-10', 'Cycling', 'kilometres', '', 1, 10),
+			(11, 'own-11', 'Swimming', 'reps', 'laps', 1, 11);
+		INSERT INTO exercise_choices (person_id, exercise_id, shown) VALUES (1, 9, 1), (1, 10, 1), (1, 11, 1)`); err != nil {
+		return err
+	}
+	add := func(ago, exercise int, set any, amount int, grams any) error {
+		_, err := tx.Exec(`INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, weight_g, created_at)
+			VALUES (1, ?, ?, ?, ?, ?, '')`, exercise, day.Of(now.AddDate(0, 0, -ago)), set, amount, grams)
+		return err
+	}
+	for week := range 20 {
+		heaviest := 50_000 - week/2*2_500
+		if err := errors.Join(
+			add(week*7+1, 9, 1, 10, heaviest-10_000), add(week*7+1, 9, 2, 8, heaviest-5_000), add(week*7+1, 9, 3, 5, heaviest),
+			add(week*7+3, 10, nil, 24_600-week*700, nil),
+			add(week*7+5, 11, nil, 40-week, nil)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // fillRuns lets Anna run three times a week, longer and faster over the year, and

@@ -28,7 +28,7 @@ type Day struct {
 	DistanceKm *float64
 	SleepMin   *int64
 	StepTarget int64           // 0 without a goal
-	Amounts    map[int64]int64 // exercise id to reps or seconds; nil if none
+	Amounts    map[int64]int64 // exercise id to reps, seconds, metres, or grams lifted; nil if none
 	RunM       int64           // metres of the logged runs
 }
 
@@ -81,7 +81,7 @@ func Load(ctx context.Context, db *sql.DB, personID int64, from, to string) ([]D
 		return nil, err
 	}
 
-	logged, err := db.QueryContext(ctx, `SELECT date, exercise_id, SUM(amount) FROM exercise_entries
+	logged, err := db.QueryContext(ctx, `SELECT date, exercise_id, SUM(amount * ifnull(weight_g, 1)) FROM exercise_entries
 		WHERE person_id = ? AND date BETWEEN ? AND ? GROUP BY date, exercise_id`, personID, from, to)
 	if err != nil {
 		return nil, err
@@ -277,7 +277,7 @@ func DistanceOf(d Day) float64 {
 	return *d.DistanceKm
 }
 
-// AmountOf returns the reps or seconds of one exercise.
+// AmountOf returns what was done of one exercise.
 func AmountOf(exercise int64) func(Day) float64 {
 	return func(d Day) float64 { return float64(d.Amounts[exercise]) }
 }

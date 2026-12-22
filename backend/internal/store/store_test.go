@@ -1,6 +1,8 @@
 package store
 
 import (
+	"database/sql"
+	"io/fs"
 	"path/filepath"
 	"testing"
 	"testing/fstest"
@@ -56,5 +58,64 @@ func TestDuplicateNumbersAreRefused(t *testing.T) {
 	dup := fstest.MapFS{"9000_a.sql": {Data: []byte(`SELECT 1;`)}, "9000_b.sql": {Data: []byte(`SELECT 1;`)}}
 	if err := migrate(db, dup); err == nil {
 		t.Fatal("expected an error")
+	}
+}
+
+// The database of version 0.4 has two measures and one list for everyone.
+func TestExerciseMeasuresKeepOldRecords(t *testing.T) {
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "old.db")+"?_pragma=foreign_keys(ON)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	all, err := fs.Sub(embedded, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := fstest.MapFS{}
+	names, _ := fs.Glob(all, "*.sql")
+	for _, name := range names {
+		if name < "0007" {
+			body, err := fs.ReadFile(all, name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			old[name] = &fstest.MapFile{Data: body}
+		}
+	}
+	if err := migrate(db, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO people (id, name, colour) VALUES (1, 'Test', '#ff7a1a');
+		UPDATE exercises SET hidden = 1, position = 20 WHERE id = 2;
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
+			(1, 1, '2027-01-01', 1, 12, 'x'), (1, 2, '2027-01-01', NULL, 40, 'x'), (1, 3, '2027-01-01', 1, 90, 'x')`); err != nil {
+		t.Fatal(err)
+	}
+	read := func() (got string) {
+		t.Helper()
+		if err := db.QueryRow(`SELECT
+			(SELECT group_concat(concat_ws(',', id, slug, name, unit, hint, position, hidden), ';') FROM (SELECT * FROM exercises ORDER BY id)) || '|' ||
+			(SELECT group_concat(concat_ws(',', id, person_id, exercise_id, date, ifnull(set_number, 'total'), amount, created_at), ';') FROM (SELECT * FROM exercise_entries ORDER BY id))`).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	before := read()
+	if err := migrate(db, all); err != nil {
+		t.Fatal(err)
+	}
+	if after := read(); after != before {
+		t.Errorf("before %s\nafter  %s", before, after)
+	}
+	if _, err := db.Exec(`UPDATE exercises SET unit = 'weight' WHERE id = 5`); err != nil {
+		t.Error(err)
+	}
+	if _, err := db.Exec(`UPDATE exercises SET unit = 'miles' WHERE id = 5`); err == nil {
+		t.Error("an unknown measure was accepted")
+	}
+	var broken int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_foreign_key_check`).Scan(&broken); err != nil || broken != 0 {
+		t.Errorf("%d broken references, %v", broken, err)
 	}
 }

@@ -64,7 +64,7 @@ type Sleep struct {
 }
 
 type Exercises struct {
-	Reps    int64 `json:"reps"`
+	Reps    int64 `json:"reps"` // not what people count under another name
 	Seconds int64 `json:"seconds"`
 	Days    int   `json:"days"` // days with an exercise or a run, as for streaks
 	// Items are the exercises that were done, most frequent first.
@@ -97,10 +97,12 @@ type Item struct {
 	Slug    string        `json:"slug"`
 	Name    string        `json:"name"`
 	Unit    string        `json:"unit"`
-	Total   int64         `json:"total"`
+	Counted string        `json:"count_name"`
+	Total   int64         `json:"total"` // grams lifted, if there are weights
 	Days    int           `json:"days"`
 	BestDay progress.Best `json:"best_day"`
-	// BestSet is null if only day totals were entered.
+	// BestSet is null if only day totals were entered. With weights it is the
+	// heaviest set, in grams.
 	BestSet *progress.Best `json:"best_set"`
 }
 
@@ -121,10 +123,10 @@ type Streak struct {
 
 // entry is one logged set, or a day's total when set is false.
 type entry struct {
-	slug, name, unit string
-	date             string
-	set              bool
-	amount           int64
+	slug, name, unit, counted string
+	date                      string
+	set                       bool
+	amount, grams             int64 // grams is 0 without a weight
 }
 
 // period returns the first and last day that count for year on the date today, or
@@ -287,26 +289,31 @@ func exercises(entries []entry) *Exercises {
 	for _, e := range entries {
 		it := items[e.slug]
 		if it == nil {
-			it = &Item{Slug: e.slug, Name: e.name, Unit: e.unit}
+			it = &Item{Slug: e.slug, Name: e.name, Unit: e.unit, Counted: e.counted}
 			items[e.slug] = it
 		}
-		it.Total += e.amount
-		if e.unit == "seconds" {
+		amount, best := e.amount, e.amount
+		switch {
+		case e.unit == "seconds":
 			x.Seconds += e.amount
-		} else {
+		case e.unit == "weight":
+			x.Reps += e.amount
+			amount, best = e.amount*e.grams, e.grams
+		case e.unit == "reps" && e.counted == "":
 			x.Reps += e.amount
 		}
+		it.Total += amount
 		key := dayOf{e.slug, e.date}
 		if perDay[key] == 0 {
 			it.Days++
 		}
-		perDay[key] += e.amount
+		perDay[key] += amount
 		raise(&it.BestDay, e.date, float64(perDay[key]))
 		if e.set {
 			if it.BestSet == nil {
 				it.BestSet = &progress.Best{}
 			}
-			raise(it.BestSet, e.date, float64(e.amount))
+			raise(it.BestSet, e.date, float64(best))
 		}
 	}
 	if len(items) == 0 {

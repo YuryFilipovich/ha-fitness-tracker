@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { typedNumber } from '../key'
   import type { Unit } from './log'
 
   let { unit, amount, label, onchange }: {
@@ -7,6 +8,17 @@
     label: string
     onchange: (amount: number | null) => void
   } = $props()
+
+  // Kilometres and kilograms are typed with decimals and stored as metres and grams.
+  const decimal = $derived(unit === 'kilometres' || unit === 'weight')
+  const suffix = $derived({ reps: '', seconds: '', metres: 'm', kilometres: 'km', weight: 'kg' }[unit])
+  let typed = $state('')
+  const thousandths = (text: string) => {
+    const n = typedNumber(text)
+    return n === null || Number.isNaN(n) ? null : Math.round(n * 1000)
+  }
+  // What was typed stays as it is, such as "12.", until something else changes the amount.
+  const text = $derived(!decimal ? (amount ?? '') : thousandths(typed) === amount ? typed : amount === null ? '' : amount / 1000)
 
   let first = $state<HTMLInputElement>()
 
@@ -17,7 +29,7 @@
   }
 
   const digits = (text: string) => {
-    const only = text.replace(/\D/g, '').slice(0, 5)
+    const only = text.replace(/\D/g, '').slice(0, 6)
     return only === '' ? null : Number(only)
   }
 
@@ -34,20 +46,26 @@
   }
 </script>
 
-{#if unit === 'reps'}
-  <input
-    bind:this={first}
-    class="number"
-    type="text"
-    inputmode="numeric"
-    pattern="[0-9]*"
-    autocomplete="off"
-    aria-label={label}
-    placeholder="0"
-    value={amount ?? ''}
-    onfocus={(e) => e.currentTarget.select()}
-    oninput={(e) => onchange(digits(e.currentTarget.value))}
-  />
+{#if unit !== 'seconds'}
+  <div class={['plain', { suffixed: suffix }]}>
+    <input
+      bind:this={first}
+      class="number"
+      type="text"
+      inputmode={decimal ? 'decimal' : 'numeric'}
+      pattern={decimal ? undefined : '[0-9]*'}
+      autocomplete="off"
+      aria-label={label}
+      placeholder="0"
+      value={text}
+      onfocus={(e) => e.currentTarget.select()}
+      oninput={(e) => {
+        typed = e.currentTarget.value
+        onchange(decimal ? thousandths(typed) : digits(typed))
+      }}
+    />
+    {#if suffix}<span aria-hidden="true">{suffix}</span>{/if}
+  </div>
 {:else}
   <div class="time">
     <input
@@ -108,6 +126,19 @@
   .number::placeholder {
     color: var(--muted);
     opacity: 0.6;
+  }
+  .plain {
+    position: relative;
+  }
+  .plain span {
+    position: absolute;
+    right: 14px;
+    bottom: 8px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .suffixed .number {
+    padding: 0 40px;
   }
   .time {
     display: grid;

@@ -28,9 +28,10 @@ type exerciseJSON struct {
 	Slug    string           `json:"slug"`
 	Name    string           `json:"name"`
 	Unit    string           `json:"unit"`
+	Counted string           `json:"count_name"`
 	Days    map[string]int64 `json:"days"` // within the same dates as "days"
 	BestDay *Best            `json:"best_day"`
-	BestSet *Best            `json:"best_set"`
+	BestSet *Best            `json:"best_set"` // the heaviest one, in grams, if there are weights
 }
 
 type answer struct {
@@ -136,13 +137,19 @@ func build(ctx context.Context, db *sql.DB, person int64, today string) (*answer
 
 func exercises(ctx context.Context, db *sql.DB, person int64, all, shown []Day) ([]exerciseJSON, error) {
 	rows, err := db.QueryContext(ctx, `
-		SELECT x.id, x.slug, x.name, x.unit, b.date, b.amount
-		  FROM exercises x LEFT JOIN exercise_entries b ON b.id = (
+		SELECT x.id, x.slug, x.name, x.unit, x.count_name, b.date, ifnull(b.weight_g, b.amount)
+		  FROM exercises x
+		  LEFT JOIN exercise_choices c ON c.exercise_id = x.id AND c.person_id = ?1
+		  LEFT JOIN exercise_entries b ON b.id = CASE x.unit WHEN 'weight' THEN (
+		       SELECT e.id FROM exercise_entries e
+		        WHERE e.person_id = ?1 AND e.exercise_id = x.id
+		        ORDER BY e.weight_g DESC, e.date LIMIT 1)
+		       ELSE (
 		       SELECT e.id FROM exercise_entries e
 		        WHERE e.person_id = ?1 AND e.exercise_id = x.id AND e.set_number IS NOT NULL
-		        ORDER BY e.amount DESC, e.date LIMIT 1)
-		 WHERE x.hidden = 0 OR EXISTS (SELECT 1 FROM exercise_entries e WHERE e.person_id = ?1 AND e.exercise_id = x.id)
-		 ORDER BY x.position, x.id`, person)
+		        ORDER BY e.amount DESC, e.date LIMIT 1) END
+		 WHERE ifnull(c.shown, NOT x.hidden) OR EXISTS (SELECT 1 FROM exercise_entries e WHERE e.person_id = ?1 AND e.exercise_id = x.id)
+		 ORDER BY ifnull(c.position, x.position), x.id`, person)
 	if err != nil {
 		return nil, err
 	}
@@ -152,7 +159,7 @@ func exercises(ctx context.Context, db *sql.DB, person int64, all, shown []Day) 
 		x := exerciseJSON{Days: map[string]int64{}}
 		var date sql.NullString
 		var amount sql.NullFloat64
-		if err := rows.Scan(&x.ID, &x.Slug, &x.Name, &x.Unit, &date, &amount); err != nil {
+		if err := rows.Scan(&x.ID, &x.Slug, &x.Name, &x.Unit, &x.Counted, &date, &amount); err != nil {
 			return nil, err
 		}
 		if date.Valid {

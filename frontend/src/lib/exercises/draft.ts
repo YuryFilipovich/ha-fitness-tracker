@@ -4,6 +4,8 @@ import { emptyLog, isEmpty, sameLog, type Log } from './log'
 export interface Draft {
   mode: 'sets' | 'total'
   sets: (number | null)[]
+  /** The grams of each set, only for exercises with weights. */
+  weights?: (number | null)[]
   total: number | null
   selected: number
   /** Set while the timer runs. `from` is what the field held at the start. */
@@ -12,21 +14,27 @@ export interface Draft {
   base: Log
 }
 
-export function draftFrom(log: Log, base: Log = log): Draft {
+export function draftFrom(log: Log, base: Log = log, weighted = false): Draft {
   return {
     mode: log.total === null ? 'sets' : 'total',
     sets: log.sets.length > 0 ? [...log.sets] : [null],
     total: log.total,
+    ...(weighted && { weights: log.weights?.length ? [...log.weights] : [null] }),
     selected: Math.max(0, log.sets.length - 1),
     timer: null,
-    base: { sets: [...base.sets], total: base.total },
+    base: { ...base, sets: [...base.sets] },
   }
 }
 
 export function toLog(draft: Draft): Log {
   if (draft.mode === 'total') return { sets: [], total: draft.total || null }
-  return { sets: draft.sets.filter((n): n is number => !!n), total: null }
+  const sets = draft.sets.filter((n): n is number => !!n)
+  if (!draft.weights) return { sets, total: null }
+  return { sets, total: null, weights: draft.weights.filter((_, i) => draft.sets[i]).map((g) => g ?? 0) }
 }
+
+/** Sets that cannot be saved yet, because their weight is not typed. */
+export const lacksWeight = (draft: Draft) => !!draft.weights && draft.sets.some((n, i) => n && !draft.weights![i])
 
 export const isDirty = (draft: Draft) => draft.timer !== null || !sameLog(toLog(draft), draft.base)
 
@@ -55,12 +63,17 @@ export function stopTimer(draft: Draft, now: number) {
 
 export function addSet(draft: Draft, amount: number | null) {
   draft.sets.push(amount)
+  draft.weights?.push(draft.weights[draft.selected])
   draft.selected = draft.sets.length - 1
 }
 
 export function removeSelectedSet(draft: Draft) {
   draft.sets.splice(draft.selected, 1)
-  if (draft.sets.length === 0) draft.sets.push(null)
+  draft.weights?.splice(draft.selected, 1)
+  if (draft.sets.length === 0) {
+    draft.sets.push(null)
+    draft.weights?.push(null)
+  }
   draft.selected = Math.min(draft.selected, draft.sets.length - 1)
 }
 

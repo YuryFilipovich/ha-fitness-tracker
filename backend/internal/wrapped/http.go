@@ -110,7 +110,7 @@ func (h handler) load(ctx context.Context, person int64, year int, today string)
 
 	// progress adds up the sets of a day. The best single set needs them one by one.
 	rows, err := h.db.QueryContext(ctx, `
-		SELECT x.slug, x.name, x.unit, e.date, e.set_number IS NOT NULL, e.amount
+		SELECT x.slug, x.name, x.unit, x.count_name, e.date, e.set_number IS NOT NULL, e.amount, ifnull(e.weight_g, 0)
 		  FROM exercise_entries e JOIN exercises x ON x.id = e.exercise_id
 		 WHERE e.person_id = ? AND e.date BETWEEN ? AND ?
 		 ORDER BY e.date, x.position, e.set_number`, person, from, to)
@@ -121,7 +121,7 @@ func (h handler) load(ctx context.Context, person int64, year int, today string)
 	var entries []entry
 	for rows.Next() {
 		var e entry
-		if err := rows.Scan(&e.slug, &e.name, &e.unit, &e.date, &e.set, &e.amount); err != nil {
+		if err := rows.Scan(&e.slug, &e.name, &e.unit, &e.counted, &e.date, &e.set, &e.amount, &e.grams); err != nil {
 			return nil, err
 		}
 		entries = append(entries, e)

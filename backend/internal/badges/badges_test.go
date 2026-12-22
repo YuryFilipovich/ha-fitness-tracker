@@ -24,6 +24,10 @@ func TestBadges(t *testing.T) {
 		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
 			(1, 1, '2027-01-02', 1, 300, ''), (1, 1, '2027-01-03', 1, 200, ''), -- push-ups
 			(1, 3, '2027-01-03', 1, 599, '');                                    -- plank
+		INSERT INTO exercises (id, slug, name, unit, count_name, position) VALUES
+			(20, 'bench', 'Bench press', 'weight', '', 20), (21, 'bike', 'Cycling', 'kilometres', '', 21), (22, 'pool', 'Pool', 'reps', 'laps', 22);
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, weight_g, created_at) VALUES
+			(1, 20, '2027-01-03', 1, 7, 60000, ''), (1, 21, '2027-01-03', NULL, 90000, NULL, ''), (1, 22, '2027-01-03', NULL, 900, NULL, '');
 		INSERT INTO runs (person_id, date, distance_m, seconds, client_key, created_at) VALUES
 			(1, '2027-01-01', 3000, 1200, 'a', ''), (1, '2027-01-01', 3000, 1200, 'b', '')`); err != nil {
 		t.Fatal(err)
@@ -52,7 +56,7 @@ func TestBadges(t *testing.T) {
 		"steps_day":     {60000, "2027-01-01"},
 		"streak":        {3, "2027-01-03"}, // a run and two days of exercises; today is not over
 		"exercise_days": {3, "2027-01-01"},
-		"reps_total":    {500, "2027-01-03"},
+		"reps_total":    {507, "2027-01-03"}, // with the 7 at the bench, without laps and metres
 		"hold_total":    {599, ""},
 		"run_total":     {6000, "2027-01-01"},
 		"run_longest":   {3000, ""}, // two short runs are not one long run

@@ -44,9 +44,10 @@ var families = []family{
 	{"run_longest", []float64{5_000, 10_000, 15_000, 21_097, 30_000, 42_195}},
 }
 
-// find goes through the days once, oldest first. holds tells which exercises are
-// measured in seconds. longest is the longest single run of each date, in metres.
-func find(days []progress.Day, today string, holds map[int64]bool, longest map[string]int64) []Badge {
+// find goes through the days once, oldest first. counts names the badge that an
+// exercise adds to; distances and own counts, such as laps, add to none. lifted is
+// the number of repetitions with weights per date. longest is the longest single run of each date, in metres.
+func find(days []progress.Day, today string, counts map[int64]string, lifted, longest map[string]int64) []Badge {
 	value := map[string]float64{}
 	reached := map[string][]*string{}
 	for _, f := range families {
@@ -67,12 +68,11 @@ func find(days []progress.Day, today string, holds map[int64]bool, longest map[s
 			value["exercise_days"]++
 		}
 		for exercise, amount := range d.Amounts {
-			if holds[exercise] {
-				value["hold_total"] += float64(amount)
-			} else {
-				value["reps_total"] += float64(amount)
+			if id := counts[exercise]; id != "" {
+				value[id] += float64(amount)
 			}
 		}
+		value["reps_total"] += float64(lifted[d.Date])
 		value["run_total"] += float64(d.RunM)
 		value["run_longest"] = max(value["run_longest"], float64(longest[d.Date]))
 		for _, f := range families {
@@ -130,18 +130,38 @@ func load(r *http.Request, db *sql.DB, person int64, today string) ([]Badge, err
 	for _, x := range runs {
 		longest[x.Date] = max(longest[x.Date], x.DistanceM)
 	}
-	rows, err := db.QueryContext(ctx, `SELECT id FROM exercises WHERE unit = 'seconds'`)
+	rows, err := db.QueryContext(ctx, `SELECT id, CASE unit WHEN 'seconds' THEN 'hold_total' ELSE 'reps_total' END
+		FROM exercises WHERE unit = 'seconds' OR unit = 'reps' AND count_name = ''`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	holds := map[int64]bool{}
+	counts := map[int64]string{}
 	for rows.Next() {
 		var id int64
-		if err := rows.Scan(&id); err != nil {
+		var badge string
+		if err := rows.Scan(&id, &badge); err != nil {
 			return nil, err
 		}
-		holds[id] = true
+		counts[id] = badge
 	}
-	return find(days, today, holds, longest), rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	sets, err := db.QueryContext(ctx, `SELECT date, SUM(amount) FROM exercise_entries
+		WHERE person_id = ? AND weight_g IS NOT NULL GROUP BY date`, person)
+	if err != nil {
+		return nil, err
+	}
+	defer sets.Close()
+	lifted := map[string]int64{}
+	for sets.Next() {
+		var date string
+		var reps int64
+		if err := sets.Scan(&date, &reps); err != nil {
+			return nil, err
+		}
+		lifted[date] = reps
+	}
+	return find(days, today, counts, lifted, longest), sets.Err()
 }

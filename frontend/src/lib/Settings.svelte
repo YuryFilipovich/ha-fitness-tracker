@@ -11,6 +11,7 @@
     person,
     household,
     onhousehold,
+    onexercises,
     onsaved,
     onlink,
   }: {
@@ -20,6 +21,8 @@
     person: Person
     household: Household | null
     onhousehold: (h: Household) => void
+    /** The person's list of exercises changed. */
+    onexercises: () => void
     onsaved: (p: Person) => void
     onlink: (id: number) => void
   } = $props()
@@ -63,7 +66,7 @@
 {/if}
 
 <h2 class="next">Exercises</h2>
-<ExerciseSettings />
+{#key person.id}<ExerciseSettings {person} onchange={onexercises} />{/key}
 
 <h2 class="next">Your records</h2>
 <div class="card login">

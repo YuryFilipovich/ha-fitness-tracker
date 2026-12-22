@@ -285,11 +285,11 @@
     {const x = $derived(summary.exercises.items[0])}
     {@render head()}
     {const items = $derived([
-      { label: 'In total', value: amount(x.total, x.unit), note: '' },
-      { label: 'Best day', value: amount(x.best_day.value, x.unit), note: day(x.best_day.date) },
+      { label: 'In total', value: amount(x.total, x), note: '' },
+      { label: 'Best day', value: amount(x.best_day.value, x), note: day(x.best_day.date) },
       x.best_set && {
-        label: x.unit === 'seconds' ? 'Longest hold' : 'Best set',
-        value: amount(x.best_set.value, x.unit),
+        label: x.unit === 'seconds' ? 'Longest hold' : x.unit === 'weight' ? 'Heaviest set' : 'Best set',
+        value: amount(x.best_set.value, x),
         note: day(x.best_set.date),
       },
     ].filter((f) => !!f))}

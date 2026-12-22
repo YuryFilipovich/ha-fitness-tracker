@@ -21,6 +21,7 @@
     type ProgressDay,
     type Range,
   } from './progress'
+  import { formatAmount } from './exercises/log'
   import { MediaQuery } from 'svelte/reactivity'
   import Streaks from './Streaks.svelte'
 
@@ -98,10 +99,10 @@
       : []),
     ...progress.exercises.flatMap((x) => [
       ...(x.best_set
-        ? [{ name: `${x.name}, best set`, value: amount(x.best_set.value, x.unit), date: shortDate(x.best_set.date), colour: 'var(--exercise)' }]
+        ? [{ name: `${x.name}, ${x.unit === 'weight' ? 'heaviest' : 'best'} set`, value: amount(x.best_set.value, x), date: shortDate(x.best_set.date), colour: 'var(--exercise)' }]
         : []),
       ...(x.best_day
-        ? [{ name: `${x.name}, best day`, value: amount(x.best_day.value, x.unit), date: shortDate(x.best_day.date), colour: 'var(--exercise)' }]
+        ? [{ name: `${x.name}, best day`, value: amount(x.best_day.value, x), date: shortDate(x.best_day.date), colour: 'var(--exercise)' }]
         : []),
     ]),
   ])
@@ -208,7 +209,7 @@
         {const values = $derived(bars(of(x), 'sum').map((b) => b.value ?? 0))}
         <button type="button" aria-pressed={x === exercise} onclick={() => (chosen = x.slug)}>
           <span>{x.name}</span>
-          <strong class={{ none: !sum }}>{sum ? amount(sum, x.unit) : '–'}</strong>
+          <strong class={{ none: !sum }}>{sum ? amount(sum, x) : '–'}</strong>
           <span class="mini" aria-hidden="true"><Spark {values} colour="var(--exercise)" label="" /></span>
         </button>
       {/each}
@@ -216,11 +217,12 @@
     {#if exercise}
       <Bars
         title={exercise.name}
-        figure={amount(total(of(exercise), 'sum'), exercise.unit) + (exercise.unit === 'reps' ? ' reps' : '')}
-        caption={`${exercise.unit === 'seconds' ? 'minutes ' : ''}${span}`}
+        figure={amount(total(of(exercise), 'sum'), exercise) + (exercise.unit === 'reps' && !exercise.count_name ? ' reps' : '')}
+        caption={`${exercise.unit === 'seconds' ? 'minutes ' : exercise.unit === 'weight' ? 'lifted ' : ''}${span}`}
         bars={bars(of(exercise), 'sum')}
         colour="var(--exercise)"
-        format={(n) => amount(n, exercise.unit)}
+        format={(n) => amount(n, exercise)}
+        axis={(n) => formatAmount(n, exercise.unit)}
         kind={exercise.unit === 'seconds' ? 'seconds' : 'number'}
         empty="Nothing logged {span}. Log it on Today and it appears here."
         height={wide.current ? 380 : 220}

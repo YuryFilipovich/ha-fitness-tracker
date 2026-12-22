@@ -17,7 +17,7 @@ export default defineConfig({
     { name: 'today', testMatch: 'today.spec.ts', dependencies: ['people'], timeout: 90_000 },
     { name: 'running', testMatch: 'running.spec.ts', dependencies: ['people'] },
     { name: 'together', testMatch: 'together.spec.ts', dependencies: ['people'] },
-    // It changes the exercise list everyone uses, so it goes last.
+    // It adds exercises to the shared list, so it goes last.
     { name: 'settings', testMatch: 'settings.spec.ts', dependencies: ['exercises', 'today', 'progress', 'pc'] },
     { name: 'refresh', testMatch: 'refresh.spec.ts', dependencies: ['people'] },
     {

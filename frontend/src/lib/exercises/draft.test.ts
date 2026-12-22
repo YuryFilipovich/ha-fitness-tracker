@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { addSet, changeMode, draftFrom, isDirty, loadDraft, moveDraft, removeSelectedSet, saveDraft, startTimer, stopTimer, toLog } from './draft'
-import { addDays, emptyLog, formatAmount } from './log'
+import { addSet, changeMode, draftFrom, isDirty, lacksWeight, loadDraft, moveDraft, removeSelectedSet, saveDraft, startTimer, stopTimer, toLog } from './draft'
+import { addDays, describe as inWords, emptyLog, formatAmount, formatTotal, sum } from './log'
 
 const sets = (...n: number[]) => ({ sets: n, total: null })
 
@@ -60,4 +60,31 @@ test('dates and times', () => {
   expect(addDays('2027-03-28', 1)).toBe('2027-03-29') // clocks go forward
   expect(addDays('2027-11-01', -1)).toBe('2027-10-31') // clocks went back
   expect(formatAmount(90, 'seconds')).toBe('1:30')
+})
+
+test('each set keeps its own weight', () => {
+  const d = draftFrom(emptyLog(), undefined, true)
+  d.sets[0] = 8
+  expect(lacksWeight(d)).toBe(true)
+  d.weights![0] = 60_000
+  addSet(d, 5)
+  expect(d.weights).toEqual([60_000, 60_000]) // the next set starts with the same weight
+  d.weights![1] = 62_500
+  addSet(d, null) // left empty, so it is not saved
+  expect(lacksWeight(d)).toBe(false)
+  const log = { sets: [8, 5], weights: [60_000, 62_500], total: null }
+  expect(toLog(d)).toEqual(log)
+  expect(sum(log)).toBe(792_500)
+  expect(inWords(log, 'weight')).toBe('8 × 60 kg · 5 × 62.5 kg')
+  expect(isDirty(draftFrom(log, log, true))).toBe(false)
+  expect(isDirty(draftFrom({ ...log, weights: [60_000, 65_000] }, log, true))).toBe(true)
+  expect(isDirty(draftFrom(emptyLog(), undefined, true))).toBe(false)
+})
+
+test('every measure is written with its unit', () => {
+  expect(formatAmount(1250, 'metres')).toBe('1,250 m')
+  expect(formatAmount(12_400, 'kilometres')).toBe('12.4 km')
+  expect(formatAmount(1_240_500, 'weight')).toBe('1,241 kg')
+  expect(formatTotal(30, { unit: 'reps', count_name: 'laps' })).toBe('30 laps')
+  expect(formatTotal(30, { unit: 'reps', count_name: '' })).toBe('30')
 })

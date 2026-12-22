@@ -1,10 +1,10 @@
+import { formatTotal, type Measure } from '../exercises/log'
 import { clockTime, kilometres, paceOf } from '../running/running'
 
 export type Best = { date: string; value: number }
-export type Item = {
+export type Item = Measure & {
   slug: string
   name: string
-  unit: 'reps' | 'seconds'
   total: number
   days: number
   best_day: Best
@@ -83,7 +83,8 @@ export function duration(seconds: number): string {
   return minutes % 60 ? `${count(Math.floor(minutes / 60))} h ${minutes % 60} min` : `${count(minutes / 60)} h`
 }
 
-export const amount = (n: number, unit: Item['unit']) => (unit === 'seconds' ? duration(n) : plural(n, 'rep'))
+export const amount = (n: number, x: Measure) =>
+  x.unit === 'seconds' ? duration(n) : x.unit === 'reps' && !x.count_name ? plural(n, 'rep') : formatTotal(n, x)
 
 export function day(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }): string {
   return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
@@ -215,7 +216,7 @@ export function trained(s: Summary): { name: string; value: string }[] {
     ...(s.runs ? [{ name: 'Running', value: `${km(s.runs.metres)} km` }] : []),
     ...(s.exercises?.items ?? []).map((x) => ({
       name: x.name,
-      value: x.unit === 'reps' ? count(x.total) : duration(x.total),
+      value: x.unit === 'reps' && !x.count_name ? count(x.total) : amount(x.total, x),
     })),
   ]
   // People can add their own exercises, so the list can be longer than the card.

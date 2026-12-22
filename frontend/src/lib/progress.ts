@@ -1,4 +1,4 @@
-import { addDays, formatAmount, type Unit } from './exercises/log'
+import { addDays, formatTotal, type Measure } from './exercises/log'
 
 export type Best = { date: string; value: number }
 export type Streak = { current: number; today: boolean; best: number; best_from: string; best_to: string }
@@ -10,11 +10,10 @@ export type ProgressDay = {
   target_met: boolean
   exercised: boolean
 }
-export type ExerciseHistory = {
+export type ExerciseHistory = Measure & {
   id: number
   slug: string
   name: string
-  unit: Unit
   days: Record<string, number>
   best_day: Best | null
   best_set: Best | null
@@ -139,5 +138,5 @@ export const compact = (n: number) =>
   n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}M` : n >= 10_000 ? `${+(n / 1000).toFixed(1)}K` : n.toLocaleString('en-GB')
 export const km = (n: number) => `${n.toLocaleString('en-GB', { maximumFractionDigits: 1 })} km`
 export const hours = (min: number) => `${Math.floor(Math.round(min) / 60)} h ${Math.round(min) % 60} min`
-export const amount = (n: number, unit: Unit) => (unit === 'reps' ? whole(n) : formatAmount(Math.round(n), unit))
+export const amount = (n: number, x: Measure) => formatTotal(Math.round(n), x)
 export const plural = (n: number, word: string) => `${n.toLocaleString('en-GB')} ${word}${n === 1 ? '' : 's'}`

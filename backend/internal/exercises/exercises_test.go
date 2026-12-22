@@ -221,3 +221,54 @@ func TestHiddenExerciseStaysOnDaysWithEntries(t *testing.T) {
 	}
 	e.wantLog(901, "2027-03-01", "crunches", sets(9))
 }
+
+func TestWeights(t *testing.T) {
+	e := newEnv(t)
+	if _, err := e.db.Exec(`INSERT INTO exercises (slug, name, unit, position) VALUES ('bench', 'Bench press', 'weight', 9), ('bike', 'Cycling', 'kilometres', 10)`); err != nil {
+		t.Fatal(err)
+	}
+	lift := func(reps []int, grams ...int) Log { return Log{Sets: reps, Weights: grams} }
+	first := lift([]int{8, 5}, 60000, 62500)
+	e.put(901, "2027-03-01", "bench", first, sets(), 200)
+	e.wantLog(901, "2027-03-01", "bench", first)
+	// The same repetitions with another weight are a change.
+	heavier := lift([]int{8, 5}, 60000, 65000)
+	e.put(901, "2027-03-01", "bench", heavier, sets(8, 5), 409)
+	e.put(901, "2027-03-01", "bench", heavier, first, 200)
+	if last := e.log(901, "2027-03-02", "bench").Last; last == nil || !last.Log.equal(heavier) {
+		t.Errorf("last time: %+v", last)
+	}
+	for _, bad := range []Log{sets(8), total(8), lift([]int{8}, 0), lift([]int{8}, 1_000_001), lift([]int{8}, 1, 2)} {
+		e.put(901, "2027-03-02", "bench", bad, sets(), 400)
+	}
+	e.put(901, "2027-03-02", "push-ups", lift([]int{8}, 60000), sets(), 400)
+	e.put(901, "2027-03-02", "bike", total(42_500), sets(), 200)
+	e.put(902, "2027-03-02", "bike", total(1_000_001), sets(), 400)
+	e.put(901, "2027-03-01", "bench", sets(), heavier, 200)
+	e.wantLog(901, "2027-03-01", "bench", sets())
+}
+
+func TestEachPersonHasTheirOwnList(t *testing.T) {
+	e := newEnv(t)
+	names := func(person int) string {
+		var all []string
+		for _, x := range e.day(person, "today").Exercises {
+			all = append(all, x.Name)
+		}
+		return strings.Join(all, ", ")
+	}
+	const eight = "Push-ups, Crunches, Plank, Side plank, Dead bugs, Bulgarian split squats, Squats, Wall sit"
+	e.do("POST", "/api/people/901/exercises", `{"name":"Swimming","unit":"metres"}`, 200, nil)
+	e.do("PUT", "/api/people/901/exercises/1", `{"name":"Push-ups","unit":"reps","shown":false}`, 200, nil)
+	e.do("PUT", "/api/people/901/exercises", `{"ids":[9,8,7,6,5,4,3,2,1]}`, 200, nil)
+	if got := names(901); got != "Swimming, Wall sit, Squats, Bulgarian split squats, Dead bugs, Side plank, Plank, Crunches" {
+		t.Errorf("first: %s", got)
+	}
+	if got := names(902); got != eight {
+		t.Errorf("second: %s", got)
+	}
+	e.do("PUT", "/api/people/902/exercises/9", `{"name":"Swimming","unit":"metres","shown":true}`, 200, nil)
+	if got := names(902); got != eight+", Swimming" {
+		t.Errorf("second after turning it on: %s", got)
+	}
+}

@@ -4,9 +4,10 @@
   import { api, ApiError, explain } from '../api'
   import Spark from '../charts/Spark.svelte'
   import type { ExerciseHistory } from '../progress'
+  import ExerciseDialog from './ExerciseDialog.svelte'
   import ExerciseForm from './ExerciseForm.svelte'
   import { loadDraft, moveDraft, removeDraft, toLog, type Draft } from './draft'
-  import { addDays, describe, formatAmount, formatDate, isEmpty, sameLog, sum, type Day, type DayExercise, type Log } from './log'
+  import { addDays, describe, formatDate, formatTotal, isEmpty, sameLog, sum, type Day, type DayExercise, type Log } from './log'
 
   let { personId, history = [], today, onsaved, onday }: {
     personId: number
@@ -32,6 +33,7 @@
   let loading = $state(false)
   let saving = $state(false)
   let toast = $state<Toast | null>(null)
+  let adding = $state(false)
 
   const exercise = $derived(day?.exercises.find((x) => x.slug === open))
   // On a PC the form opens beside the list instead of replacing it.
@@ -147,7 +149,7 @@
     onsaved?.()
     if (open === x.slug) open = null
     toast = {
-      text: isEmpty(log) ? `${x.name} deleted` : `${x.name} saved: ${formatAmount(sum(log), x.unit)}`,
+      text: isEmpty(log) ? `${x.name} deleted` : `${x.name} saved: ${formatTotal(sum(log), x)}`,
       undo: { date, slug: x.slug, log: base, expected: log },
     }
     return { ok: true as const }
@@ -228,11 +230,11 @@
               {#if isEmpty(x.log)}
                 <span class="add">+ Add</span>
               {:else}
-                <span class="amount">{formatAmount(sum(x.log), x.unit)}</span>
+                <span class="amount">{formatTotal(sum(x.log), x)}</span>
               {/if}
               {#if drafts[x.slug]}
                 <small class="unsaved">{drafts[x.slug]?.timer ? 'Timer running' : 'Not saved yet'}</small>
-              {:else if x.log.sets.length > 1}
+              {:else if x.log.sets.length > 1 || x.log.weights}
                 <small>{describe(x.log, x.unit)}</small>
               {/if}
               {#if last.slice(0, 6).some(Boolean)}
@@ -241,6 +243,9 @@
             </button>
           </li>
         {/each}
+        <li>
+          <button type="button" class="own" onclick={() => (adding = true)}>+ Your own exercise</button>
+        </li>
       </ul>
       {#if exercise}
         <div class="card panel">
@@ -254,6 +259,18 @@
     </div>
   {:else if !problem}
     <p class="hint">Loading…</p>
+  {/if}
+
+  {#if adding}
+    <ExerciseDialog
+      {personId}
+      onsaved={() => {
+        adding = false
+        void show(day!.date)
+        onsaved?.()
+      }}
+      onclose={() => (adding = false)}
+    />
   {/if}
 
   {#if toast}
@@ -355,6 +372,18 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
+  }
+  .own {
+    min-height: 60px;
+    border: 2px dashed var(--line);
+    border-radius: 20px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 600;
+  }
+  .own:hover {
+    color: var(--text);
   }
   .name {
     font-weight: 600;

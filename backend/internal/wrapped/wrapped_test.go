@@ -178,8 +178,8 @@ func TestFullYear(t *testing.T) {
 	equal(t, "exercise days", x.Days, 52+13-3) // 1 February, March and November are Mondays
 	equal(t, "runs", s.Runs, nil)
 	want := []Item{
-		{"push-ups", "Push-ups", "reps", 1768, 52, best("2027-01-04", 34), new(best("2027-01-04", 12))},
-		{"plank", "Plank", "seconds", 1530, 13, best("2027-01-01", 120), new(best("2027-06-15", 90))},
+		{"push-ups", "Push-ups", "reps", "", 1768, 52, best("2027-01-04", 34), new(best("2027-01-04", 12))},
+		{"plank", "Plank", "seconds", "", 1530, 13, best("2027-01-01", 120), new(best("2027-06-15", 90))},
 	}
 	equal(t, "items", x.Items, want)
 
@@ -306,4 +306,21 @@ func TestBadRequests(t *testing.T) {
 	for _, year := range []string{"2026", "2028", "soon"} {
 		e.get("/api/people/901/wrapped?year="+year, 400)
 	}
+}
+
+func TestOtherMeasures(t *testing.T) {
+	e := newEnv(t, "2027-12-20T12:00:00Z")
+	e.exec(`INSERT INTO exercises (id, slug, name, unit, count_name, position) VALUES
+		(20, 'bench', 'Bench press', 'weight', '', 20), (21, 'bike', 'Cycling', 'kilometres', '', 21), (22, 'pool', 'Pool', 'reps', 'laps', 22)`)
+	e.exec(`INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, weight_g, created_at) VALUES
+		(901, 20, '2027-02-01', 1, 10, 60000, ''), (901, 20, '2027-02-01', 2, 5, 80000, ''),
+		(901, 21, '2027-02-01', NULL, 12400, NULL, ''), (901, 22, '2027-02-01', NULL, 30, NULL, '')`)
+	x := e.summary(901).Exercises
+	equal(t, "reps, without laps and metres", x.Reps, 15)
+	equal(t, "seconds", x.Seconds, 0)
+	equal(t, "items", x.Items, []Item{
+		{"bench", "Bench press", "weight", "", 1_000_000, 1, best("2027-02-01", 1_000_000), new(best("2027-02-01", 80000))},
+		{"bike", "Cycling", "kilometres", "", 12400, 1, best("2027-02-01", 12400), nil},
+		{"pool", "Pool", "reps", "laps", 30, 1, best("2027-02-01", 30), nil},
+	})
 }

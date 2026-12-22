@@ -22,7 +22,10 @@ var files = []struct{ name, query string }{
 	{"days.csv", `SELECT date, steps, distance_km, %s
 		CASE WHEN corrected THEN 'yes' ELSE 'no' END AS corrected_by_hand
 		FROM daily_totals WHERE person_id = ? ORDER BY date`},
-	{"exercises.csv", `SELECT e.date, x.name AS exercise, x.unit, e.set_number AS "set", e.amount
+	{"exercises.csv", `SELECT e.date, x.name AS exercise,
+		CASE WHEN x.unit = 'kilometres' THEN 'metres' WHEN x.unit = 'weight' THEN 'reps'
+		     WHEN x.count_name <> '' THEN x.count_name ELSE x.unit END AS unit,
+		e.set_number AS "set", e.amount, e.weight_g / 1000.0 AS weight_kg
 		FROM exercise_entries e JOIN exercises x ON x.id = e.exercise_id
 		WHERE e.person_id = ? ORDER BY e.date, x.position, x.id, e.set_number`},
 	{"runs.csv", `SELECT date, distance_m / 1000.0 AS distance_km, seconds, pulse AS average_pulse, note

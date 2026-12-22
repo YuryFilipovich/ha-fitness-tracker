@@ -217,7 +217,7 @@
         {:else if tab === 'days'}
           <div class="narrow"><PastDays personId={person.id} {openDate} sleep={person.sleep_sensor !== ''} /></div>
         {:else}
-          <div class="narrow"><Settings {people} {me} {person} {household} onhousehold={changed} onsaved={saved} onlink={link} /></div>
+          <div class="narrow"><Settings {people} {me} {person} {household} onhousehold={changed} onexercises={() => refresh()} onsaved={saved} onlink={link} /></div>
         {/if}
       {/key}
     {/if}

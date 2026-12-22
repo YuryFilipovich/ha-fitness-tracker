@@ -8,24 +8,37 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
 
 const maxExercises = 60
 
-// ListItem is an exercise as shown in Settings. The list is shared by everyone.
+// stored tells what the amounts of a unit are. Used exercises can only change to a
+// unit that stores the same, because it gives the saved amounts their meaning.
+var stored = map[string]string{
+	"reps": "count", "seconds": "seconds", "metres": "metres", "kilometres": "metres", "weight": "count and grams",
+}
+
+// ListItem is an exercise as one person sees it in Settings.
 type ListItem struct {
 	Exercise
-	Hidden bool `json:"hidden"`
-	// Used exercises keep their unit, because it gives the saved amounts their meaning.
+	Shown bool `json:"shown"`
+	// Used means that someone has records of it.
 	Used bool `json:"used"`
 }
 
 func (h handler) list(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.FromPath(w, r, h.store.db)
+	if !ok {
+		return
+	}
 	rows, err := h.store.db.QueryContext(r.Context(), `
-		SELECT x.id, x.slug, x.name, x.unit, x.hint, x.hidden,
+		SELECT x.id, x.slug, x.name, x.unit, x.count_name, x.hint, ifnull(c.shown, NOT x.hidden),
 		       EXISTS (SELECT 1 FROM exercise_entries e WHERE e.exercise_id = x.id)
-		  FROM exercises x ORDER BY x.position, x.id`)
+		  FROM exercises x
+		  LEFT JOIN exercise_choices c ON c.exercise_id = x.id AND c.person_id = ?
+		 ORDER BY ifnull(c.position, x.position), x.id`, person)
 	if err != nil {
 		web.ServerError(w, err)
 		return
@@ -34,7 +47,7 @@ func (h handler) list(w http.ResponseWriter, r *http.Request) {
 	items := []ListItem{}
 	for rows.Next() {
 		var x ListItem
-		if err := rows.Scan(&x.ID, &x.Slug, &x.Name, &x.Unit, &x.Hint, &x.Hidden, &x.Used); err != nil {
+		if err := rows.Scan(&x.ID, &x.Slug, &x.Name, &x.Unit, &x.CountName, &x.Hint, &x.Shown, &x.Used); err != nil {
 			web.ServerError(w, err)
 			return
 		}
@@ -49,23 +62,37 @@ func (h handler) list(w http.ResponseWriter, r *http.Request) {
 
 // put adds an exercise, or changes the one named in the route. Exercises are
 // hidden, never deleted, so that old records keep their meaning.
+//
+// Someone who adds an exercise sees it at once. The others find it in their list
+// and can turn it on, so that nobody's screen fills up with what others do.
 func (h handler) put(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.FromPath(w, r, h.store.db)
+	if !ok {
+		return
+	}
 	var in struct {
-		Name   string `json:"name"`
-		Unit   string `json:"unit"`
-		Hint   string `json:"hint"`
-		Hidden bool   `json:"hidden"`
+		Name      string `json:"name"`
+		Unit      string `json:"unit"`
+		CountName string `json:"count_name"`
+		Hint      string `json:"hint"`
+		Shown     bool   `json:"shown"`
 	}
 	if !web.Decode(w, r, &in) {
 		return
 	}
-	in.Name, in.Hint = strings.TrimSpace(in.Name), strings.TrimSpace(in.Hint)
+	in.Name, in.Hint, in.CountName = strings.TrimSpace(in.Name), strings.TrimSpace(in.Hint), strings.TrimSpace(in.CountName)
+	if in.Unit != "reps" {
+		in.CountName = ""
+	}
 	switch {
 	case in.Name == "" || len([]rune(in.Name)) > 40:
 		web.Error(w, http.StatusBadRequest, "Enter a name of up to 40 characters.")
 		return
-	case in.Unit != "reps" && in.Unit != "seconds":
-		web.Error(w, http.StatusBadRequest, "Choose repetitions or time.")
+	case stored[in.Unit] == "":
+		web.Error(w, http.StatusBadRequest, "Choose how the exercise is measured.")
+		return
+	case len([]rune(in.CountName)) > 12:
+		web.Error(w, http.StatusBadRequest, "The word for what you count can have up to 12 characters.")
 		return
 	case len([]rune(in.Hint)) > 100:
 		web.Error(w, http.StatusBadRequest, "The hint can have up to 100 characters.")
@@ -89,9 +116,8 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 			web.Error(w, http.StatusNotFound, ErrExerciseNotFound.Error())
 			return
 		}
-		if err == nil && used && unit != in.Unit {
-			web.Error(w, http.StatusConflict, "This exercise already has records, so it stays "+map[string]string{
-				"reps": "in repetitions.", "seconds": "in time."}[unit])
+		if err == nil && used && stored[unit] != stored[in.Unit] {
+			web.Error(w, http.StatusConflict, "This exercise already has records, so it keeps its measure.")
 			return
 		}
 	}
@@ -104,18 +130,23 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err != nil:
 	case taken:
-		web.Error(w, http.StatusConflict, "There is already an exercise with this name. It may be hidden.")
+		web.Error(w, http.StatusConflict, "There is already an exercise with this name. Look for it in the list, it may be hidden.")
 		return
 	case id != 0:
-		_, err = tx.Exec(`UPDATE exercises SET name = ?, unit = ?, hint = ?, hidden = ? WHERE id = ?`,
-			in.Name, in.Unit, in.Hint, in.Hidden, id)
+		_, err = tx.Exec(`UPDATE exercises SET name = ?, unit = ?, count_name = ?, hint = ? WHERE id = ?`,
+			in.Name, in.Unit, in.CountName, in.Hint, id)
 	case count >= maxExercises:
 		web.Error(w, http.StatusConflict, "The list is full.")
 		return
 	default:
-		_, err = tx.Exec(`INSERT INTO exercises (slug, name, unit, hint, hidden, position)
-			SELECT 'own-' || (MAX(id) + 1), ?, ?, ?, ?, MAX(position) + 1 FROM exercises`,
-			in.Name, in.Unit, in.Hint, in.Hidden)
+		in.Shown = true
+		err = tx.QueryRow(`INSERT INTO exercises (slug, name, unit, count_name, hint, hidden, position)
+			SELECT 'own-' || (MAX(id) + 1), ?, ?, ?, ?, 1, MAX(position) + 1 FROM exercises RETURNING id`,
+			in.Name, in.Unit, in.CountName, in.Hint).Scan(&id)
+	}
+	if err == nil {
+		_, err = tx.Exec(`INSERT INTO exercise_choices (person_id, exercise_id, shown) VALUES (?, ?, ?)
+			ON CONFLICT DO UPDATE SET shown = excluded.shown`, person, id, in.Shown)
 	}
 	if err == nil {
 		err = tx.Commit()
@@ -127,8 +158,12 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 	h.list(w, r)
 }
 
-// order takes the ids of all exercises in their new order.
+// order takes the ids of all exercises in this person's new order.
 func (h handler) order(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.FromPath(w, r, h.store.db)
+	if !ok {
+		return
+	}
 	var in struct {
 		IDs []int64 `json:"ids"`
 	}
@@ -148,7 +183,9 @@ func (h handler) order(w http.ResponseWriter, r *http.Request) {
 	}
 	changed := 0
 	for i, id := range in.IDs {
-		res, err := tx.Exec(`UPDATE exercises SET position = ? WHERE id = ?`, i+1, id)
+		res, err := tx.Exec(`INSERT INTO exercise_choices (person_id, exercise_id, position)
+			SELECT ?, id, ? FROM exercises WHERE id = ?
+			ON CONFLICT DO UPDATE SET position = excluded.position`, person, i+1, id)
 		if err != nil {
 			web.ServerError(w, err)
 			return

@@ -9,7 +9,7 @@
     isDirty,
     loadDraft,
     removeDraft,
-    removeSelectedSet,
+    lacksWeight,
     saveDraft,
     setCurrentAmount,
     startTimer,
@@ -17,7 +17,7 @@
     timerAmount,
     toLog,
   } from './draft'
-  import { describe, emptyLog, formatAmount, formatDate, isEmpty, sameLog, sum, type DayExercise, type Log } from './log'
+  import { describe, emptyLog, formatAmount, formatTotal, formatDate, isEmpty, sameLog, sum, type DayExercise, type Log } from './log'
 
   type SaveResult = { ok: true } | { ok: false; message: string } | { ok: false; changedTo: Log }
 
@@ -34,9 +34,12 @@
   // The form is mounted afresh for each exercise and day, so the first values are enough.
   const { slug, unit } = untrack(() => exercise)
   const where = untrack(() => [personId, date, slug] as const)
-  const kept = loadDraft(...where)
+  const weighted = unit === 'weight'
+  const found = loadDraft(...where)
+  // The measure can have changed since, while nothing was saved yet.
+  const kept = found && !!found.weights === weighted ? found : null
 
-  const draft = $state(kept ?? draftFrom(untrack(() => exercise.log)))
+  const draft = $state(kept ?? draftFrom(untrack(() => exercise.log), undefined, weighted))
   let restored = $state(kept !== null)
   let problem = $state('')
   let changedTo = $state<Log | null>(null)
@@ -44,13 +47,27 @@
   let field = $state<AmountInput>()
 
   const timed = unit === 'seconds'
-  const steps = timed ? [-5, 5, 15] : [-1, 1, 5]
+  const steps = { reps: [-1, 1, 5], weight: [-1, 1, 5], seconds: [-5, 5, 15], metres: [-25, 25, 100], kilometres: [-500, 500, 1000] }[unit]
+  const weightSteps = [-2500, 2500, 5000]
   const log = $derived(toLog(draft))
   const amount = $derived(currentAmount(draft))
   const running = $derived(draft.timer !== null)
   const shown = $derived(draft.timer ? timerAmount(draft.timer, now) : amount)
   const saveTotal = $derived(sum(log) + (draft.timer ? (shown ?? 0) - (amount ?? 0) : 0))
   const fieldName = $derived(draft.mode === 'total' ? 'Total' : `Set ${draft.selected + 1}`)
+  const missing = $derived(lacksWeight(draft))
+  const saveText = $derived(
+    weighted
+      ? `${log.sets.length} ${log.sets.length === 1 ? 'set' : 'sets'}`
+      : unit === 'reps' && !exercise.count_name
+        ? `${formatAmount(saveTotal, unit)} reps`
+        : formatTotal(saveTotal, exercise),
+  )
+
+  const signed = (by: number) => {
+    const n = Math.abs(unit === 'kilometres' || Math.abs(by) >= 2500 ? by / 1000 : by)
+    return by > 0 ? `+${n}` : `−${n}`
+  }
 
   $effect(() => saveDraft(...where, $state.snapshot(draft)))
 
@@ -87,6 +104,11 @@
     setCurrentAmount(draft, Math.max(0, (currentAmount(draft) ?? 0) + by))
   }
 
+  function setWeight(grams: number | null) {
+    restored = false
+    draft.weights![draft.selected] = grams
+  }
+
   function newSet() {
     settle()
     addSet(draft, timed ? null : currentAmount(draft))
@@ -106,7 +128,7 @@
 
   function fill(from: Log) {
     settle()
-    const filled = draftFrom(from, $state.snapshot(draft.base))
+    const filled = draftFrom(from, $state.snapshot(draft.base), weighted)
     Object.assign(draft, filled)
   }
 
@@ -132,7 +154,7 @@
   function useTheirs() {
     const theirs = changedTo!
     changedTo = null
-    Object.assign(draft, draftFrom(theirs))
+    Object.assign(draft, draftFrom(theirs, undefined, weighted))
   }
 
   function keepMine() {
@@ -141,7 +163,7 @@
   }
 
   function discard() {
-    Object.assign(draft, draftFrom(exercise.log))
+    Object.assign(draft, draftFrom(exercise.log, undefined, weighted))
     restored = false
   }
 </script>
@@ -149,7 +171,7 @@
 <form
   onsubmit={(e) => {
     e.preventDefault()
-    if (!busy && saveTotal > 0) save()
+    if (!busy && !missing && saveTotal > 0) save()
   }}
 >
   {#if note}<p class="note" role="status">{note}</p>{/if}
@@ -161,18 +183,20 @@
   {/if}
 
   <div class="top">
-    <div class="mode" role="group" aria-label="Enter as">
-      {#each ['sets', 'total'] as const as mode}
-        <button
-          type="button"
-          aria-pressed={draft.mode === mode}
-          onclick={() => {
-            settle()
-            changeMode(draft, mode)
-          }}>{mode === 'sets' ? 'Sets' : 'Total'}</button
-        >
-      {/each}
-    </div>
+    {#if !weighted}
+      <div class="mode" role="group" aria-label="Enter as">
+        {#each ['sets', 'total'] as const as mode}
+          <button
+            type="button"
+            aria-pressed={draft.mode === mode}
+            onclick={() => {
+              settle()
+              changeMode(draft, mode)
+            }}>{mode === 'sets' ? 'Sets' : 'Total'}</button
+          >
+        {/each}
+      </div>
+    {/if}
     {#if exercise.hint}<p class="hint">{exercise.hint}</p>{/if}
   </div>
 
@@ -189,7 +213,11 @@
           }}
         >
           <small>Set {i + 1}</small>
-          <b>{running && i === draft.selected ? formatAmount(shown ?? 0, unit) : set ? formatAmount(set, unit) : '–'}</b>
+          {#if set && draft.weights?.[i]}
+            <b>{set} × {draft.weights[i] / 1000}</b>
+          {:else}
+            <b>{running && i === draft.selected ? formatAmount(shown ?? 0, unit) : set ? formatAmount(set, weighted ? 'reps' : unit) : '–'}</b>
+          {/if}
         </button>
       {/each}
       <button type="button" class="set add" disabled={!amount && !running} onclick={newSet}>+ Set</button>
@@ -199,6 +227,44 @@
   {#if running}
     <output class="clock" aria-label="Timer">{formatAmount(shown ?? 0, unit)}</output>
     <button type="button" class="btn primary wide" onclick={settle}>Stop</button>
+  {:else if weighted}
+    <div class="pair">
+      <div>
+        <span class="caption" aria-hidden="true">Repetitions</span>
+        <AmountInput
+          bind:this={field}
+          unit="reps"
+          {amount}
+          label="{fieldName}, repetitions"
+          onchange={(n) => {
+            restored = false
+            setCurrentAmount(draft, n)
+          }}
+        />
+        <div class="steps">
+          {#each steps as by}<button type="button" class="btn" aria-label="{signed(by)} repetitions" onclick={() => step(by)}>{signed(by)}</button>{/each}
+        </div>
+      </div>
+      <div>
+        <span class="caption" aria-hidden="true">Weight</span>
+        <AmountInput
+          unit="weight"
+          amount={draft.weights![draft.selected]}
+          label="{fieldName}, weight in kg"
+          onchange={(n) => setWeight(n || null)}
+        />
+        <div class="steps">
+          {#each weightSteps as by}
+            <button
+              type="button"
+              class="btn"
+              aria-label="{signed(by)} kg"
+              onclick={() => setWeight(Math.max(0, (draft.weights![draft.selected] ?? 0) + by) || null)}>{signed(by)}</button
+            >
+          {/each}
+        </div>
+      </div>
+    </div>
   {:else}
     <AmountInput
       bind:this={field}
@@ -212,7 +278,7 @@
     />
     <div class="steps">
       {#each steps as by}
-        <button type="button" class="btn" onclick={() => step(by)}>{by > 0 ? `+${by}` : `−${-by}`}</button>
+        <button type="button" class="btn" onclick={() => step(by)}>{signed(by)}</button>
       {/each}
     </div>
     {#if timed}
@@ -244,13 +310,14 @@
     <p class="problem" role="alert">{problem} Your numbers are still here.</p>
   {/if}
 
+  {#if missing}<p class="note">Each set needs a weight. For exercises without one, choose Count as the measure.</p>{/if}
   {#if !changedTo}
-    <button type="submit" class="btn primary wide" disabled={busy || saveTotal === 0}>
+    <button type="submit" class="btn primary wide" disabled={busy || missing || saveTotal === 0}>
       {#if busy}
         Saving…
       {:else}
         {problem ? 'Try again: save' : 'Save'}
-        {formatAmount(saveTotal, unit)}{unit === 'reps' ? ' reps' : ''}
+        {saveText}
       {/if}
     </button>
   {/if}
@@ -352,6 +419,29 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .pair > div {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  .pair :global(input) {
+    font-size: 2.25rem;
+  }
+  .pair .steps {
+    gap: 4px;
+  }
+  .pair .btn {
+    padding: 0;
+  }
+  .caption {
+    color: var(--muted);
+    font-size: 0.9rem;
   }
   .timer {
     display: grid;
