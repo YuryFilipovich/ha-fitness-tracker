@@ -1,7 +1,7 @@
 name: Fitness Tracker
-version: "0.3.1"
+version: "0.4.0"
 slug: fitness_tracker
-description: Steps, sleep and exercises with goals, streaks and a year-end Wrapped
+description: Steps, sleep, exercises and runs with goals, streaks, challenges and a year-end Wrapped
 url: https://github.com/YuryFilipovich/ha-fitness-tracker
 arch:
   - amd64

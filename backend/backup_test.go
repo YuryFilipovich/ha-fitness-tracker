@@ -97,13 +97,13 @@ func TestBackupAndRestore(t *testing.T) {
 	app.stop()
 }
 
-type running struct {
+type process struct {
 	t    *testing.T
 	cmd  *exec.Cmd
 	base string
 }
 
-func start(t *testing.T, bin, file string) *running {
+func start(t *testing.T, bin, file string) *process {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -119,7 +119,7 @@ func start(t *testing.T, bin, file string) *running {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { cmd.Process.Kill() })
-	r := &running{t, cmd, "http://" + addr + "/"}
+	r := &process{t, cmd, "http://" + addr + "/"}
 	for range 100 {
 		if res, err := http.Get(r.base + "api/people"); err == nil {
 			res.Body.Close()
@@ -133,7 +133,7 @@ func start(t *testing.T, bin, file string) *running {
 	return nil
 }
 
-func (r *running) call(method, path, body string) string {
+func (r *process) call(method, path, body string) string {
 	r.t.Helper()
 	req, err := http.NewRequest(method, r.base+path, strings.NewReader(body))
 	if err != nil {
@@ -152,7 +152,7 @@ func (r *running) call(method, path, body string) string {
 }
 
 // stop ends the app the way Home Assistant does.
-func (r *running) stop() {
+func (r *process) stop() {
 	r.t.Helper()
 	if err := r.cmd.Process.Signal(syscall.SIGTERM); err != nil {
 		r.t.Fatal(err)

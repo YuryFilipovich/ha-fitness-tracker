@@ -1,15 +1,25 @@
 <script lang="ts">
   import PersonForm from './PersonForm.svelte'
+  import ExerciseSettings from './exercises/ExerciseSettings.svelte'
+  import type { Household } from './household/household'
+  import JoinSwitch from './household/JoinSwitch.svelte'
   import type { Me, Person } from './people'
 
   let {
     people,
     me,
+    person,
+    household,
+    onhousehold,
     onsaved,
     onlink,
   }: {
     people: Person[]
     me: Me
+    /** The person shown in the app. */
+    person: Person
+    household: Household | null
+    onhousehold: (h: Household) => void
     onsaved: (p: Person) => void
     onlink: (id: number) => void
   } = $props()
@@ -46,6 +56,22 @@
 {:else}
   <button class="btn" onclick={() => (editing = 'new')}>Add a person</button>
 {/if}
+
+{#if household}
+  <h2 class="next">Household</h2>
+  <JoinSwitch {person} {household} onchange={onhousehold} />
+{/if}
+
+<h2 class="next">Exercises</h2>
+<ExerciseSettings />
+
+<h2 class="next">Your records</h2>
+<div class="card login">
+  <p>
+    Everything saved for {person.name}, as CSV files in one zip. In Excel, open them with <strong>Data &gt; From Text/CSV</strong>.
+  </p>
+  <a class="btn" href="api/people/{person.id}/export" download>Download {person.name}’s records</a>
+</div>
 
 <h2 class="next">This login</h2>
 <div class="card login">
@@ -87,6 +113,10 @@
   .login {
     display: grid;
     gap: 0.75rem;
+  }
+  a.btn {
+    color: inherit;
+    text-decoration: none;
   }
   label {
     font-weight: 600;

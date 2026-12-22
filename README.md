@@ -1,6 +1,6 @@
 # Fitness Tracker
 
-A self-hosted Home Assistant app for steps, sleep and exercises, with goals, streaks and a year-end Wrapped. One small container holds a Go server, a SQLite file and Svelte screens. It opens inside Home Assistant through Ingress, so there is no second login.
+A self-hosted Home Assistant app for steps, sleep, exercises and runs, with goals, streaks, household challenges and a year-end Wrapped. One small container holds a Go server, a SQLite file and Svelte screens. It opens inside Home Assistant through Ingress, so there is no second login.
 
 ## Install
 

@@ -15,13 +15,17 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/badges"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/export"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/running"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/wrapped"
@@ -64,6 +68,10 @@ func run() error {
 	exercises.Register(mux, db, time.Now)
 	progress.Register(mux, db, time.Now)
 	wrapped.Register(mux, db, time.Now)
+	running.Register(mux, db, time.Now)
+	household.Register(mux, db, time.Now)
+	badges.Register(mux, db, time.Now)
+	export.Register(mux, db, time.Now)
 	readings := metrics.New(db, client, time.Now)
 	readings.Register(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {

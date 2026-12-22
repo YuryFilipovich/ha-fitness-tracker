@@ -1,6 +1,6 @@
 # Fitness Tracker
 
-Saves steps, distance, sleep and exercises on your own Home Assistant, with goals, streaks, graphs and a year-end Wrapped.
+Saves steps, distance, sleep, exercises and runs on your own Home Assistant, with goals, streaks, graphs and a year-end Wrapped.
 
 1. Start the app, turn on **Show in sidebar** and open **Fitness**.
 2. Add yourself. Your Home Assistant login is linked to your profile, so the app opens on you.
@@ -10,6 +10,10 @@ All sensors are optional. Steps and distance can also be typed in for past days.
 
 - **Steps** and **distance** must count from midnight. A sensor that counts from the last restart of the phone gives wrong totals. Distance can be in km, m, mi, ft or yd and is shown in km.
 - **Sleep** is the length of the last night, in h, min or s.
+
+Runs are typed in, because Home Assistant does not receive workouts from the phone.
+
+**Compare with the household** in Settings is off until each person turns it on. Then the **Together** tab shows everyone who takes part side by side, and lets them start challenges. A profile linked to a login can only be joined from that login.
 
 Everyone who can open the app sees and can edit every profile.
 

@@ -20,10 +20,21 @@ type handler struct {
 //
 //	GET /api/people/{person}/exercise-days/{date}             date may be "today"
 //	PUT /api/people/{person}/exercise-days/{date}/{exercise}
+//
+// The list of exercises is shared by everyone:
+//
+//	GET  /api/exercises
+//	POST /api/exercises        adds one
+//	PUT  /api/exercises        {"ids": [...]} sets the order
+//	PUT  /api/exercises/{id}   renames or hides one
 func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	h := handler{store: NewStore(db), now: now}
 	mux.HandleFunc("GET /api/people/{person}/exercise-days/{date}", h.getDay)
 	mux.HandleFunc("PUT /api/people/{person}/exercise-days/{date}/{exercise}", h.putLog)
+	mux.HandleFunc("GET /api/exercises", h.list)
+	mux.HandleFunc("POST /api/exercises", h.put)
+	mux.HandleFunc("PUT /api/exercises", h.order)
+	mux.HandleFunc("PUT /api/exercises/{id}", h.put)
 }
 
 func (h handler) today() string { return day.Of(h.now()) }

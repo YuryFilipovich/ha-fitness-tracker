@@ -1,0 +1,68 @@
+package export
+
+import (
+	"archive/zip"
+	"bytes"
+	"io"
+	"mime"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
+)
+
+func TestExport(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`
+		INSERT INTO people (id, name, colour) VALUES (1, 'Zoë "Z"', '#ffffff'), (2, 'B', '#ffffff');
+		INSERT INTO step_goals VALUES (1, 2027, 3650000);
+		INSERT INTO daily_metrics (person_id, date, steps_auto, steps_manual, distance_km_auto) VALUES
+			(1, '2027-01-02', 9000, 9500, 6.4), (1, '2027-01-01', 8000, NULL, NULL), (2, '2027-01-01', 1, NULL, NULL);
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
+			(1, 1, '2027-01-01', 2, 10, ''), (1, 1, '2027-01-01', 1, 12, ''), (1, 3, '2027-01-01', NULL, 90, '');
+		INSERT INTO runs (person_id, date, distance_m, seconds, note, client_key, created_at) VALUES
+			(1, '2027-01-01', 5250, 1800, 'cold, "icy"', 'a', '')`); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	Register(mux, db, func() time.Time { return time.Date(2027, 1, 3, 8, 0, 0, 0, time.UTC) })
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/people/1/export", nil))
+	if rec.Code != 200 {
+		t.Fatal(rec.Code, rec.Body)
+	}
+	if _, p, err := mime.ParseMediaType(rec.Header().Get("Content-Disposition")); err != nil || p["filename"] != `Fitness Zoë "Z" 2027-01-03.zip` {
+		t.Errorf("file name %q, %v", p["filename"], err)
+	}
+	archive, err := zip.NewReader(bytes.NewReader(rec.Body.Bytes()), int64(rec.Body.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"days.csv":       "date,steps,distance_km,corrected_by_hand\n2027-01-01,8000,,no\n2027-01-02,9500,6.4,yes\n",
+		"exercises.csv":  "date,exercise,unit,set,amount\n2027-01-01,Push-ups,reps,1,12\n2027-01-01,Push-ups,reps,2,10\n2027-01-01,Plank,seconds,,90\n",
+		"runs.csv":       "date,distance_km,seconds,average_pulse,note\n2027-01-01,5.25,1800,,\"cold, \"\"icy\"\"\"\n",
+		"races.csv":      "date,name,distance_km\n",
+		"step_goals.csv": "year,target\n2027,3650000\n",
+	}
+	if len(archive.File) != len(want) {
+		t.Errorf("%d files", len(archive.File))
+	}
+	for _, f := range archive.File {
+		in, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := io.ReadAll(in)
+		if err != nil || string(got) != "\uFEFF"+want[f.Name] {
+			t.Errorf("%s: %v\n%s", f.Name, err, got)
+		}
+	}
+}

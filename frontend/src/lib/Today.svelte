@@ -4,6 +4,7 @@
   import ExerciseLog from './exercises/ExerciseLog.svelte'
   import Icon from './Icon.svelte'
   import type { Person } from './people'
+  import DayRuns from './running/DayRuns.svelte'
   import { dayName, plural, type Progress, type ProgressDay, type SensorStatus } from './progress'
   import SleepCard from './SleepCard.svelte'
   import StepsToday from './StepsToday.svelte'
@@ -86,6 +87,9 @@
       {onsaved}
       onday={(d) => (shown = d)}
     />
+    {#if shown}
+      <div class="runs"><DayRuns personId={person.id} date={shown.date} today={shown.today} {onsaved} /></div>
+    {/if}
   </div>
 </div>
 
@@ -114,6 +118,10 @@
     display: grid;
     min-width: 0;
   }
+  .log {
+    align-content: start;
+    gap: 10px;
+  }
   @media (max-width: 639px) {
     h1 {
       font-size: 1.375rem;
@@ -130,7 +138,8 @@
   }
   /* A form that replaces the list gets the whole screen. */
   @media (max-width: 899px) {
-    .columns:has(:global(.back)) > :not(.log) {
+    .columns:has(:global(.back)) > :not(.log),
+    .log:has(:global(.back)) .runs {
       display: none;
     }
   }

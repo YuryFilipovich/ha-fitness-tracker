@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Running: log runs with distance, time, pulse and a note. See kilometres per week and month, your pace, records, and a countdown to your race with an estimated finish time. A run counts as an active day.
+- Together: compare yourself with others in the household and challenge them, against each other or towards one shared target. It is off until each person turns it on in Settings, and every challenge has to be accepted. A fair measure compares everyone with their own usual steps.
+- Badges on the Progress screen, for steps, streaks, exercises and runs.
+- Exercises can be added, renamed, hidden and put in another order in Settings.
+- All records of a person can be downloaded as CSV files in Settings.
+
 ## 0.3.1
 
 - Today, Yesterday and Other day now change steps, distance and sleep too. Before, only the exercises changed and the steps stayed on today.

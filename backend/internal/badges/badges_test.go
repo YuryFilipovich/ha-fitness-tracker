@@ -1,0 +1,74 @@
+package badges
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
+)
+
+func TestBadges(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`
+		INSERT INTO people (id, name, colour) VALUES (1, 'A', '#ffffff'), (2, 'B', '#ffffff');
+		INSERT INTO daily_metrics (person_id, date, steps_auto) VALUES
+			(1, '2027-01-01', 60000), (1, '2027-01-03', 40000), (1, '2027-01-04', 9000);
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
+			(1, 1, '2027-01-02', 1, 300, ''), (1, 1, '2027-01-03', 1, 200, ''), -- push-ups
+			(1, 3, '2027-01-03', 1, 599, '');                                    -- plank
+		INSERT INTO runs (person_id, date, distance_m, seconds, client_key, created_at) VALUES
+			(1, '2027-01-01', 3000, 1200, 'a', ''), (1, '2027-01-01', 3000, 1200, 'b', '')`); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	Register(mux, db, func() time.Time { return time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC) })
+	get := func(person string) map[string]Badge {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/people/"+person+"/badges", nil))
+		var list []Badge
+		if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
+			t.Fatal(err, rec.Body)
+		}
+		out := map[string]Badge{}
+		for _, b := range list {
+			out[b.ID] = b
+		}
+		return out
+	}
+	got := get("1")
+	for id, want := range map[string]struct {
+		value float64
+		first string // date of the lowest milestone
+	}{
+		"steps_total":   {109000, "2027-01-03"},
+		"steps_day":     {60000, "2027-01-01"},
+		"streak":        {3, "2027-01-03"}, // a run and two days of exercises; today is not over
+		"exercise_days": {3, "2027-01-01"},
+		"reps_total":    {500, "2027-01-03"},
+		"hold_total":    {599, ""},
+		"run_total":     {6000, "2027-01-01"},
+		"run_longest":   {3000, ""}, // two short runs are not one long run
+	} {
+		b := got[id]
+		first := ""
+		if b.Steps[0].Date != nil {
+			first = *b.Steps[0].Date
+		}
+		if b.Value != want.value || first != want.first {
+			t.Errorf("%s: %v on %q, want %+v", id, b.Value, first, want)
+		}
+	}
+	for id, b := range get("2") {
+		if b.Value != 0 || b.Steps[0].Date != nil {
+			t.Errorf("%s without records: %+v", id, b)
+		}
+	}
+}

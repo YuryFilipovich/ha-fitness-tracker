@@ -1,5 +1,7 @@
 <script lang="ts">
   import { api, explain } from './lib/api'
+  import type { Household } from './lib/household/household'
+  import Together from './lib/household/Together.svelte'
   import { clock } from './lib/clock.svelte'
   import Icon from './lib/Icon.svelte'
   import PastDays from './lib/metrics/PastDays.svelte'
@@ -7,6 +9,7 @@
   import PersonForm from './lib/PersonForm.svelte'
   import Settings from './lib/Settings.svelte'
   import Progress from './lib/Progress.svelte'
+  import Running from './lib/running/Running.svelte'
   import type { Progress as ProgressData } from './lib/progress'
   import Wrapped from './lib/wrapped/Wrapped.svelte'
   import Today from './lib/Today.svelte'
@@ -17,6 +20,8 @@
   const tabs = [
     { id: 'today', name: 'Today' },
     { id: 'progress', name: 'Progress' },
+    { id: 'running', name: 'Running' },
+    { id: 'together', name: 'Together' },
     { id: 'wrapped', name: 'Wrapped' },
     { id: 'days', name: 'Days' },
     { id: 'settings', name: 'Settings' },
@@ -78,6 +83,13 @@
   let progressError = $state('')
   /** The first Wrapped opens on 15 December 2027. After that there is always one to see. */
   let wrappedOpen = $state(false)
+  /** Comparison and challenges. The tab appears once the person has joined. */
+  let household = $state.raw<Household | null>(null)
+  const invitations = $derived(
+    household?.challenges.filter(
+      (c) => c.state !== 'finished' && c.people.some((p) => p.person_id === personId && p.status === 'invited'),
+    ).length ?? 0,
+  )
   let latest = 0
 
   /** Streaks, records and graphs of the shown person. */
@@ -85,8 +97,12 @@
     if (!id) return
     const request = ++latest
     try {
-      const got = await api<ProgressData>(`api/people/${id}/progress`)
+      const [got, home] = await Promise.all([
+        api<ProgressData>(`api/people/${id}/progress`),
+        api<Household>(`api/people/${id}/household`),
+      ])
       if (request !== latest) return
+      household = home
       progress = got
       wrappedOpen = got.today >= '2027-12-15'
       progressError = ''
@@ -99,11 +115,18 @@
   $effect(() => {
     const id = personId
     progress = null
+    household = null
     if (!id) return
     refresh(id)
     const timer = setInterval(() => refresh(id), 60_000)
     return () => clearInterval(timer)
   })
+
+  /** Shows an answer at once, also if an older one is still on its way. */
+  function changed(next: Household) {
+    household = next
+    refresh()
+  }
 
   function go(to: typeof tab, date = '') {
     openDate = date
@@ -163,7 +186,15 @@
           <Today {person} {progress} onsaved={() => refresh()} onopen={(date) => go('days', date)} />
         {:else if tab === 'progress'}
           {#if progress}
-            <Progress {progress} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
+            <Progress personId={person.id} {progress} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
+          {:else if !progressError}
+            <p class="muted">Loading…</p>
+          {/if}
+        {:else if tab === 'running'}
+          <Running personId={person.id} today={progress?.today} onsaved={() => refresh()} />
+        {:else if tab === 'together'}
+          {#if household}
+            <Together {person} {household} onchange={changed} />
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}
@@ -172,7 +203,7 @@
         {:else if tab === 'days'}
           <div class="narrow"><PastDays personId={person.id} {openDate} sleep={person.sleep_sensor !== ''} /></div>
         {:else}
-          <div class="narrow"><Settings {people} {me} onsaved={saved} onlink={link} /></div>
+          <div class="narrow"><Settings {people} {me} {person} {household} onhousehold={changed} onsaved={saved} onlink={link} /></div>
         {/if}
       {/key}
     {/if}
@@ -180,9 +211,10 @@
 
   {#if ready && person}
     <nav aria-label="Main">
-      {#each tabs.filter((t) => t.id !== 'wrapped' || wrappedOpen) as t (t.id)}
+      {#each tabs.filter((t) => (t.id !== 'wrapped' || wrappedOpen) && (t.id !== 'together' || household?.joined)) as t (t.id)}
         <button aria-current={tab === t.id ? 'page' : undefined} onclick={() => go(t.id)}>
           <Icon name={t.id} />{t.name}
+          {#if t.id === 'together' && invitations}<span class="count" aria-label="{invitations} new">{invitations}</span>{/if}
         </button>
       {/each}
     </nav>
@@ -268,7 +300,10 @@
     border-top: 1px solid var(--line);
   }
   nav button {
+    position: relative;
     flex: 1;
+    min-width: 0;
+    padding: 0;
     display: grid;
     justify-items: center;
     align-content: center;
@@ -278,6 +313,19 @@
     background: none;
     color: var(--muted);
     font-size: 0.75rem;
+  }
+  .count {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 8px);
+    min-width: 18px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
   }
   nav button[aria-current] {
     color: var(--text);
@@ -327,6 +375,9 @@
       border-radius: 14px;
       font-size: 1rem;
     }
+    .count {
+      position: static;
+    }
     nav button[aria-current] {
       background: var(--surface-2);
     }
@@ -335,7 +386,23 @@
       padding: 0.75rem 0 3rem;
     }
   }
-  @media (min-width: 720px) and (max-width: 1080px) {
+  /* Home Assistant's own menu takes part of a PC window. With seven tabs and a few
+     people one bar gets too narrow, so the people move above it. */
+  @media (min-width: 720px) and (max-width: 1000px) {
+    .app {
+      grid-template: 'people' auto 'nav' auto 'main' 1fr / minmax(0, 1fr);
+    }
+    header {
+      position: static;
+      min-height: 0;
+      padding-top: 0.75rem;
+    }
+    header,
+    .people {
+      justify-content: start;
+    }
+  }
+  @media (min-width: 720px) and (max-width: 1239px) {
     nav button {
       padding: 0 0.7rem;
     }

@@ -15,6 +15,10 @@ export default defineConfig({
     { name: 'exercises', testMatch: 'exercises.spec.ts', dependencies: ['people'] },
     { name: 'progress', testMatch: 'progress.spec.ts', dependencies: ['people'] },
     { name: 'today', testMatch: 'today.spec.ts', dependencies: ['people'], timeout: 90_000 },
+    { name: 'running', testMatch: 'running.spec.ts', dependencies: ['people'] },
+    { name: 'together', testMatch: 'together.spec.ts', dependencies: ['people'] },
+    // It changes the exercise list everyone uses, so it goes last.
+    { name: 'settings', testMatch: 'settings.spec.ts', dependencies: ['exercises', 'today', 'progress', 'pc'] },
     {
       name: 'pc',
       testMatch: 'pc.spec.ts',

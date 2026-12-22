@@ -106,7 +106,9 @@ func TestProgress(t *testing.T) {
 		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
 			(1, 1, '2027-01-02', 1, 12, ''), (1, 1, '2027-01-02', 2, 15, ''),
 			(1, 1, '2027-01-03', NULL, 40, ''),
-			(2, 1, '2027-01-03', 1, 99, '')`); err != nil {
+			(2, 1, '2027-01-03', 1, 99, '');
+		INSERT INTO runs (person_id, date, distance_m, seconds, client_key, created_at) VALUES
+			(2, '2027-01-02', 5000, 1800, 'a', '')`); err != nil {
 		t.Fatal(err)
 	}
 	// 00:30 in Warsaw on 3 January is still 2 January in UTC.
@@ -137,7 +139,7 @@ func TestProgress(t *testing.T) {
 	}
 
 	b := get(t, db, now, "/api/people/2/progress", 200)
-	if b.Goal != nil || b.Streaks.Steps != nil || b.Streaks.Active.Current != 1 {
+	if b.Goal != nil || b.Streaks.Steps != nil || b.Streaks.Active.Current != 2 { // a run, then push-ups
 		t.Errorf("without a goal: %+v", b)
 	}
 	get(t, db, now, "/api/people/3/progress", 404)

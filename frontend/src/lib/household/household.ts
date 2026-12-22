@@ -1,0 +1,99 @@
+import { kilometres } from '../running/running'
+import { plural, whole } from '../progress'
+
+export type Measure = 'steps' | 'usual' | 'active_days' | 'exercise_days' | 'run_km'
+export type Member = { id: number; name: string; colour: string }
+export type Row = { person_id: number } & Record<Measure, number | null>
+export type Period = { id: 'week' | 'last_week' | 'month'; from: string; to: string; rows: Row[] }
+export type Participant = {
+  person_id: number
+  status: 'invited' | 'accepted'
+  /** The score after each day; null if the measure cannot be used for this person. */
+  course: number[] | null
+}
+export type Challenge = {
+  id: number
+  name: string
+  mode: 'versus' | 'together'
+  measure: Measure
+  target: number | null
+  from: string
+  to: string
+  state: 'upcoming' | 'running' | 'finished'
+  created_by: number | null
+  people: Participant[]
+}
+export type Household = {
+  today: string
+  joined: boolean
+  may_change: boolean
+  members: Member[]
+  periods: Period[]
+  challenges: Challenge[]
+}
+
+export const measures: Record<Measure, { name: string; about: string; icon: 'steps' | 'balance' | 'flame' | 'dumbbell' | 'running' }> = {
+  steps: { name: 'Steps', about: 'All steps added up.', icon: 'steps' },
+  usual: {
+    name: 'Steps compared with usual',
+    about: 'Fair for everyone: 100% means as many steps a day as this person usually walked in the 4 weeks before.',
+    icon: 'balance',
+  },
+  active_days: { name: 'Active days', about: 'Days with the step target reached, an exercise or a run.', icon: 'flame' },
+  exercise_days: { name: 'Exercise days', about: 'Days with an exercise or a run.', icon: 'dumbbell' },
+  run_km: { name: 'Running', about: 'All kilometres run.', icon: 'running' },
+}
+
+export function formatScore(value: number, measure: Measure): string {
+  if (measure === 'steps') return whole(value)
+  if (measure === 'usual') return `${Math.round(value)}%`
+  if (measure === 'run_km') return `${kilometres(value * 1000)} km`
+  return plural(value, 'day')
+}
+
+/** A difference in words, such as "1,200 steps" or "4 points". */
+function gap(value: number, measure: Measure): string {
+  if (measure === 'steps') return plural(Math.round(value), 'step')
+  if (measure === 'usual') return plural(Math.round(value), 'point')
+  return formatScore(value, measure)
+}
+
+/** What is shown is what counts, so scores that look the same are level. */
+const shown = (value: number, measure: Measure) =>
+  measure === 'run_km' ? Math.round(value * 10) / 10 : Math.round(value)
+
+export type Standing = { member: Member; score: number }
+
+/** Everyone who accepted and has a score, best first. */
+export function standings(c: Challenge, members: Member[]): Standing[] {
+  return c.people
+    .flatMap((p) => {
+      const member = members.find((m) => m.id === p.person_id)
+      const score = p.course?.at(-1)
+      return p.status === 'accepted' && member && score !== undefined ? [{ member, score }] : []
+    })
+    .sort((a, b) => b.score - a.score)
+}
+
+/** One line on how a challenge stands. */
+export function verdict(c: Challenge, members: Member[]): string {
+  const list = standings(c, members)
+  if (c.state === 'upcoming') return ''
+  if (c.mode === 'together') {
+    const total = list.reduce((a, s) => a + s.score, 0)
+    if (total >= c.target!) return 'Target reached together!'
+    const left = `${gap(c.target! - total, c.measure)} to go`
+    return c.state === 'finished' ? `Not reached this time, ${left.replace(' to go', '')} short.` : left
+  }
+  if (list.length < 2) {
+    if (c.state === 'finished') return 'There was nobody to compare with.'
+    if (c.measure === 'usual' && list.length === 0) return 'The first scores appear tomorrow.'
+    return 'Waiting for a second score.'
+  }
+  const top = shown(list[0].score, c.measure)
+  const leaders = list.filter((s) => shown(s.score, c.measure) === top)
+  const names = leaders.map((s) => s.member.name).join(' and ')
+  if (leaders.length > 1) return c.state === 'finished' ? `A draw between ${names}` : `${names} are level`
+  const lead = gap(top - shown(list[1].score, c.measure), c.measure)
+  return c.state === 'finished' ? `${names} won by ${lead}` : `${names} leads by ${lead}`
+}

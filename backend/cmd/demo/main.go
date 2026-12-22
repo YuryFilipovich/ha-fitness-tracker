@@ -21,13 +21,17 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/badges"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/export"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/running"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/wrapped"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/ui"
@@ -74,6 +78,10 @@ func run(addr, date string) error {
 	exercises.Register(mux, db, now)
 	progress.Register(mux, db, now)
 	wrapped.Register(mux, db, now)
+	running.Register(mux, db, now)
+	household.Register(mux, db, now)
+	badges.Register(mux, db, now)
+	export.Register(mux, db, now)
 	metrics.New(db, noSensors{}, now).Register(mux)
 	mux.Handle("/", http.FileServerFS(ui.Files()))
 
@@ -91,7 +99,8 @@ func run(addr, date string) error {
 	return nil
 }
 
-// fill invents a year for Anna, two weeks for Ben, who has no goal, and nothing for Cleo.
+// fill invents a year with runs for Anna, two weeks for Ben, who has no goal, and
+// nothing for Cleo. Anna and Ben take part in the comparison, Cleo does not.
 func fill(db *sql.DB, now time.Time) error {
 	tx, err := db.Begin()
 	if err != nil {
@@ -157,5 +166,60 @@ func fill(db *sql.DB, now time.Time) error {
 		day.Of(now), now.UTC().Add(-6*time.Minute).Format(time.RFC3339)); err != nil {
 		return err
 	}
+	if err := fillRuns(tx, first, now); err != nil {
+		return err
+	}
+	from := func(days int) string { return day.Of(now.AddDate(0, 0, days)) }
+	if _, err := tx.Exec(`
+		INSERT INTO household_members VALUES (1, ''), (2, '');
+		INSERT INTO challenges (id, name, mode, measure, target, first_day, last_day, created_by, client_key) VALUES
+			(1, 'Who beats their usual week?', 'versus', 'usual', NULL, ?1, ?2, 1, 'a'),
+			(2, '300,000 steps together', 'together', 'steps', 300000, ?3, ?4, 1, 'b'),
+			(3, 'Most kilometres run', 'versus', 'run_km', NULL, ?5, ?6, 2, 'c'),
+			(4, 'Exercise every day', 'versus', 'exercise_days', NULL, ?7, ?8, 2, 'd');
+		INSERT INTO challenge_people VALUES (1, 1, 'accepted'), (1, 2, 'accepted'), (2, 1, 'accepted'), (2, 2, 'accepted'),
+			(3, 1, 'accepted'), (3, 2, 'accepted'), (4, 1, 'invited'), (4, 2, 'accepted')`,
+		from(-4), from(2), from(-9), from(5), from(-13), from(-3), from(1), from(7)); err != nil {
+		return err
+	}
 	return tx.Commit()
+}
+
+// fillRuns lets Anna run three times a week, longer and faster over the year, and
+// Ben four times in all.
+func fillRuns(tx *sql.Tx, first, now time.Time) error {
+	rnd := rand.New(rand.NewPCG(2027, 2))
+	n := 0
+	add := func(person int, date time.Time, km, pace float64, note string) error {
+		n++
+		_, err := tx.Exec(`INSERT INTO runs (person_id, date, distance_m, seconds, pulse, note, client_key, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, '')`, person, day.Of(date), int(km*100)*10, int(km*pace), 146+rnd.IntN(16), note, fmt.Sprint(n))
+		return err
+	}
+	for i, t := 0, first; !t.After(now); i, t = i+1, t.AddDate(0, 0, 1) {
+		progress := min(1, float64(i)/250)
+		km, note := 0.0, ""
+		switch t.Weekday() {
+		case time.Tuesday:
+			km = 4 + 4*progress + rnd.Float64()
+		case time.Thursday:
+			km = 5 + 4*progress + rnd.Float64()*1.5
+		case time.Sunday:
+			km, note = 6+12*progress+rnd.Float64()*2, "Long run"
+		}
+		if km == 0 || (i/7)%9 == 5 || rnd.IntN(8) == 0 {
+			continue
+		}
+		if err := add(1, t, km, 385-45*progress+rnd.NormFloat64()*9, note); err != nil {
+			return err
+		}
+	}
+	for _, ago := range []int{2, 5, 8, 12} {
+		if err := add(2, now.AddDate(0, 0, -ago), 3+rnd.Float64()*3, 360+rnd.NormFloat64()*10, ""); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(`INSERT INTO races (person_id, name, date, distance_m, client_key) VALUES
+		(1, 'City Half Marathon', '2027-09-26', 21098, 'a'), (1, 'Spring Marathon', '2028-04-09', 42195, 'b')`)
+	return err
 }

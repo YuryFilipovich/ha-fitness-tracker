@@ -3,6 +3,7 @@
   import Heatmap from './charts/Heatmap.svelte'
   import Pace from './charts/Pace.svelte'
   import Spark from './charts/Spark.svelte'
+  import Badges from './Badges.svelte'
   import Icon from './Icon.svelte'
   import {
     amount,
@@ -23,7 +24,8 @@
   import { MediaQuery } from 'svelte/reactivity'
   import Streaks from './Streaks.svelte'
 
-  let { progress, sleep: tracksSleep, onopen }: {
+  let { personId, progress, sleep: tracksSleep, onopen }: {
+    personId: number
     progress: Progress
     /** Without a sleep sensor, sleep is left out. */
     sleep: boolean
@@ -240,6 +242,8 @@
       <p class="muted">Your best days and sets are collected here from the first entry.</p>
     {/if}
   </section>
+
+  <div class="wide"><Badges {personId} {progress} /></div>
 </div>
 
 <style>

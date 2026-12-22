@@ -3,6 +3,7 @@
 // The rules, which every screen shares:
 //   - The step target of a day is the year's goal divided by the days in that year.
 //   - A day is active when the step target was met or any exercise was logged.
+//     A run counts as an exercise.
 //   - A streak is a run of days without a gap. A past day without data is a gap.
 //     Today only adds to a streak: until it is over, it cannot break one.
 package progress
@@ -28,12 +29,13 @@ type Day struct {
 	SleepMin   *int64
 	StepTarget int64           // 0 without a goal
 	Amounts    map[int64]int64 // exercise id to reps or seconds; nil if none
+	RunM       int64           // metres of the logged runs
 }
 
 func (d Day) StepTargetMet() bool {
 	return d.StepTarget > 0 && d.Steps != nil && *d.Steps >= d.StepTarget
 }
-func (d Day) Exercised() bool { return len(d.Amounts) > 0 }
+func (d Day) Exercised() bool { return len(d.Amounts) > 0 || d.RunM > 0 }
 func (d Day) Active() bool    { return d.StepTargetMet() || d.Exercised() }
 
 // Load returns every date from one to the other, both included, oldest first.
@@ -97,7 +99,25 @@ func Load(ctx context.Context, db *sql.DB, personID int64, from, to string) ([]D
 		}
 		d.Amounts[exercise] = amount
 	}
-	return days, logged.Err()
+	if err := logged.Err(); err != nil {
+		return nil, err
+	}
+
+	runs, err := db.QueryContext(ctx, `SELECT date, SUM(distance_m) FROM runs
+		WHERE person_id = ? AND date BETWEEN ? AND ? GROUP BY date`, personID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer runs.Close()
+	for runs.Next() {
+		var date string
+		var metres int64
+		if err := runs.Scan(&date, &metres); err != nil {
+			return nil, err
+		}
+		days[index[date]].RunM = metres
+	}
+	return days, runs.Err()
 }
 
 // FirstDate is the earliest date with any record, or "" if there is none.
@@ -106,7 +126,8 @@ func FirstDate(ctx context.Context, db *sql.DB, personID int64) (string, error) 
 	err := db.QueryRowContext(ctx, `SELECT MIN(date) FROM (
 			SELECT date FROM daily_totals WHERE person_id = ?1
 				AND (steps IS NOT NULL OR distance_km IS NOT NULL OR sleep_min IS NOT NULL)
-			UNION ALL SELECT date FROM exercise_entries WHERE person_id = ?1)`, personID).Scan(&first)
+			UNION ALL SELECT date FROM exercise_entries WHERE person_id = ?1
+			UNION ALL SELECT date FROM runs WHERE person_id = ?1)`, personID).Scan(&first)
 	return first.String, err
 }
 

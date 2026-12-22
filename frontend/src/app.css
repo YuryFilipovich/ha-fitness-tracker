@@ -12,10 +12,11 @@
   --danger: #ff8a80;
   --good: #53c556;
   --line: #2a3038;
-  /* One colour per kind of data, everywhere: movement, exercises, sleep. */
+  /* One colour per kind of data, everywhere: movement, exercises, sleep, runs. */
   --steps: #f0701c;
   --exercise: #00a888;
   --sleep: #338ced;
+  --run: #c23f9a;
   --radius: 20px;
 }
 
@@ -35,6 +36,7 @@
     --steps: #f26a0a;
     --exercise: #00a583;
     --sleep: #257de0;
+    --run: #b8338f;
   }
 }
 

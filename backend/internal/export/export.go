@@ -1,0 +1,122 @@
+// Package export hands out everything saved about one person as CSV files.
+package export
+
+import (
+	"archive/zip"
+	"bytes"
+	"database/sql"
+	"encoding/csv"
+	"fmt"
+	"log"
+	"mime"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
+)
+
+var files = []struct{ name, query string }{
+	{"days.csv", `SELECT date, steps, distance_km, %s
+		CASE WHEN corrected THEN 'yes' ELSE 'no' END AS corrected_by_hand
+		FROM daily_totals WHERE person_id = ? ORDER BY date`},
+	{"exercises.csv", `SELECT e.date, x.name AS exercise, x.unit, e.set_number AS "set", e.amount
+		FROM exercise_entries e JOIN exercises x ON x.id = e.exercise_id
+		WHERE e.person_id = ? ORDER BY e.date, x.position, x.id, e.set_number`},
+	{"runs.csv", `SELECT date, distance_m / 1000.0 AS distance_km, seconds, pulse AS average_pulse, note
+		FROM runs WHERE person_id = ? ORDER BY date, id`},
+	{"races.csv", `SELECT date, name, distance_m / 1000.0 AS distance_km
+		FROM races WHERE person_id = ? ORDER BY date, id`},
+	{"step_goals.csv", `SELECT year, target FROM step_goals WHERE person_id = ? ORDER BY year`},
+}
+
+// Register adds GET /api/people/{person}/export, a zip file with one CSV file per
+// kind of record.
+func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
+	mux.HandleFunc("GET /api/people/{person}/export", func(w http.ResponseWriter, r *http.Request) {
+		person, ok := people.FromPath(w, r, db)
+		if !ok {
+			return
+		}
+		var name string
+		// Built in memory, so that a failure can still be reported.
+		var body bytes.Buffer
+		// Sleep is optional: it is left out for someone who never recorded any.
+		var sleeps bool
+		err := db.QueryRowContext(r.Context(), `SELECT name, sleep_sensor <> '' OR EXISTS (
+			SELECT 1 FROM daily_totals WHERE person_id = people.id AND sleep_min IS NOT NULL)
+			FROM people WHERE id = ?`, person).Scan(&name, &sleeps)
+		sleep := ""
+		if sleeps {
+			sleep = "sleep_min AS sleep_minutes,"
+		}
+		archive := zip.NewWriter(&body)
+		for _, f := range files {
+			if err == nil {
+				err = write(r, db, archive, f.name, strings.Replace(f.query, "%s", sleep, 1), person, now())
+			}
+		}
+		if err == nil {
+			err = archive.Close()
+		}
+		if err != nil {
+			web.ServerError(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment",
+			map[string]string{"filename": fmt.Sprintf("Fitness %s %s.zip", name, day.Of(now()))}))
+		if _, err := body.WriteTo(w); err != nil {
+			log.Printf("write export: %v", err)
+		}
+	})
+}
+
+func write(r *http.Request, db *sql.DB, archive *zip.Writer, name, query string, person int64, now time.Time) error {
+	rows, err := db.QueryContext(r.Context(), query, person)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	columns, err := rows.Columns()
+	if err != nil {
+		return err
+	}
+	file, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Deflate, Modified: now})
+	if err != nil {
+		return err
+	}
+	// Excel needs this mark to read names with accents correctly.
+	if _, err := file.Write([]byte("\uFEFF")); err != nil {
+		return err
+	}
+	out := csv.NewWriter(file)
+	if err := out.Write(columns); err != nil {
+		return err
+	}
+	values := make([]sql.NullString, len(columns))
+	targets := make([]any, len(columns))
+	for i := range values {
+		targets[i] = &values[i]
+	}
+	line := make([]string, len(columns))
+	for rows.Next() {
+		if err := rows.Scan(targets...); err != nil {
+			return err
+		}
+		for i, v := range values {
+			line[i] = v.String // empty for NULL
+		}
+		if err := out.Write(line); err != nil {
+			return err
+		}
+	}
+	out.Flush()
+	if err := out.Error(); err != nil {
+		return err
+	}
+	return rows.Err()
+}

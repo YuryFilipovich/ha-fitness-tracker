@@ -26,7 +26,7 @@ test('the screens use the width, at several window sizes', async ({ page }) => {
   await page.getByRole('button', { name: 'Anna' }).click()
   for (const width of [720, 900, 1100, 1293, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
-    for (const name of ['Today', 'Progress', 'Days', 'Settings']) {
+    for (const name of ['Today', 'Progress', 'Running', 'Days', 'Settings']) {
       await page.getByRole('navigation').getByRole('button', { name }).click()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       const main = (await page.locator('main').boundingBox())!
