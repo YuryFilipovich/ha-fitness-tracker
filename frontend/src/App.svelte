@@ -74,6 +74,8 @@
 
   let progress = $state<ProgressData | null>(null)
   let progressError = $state('')
+  /** The first Wrapped opens on 15 December 2027. After that there is always one to see. */
+  let wrappedOpen = $state(false)
   let latest = 0
 
   /** Streaks, records and graphs of the shown person. */
@@ -84,6 +86,7 @@
       const got = await api<ProgressData>(`api/people/${id}/progress`)
       if (request !== latest) return
       progress = got
+      wrappedOpen = got.today >= '2027-12-15'
       progressError = ''
     } catch (err) {
       if (request === latest) progressError = explain(err)
@@ -175,7 +178,7 @@
 
   {#if ready && person}
     <nav aria-label="Main">
-      {#each tabs as t}
+      {#each tabs.filter((t) => t.id !== 'wrapped' || wrappedOpen) as t (t.id)}
         <button aria-current={tab === t.id ? 'page' : undefined} onclick={() => go(t.id)}>
           <Icon name={t.id} />{t.name}
         </button>

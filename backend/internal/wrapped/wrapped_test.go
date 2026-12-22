@@ -144,7 +144,7 @@ func TestFullYear(t *testing.T) {
 	e.steps(902, "2027-05-05", 70000)
 
 	answer := e.get("/api/people/901/wrapped", 200)
-	equal(t, "years", answer.Years, []int{2028, 2027})
+	equal(t, "years", answer.Years, []int{2027})
 	s := answer.Summary
 	if s == nil || s.Year != 2027 || !s.Complete || s.Days != 365 || s.From != "2027-01-01" || s.To != "2027-12-31" {
 		t.Fatalf("got %+v", s)
@@ -188,27 +188,22 @@ func TestFullYear(t *testing.T) {
 	equal(t, "longest streak", s.Active.Longest, Streak{"2027-01-16", "2027-12-31", 350})
 }
 
-func TestPreviewDuringTheYear(t *testing.T) {
-	e := newEnv(t, "2027-01-20T12:00:00Z")
+func TestBeforeTheYearIsOver(t *testing.T) {
+	e := newEnv(t, "2027-12-20T12:00:00Z")
 	fullYear(e)
-	e.exec(`DELETE FROM daily_metrics WHERE date = '2027-01-20'`)
+	e.exec(`DELETE FROM daily_metrics WHERE date = '2027-12-20'`)
 	s := e.summary(901)
-	if s.Complete || s.To != "2027-01-20" || s.Days != 20 {
+	if s.Complete || s.To != "2027-12-20" || s.Days != 354 {
 		t.Fatalf("got %+v", s)
 	}
 	equal(t, "today is not missing yet", s.Missing, []string{"2027-01-15"})
-	equal(t, "steps", s.Steps.Total, 18*10000+3*4000)
-	equal(t, "too early for weekdays", s.Steps.Weekdays, nil)
-	equal(t, "goal not met", s.Steps.GoalMet, nil)
-	equal(t, "future months", s.Steps.Months[1], nil)
-	equal(t, "longest streak", s.Active.Longest, Streak{"2027-01-01", "2027-01-14", 14})
-	if s.Sleep != nil {
-		t.Errorf("sleep without a night: %+v", s.Sleep)
-	}
+	equal(t, "steps", s.Steps.Total, 352*10000+51*4000)
+	equal(t, "December so far", s.Steps.Months[11], 19*10000+3*4000)
+	equal(t, "longest streak", s.Active.Longest, Streak{"2027-01-16", "2027-12-20", 339})
 }
 
 func TestOnlyWhatWasRecordedIsShown(t *testing.T) {
-	e := newEnv(t, "2027-03-02T12:00:00Z")
+	e := newEnv(t, "2027-12-20T12:00:00Z")
 	s := e.summary(902)
 	if s.Steps != nil || s.Distance != nil || s.Sleep != nil || s.Exercises != nil || s.Active != nil || len(s.Missing) != 0 {
 		t.Fatalf("got %+v", s)
@@ -220,11 +215,12 @@ func TestOnlyWhatWasRecordedIsShown(t *testing.T) {
 	equal(t, "active", s.Active.Days, 1)
 	equal(t, "streak", s.Active.Longest, Streak{"2027-02-28", "2027-02-28", 1})
 	equal(t, "goal", s.Steps.Goal, nil)
+	equal(t, "too few days for weekdays", s.Steps.Weekdays, nil)
 	equal(t, "best set", s.Exercises.Items[0].BestSet, best("2027-02-28", 50))
 }
 
 func TestCorrectionCounts(t *testing.T) {
-	e := newEnv(t, "2027-03-02T12:00:00Z")
+	e := newEnv(t, "2027-12-20T12:00:00Z")
 	e.steps(901, "2027-03-01", 5000)
 	e.exec(`UPDATE daily_metrics SET steps_manual = 8000`)
 	equal(t, "steps", e.summary(901).Steps.Total, 8000)
@@ -235,11 +231,12 @@ func TestWhichYear(t *testing.T) {
 		years []int
 		year  int
 	}{
-		"2026-12-31T22:59:59Z": {[]int{}, 0}, // still 2026 in Warsaw
-		"2026-12-31T23:00:00Z": {[]int{2027}, 2027},
-		"2027-12-31T22:59:59Z": {[]int{2027}, 2027},
-		"2028-01-31T12:00:00Z": {[]int{2028, 2027}, 2027},
-		"2028-02-01T12:00:00Z": {[]int{2028, 2027}, 2028},
+		"2026-12-22T12:00:00Z": {[]int{}, 0},
+		"2027-12-14T22:59:59Z": {[]int{}, 0}, // still 14 December in Warsaw
+		"2027-12-14T23:00:00Z": {[]int{2027}, 2027},
+		"2027-12-31T23:00:00Z": {[]int{2027}, 2027}, // 2028 has started
+		"2028-12-14T12:00:00Z": {[]int{2027}, 2027},
+		"2028-12-15T12:00:00Z": {[]int{2028, 2027}, 2028},
 	} {
 		got := newEnv(t, now).get("/api/people/901/wrapped", 200)
 		year := 0
@@ -262,7 +259,7 @@ func TestLeapYear(t *testing.T) {
 }
 
 func TestBadRequests(t *testing.T) {
-	e := newEnv(t, "2027-03-02T12:00:00Z")
+	e := newEnv(t, "2027-12-20T12:00:00Z")
 	e.get("/api/people/999/wrapped", 404)
 	e.get("/api/people/x/wrapped", 404)
 	for _, year := range []string{"2026", "2028", "soon"} {

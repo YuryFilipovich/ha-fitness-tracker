@@ -48,10 +48,30 @@ test('no text leaves its card', async ({ page }) => {
 })
 
 test('another year can be chosen', async ({ page }) => {
+  await page.route('**/api/people/1/wrapped', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), years: [2028, 2027] } })
+  })
   await open(page, 'Anna')
+  const asked = page.waitForRequest('**/api/people/1/wrapped?year=2028')
   await page.getByLabel('Year').selectOption('2028')
-  await expect(page.getByRole('heading', { name: '2028 Wrapped' })).toBeVisible()
-  await expect(page.getByText('final cards are ready on 1 January 2029')).toBeVisible()
+  await asked
+})
+
+test('the tab appears on 15 December 2027', async ({ page }) => {
+  let today = '2027-12-14'
+  await page.route('**/api/people/1/progress', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), today } })
+  })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Anna' }).click()
+  await page.getByRole('button', { name: 'Progress' }).click()
+  await expect(page.getByRole('heading').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Wrapped' })).toHaveCount(0)
+  today = '2027-12-15'
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Wrapped' })).toBeVisible()
 })
 
 test('someone without records sees what to expect', async ({ page }) => {
