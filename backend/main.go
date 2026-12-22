@@ -20,6 +20,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/export"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/home"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
@@ -76,6 +77,8 @@ func run() error {
 	styles.Register(mux, db, styles.Allowed(env("FITNESS_OPTIONS", "/data/options.json")))
 	readings := metrics.New(db, client, time.Now)
 	readings.Register(mux)
+	home := home.New(db, client, time.Now)
+	home.Register(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusNotFound, "Not found.")
 	})
@@ -88,10 +91,11 @@ func run() error {
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
-	// The database may only be closed once the sensor reader has stopped.
-	var reader sync.WaitGroup
-	defer reader.Wait()
-	reader.Go(func() { readings.Run(ctx) })
+	// The database may only be closed once these have stopped.
+	var workers sync.WaitGroup
+	defer workers.Wait()
+	workers.Go(func() { readings.Run(ctx) })
+	workers.Go(func() { home.Run(ctx) })
 
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()

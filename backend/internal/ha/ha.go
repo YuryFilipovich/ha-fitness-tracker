@@ -1,13 +1,16 @@
-// Package ha reads sensors from Home Assistant through the Supervisor.
+// Package ha talks to Home Assistant through the Supervisor.
 package ha
 
 import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -81,7 +84,11 @@ func (c *Client) Template(ctx context.Context, template string) (string, error) 
 
 // call returns the body of a successful answer. The caller closes it.
 func (c *Client) call(ctx context.Context, method, path string, body []byte) (io.ReadCloser, error) {
-	req, err := http.NewRequestWithContext(ctx, method, c.base+path, bytes.NewReader(body))
+	address, err := url.JoinPath(c.base, path)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, method, address, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
@@ -91,9 +98,122 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte) (io
 	if err != nil {
 		return nil, err
 	}
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusOK && res.StatusCode != http.StatusCreated {
 		res.Body.Close()
-		return nil, fmt.Errorf("Home Assistant answered %s", res.Status)
+		return nil, statusError(res.StatusCode)
 	}
 	return res.Body, nil
+}
+
+type statusError int
+
+func (e statusError) Error() string {
+	return fmt.Sprintf("Home Assistant answered %d %s", int(e), http.StatusText(int(e)))
+}
+
+// SetState creates or updates an entity. Home Assistant forgets it when it restarts.
+func (c *Client) SetState(ctx context.Context, entityID, state string, attributes map[string]any) error {
+	return c.send(ctx, http.MethodPost, "states/"+entityID, map[string]any{"state": state, "attributes": attributes})
+}
+
+// RemoveState removes an entity made by SetState. One that does not exist is no error.
+func (c *Client) RemoveState(ctx context.Context, entityID string) error {
+	err := c.send(ctx, http.MethodDelete, "states/"+entityID, nil)
+	if errors.Is(err, statusError(http.StatusNotFound)) {
+		return nil
+	}
+	return err
+}
+
+// phonePrefix starts the notify action of every phone with the Home Assistant app.
+const phonePrefix = "mobile_app_"
+
+// Phones lists the notify actions of the phones and tablets that can be reached, sorted.
+func (c *Client) Phones(ctx context.Context) ([]string, error) {
+	body, err := c.call(ctx, http.MethodGet, "services", nil)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+	var domains []struct {
+		Domain   string              `json:"domain"`
+		Services map[string]struct{} `json:"services"`
+	}
+	if err := json.NewDecoder(body).Decode(&domains); err != nil {
+		return nil, err
+	}
+	phones := []string{}
+	for _, d := range domains {
+		if d.Domain != "notify" {
+			continue
+		}
+		for name := range d.Services {
+			if strings.HasPrefix(name, phonePrefix) {
+				phones = append(phones, name)
+			}
+		}
+	}
+	slices.Sort(phones)
+	return phones, nil
+}
+
+// Notification is a message for a phone. A later one with the same tag replaces it.
+type Notification struct {
+	Title, Message, Tag string
+}
+
+// Notify sends a notification to one of Phones. Tapping it opens the app.
+func (c *Client) Notify(ctx context.Context, phone string, n Notification) error {
+	data := map[string]any{"tag": n.Tag, "group": "fitness-tracker", "channel": "Fitness Tracker"}
+	if page := c.page(ctx); page != "" {
+		data["url"], data["clickAction"] = page, page // iPhone, Android
+	}
+	return c.send(ctx, http.MethodPost, "services/notify/"+phone,
+		map[string]any{"title": n.Title, "message": n.Message, "data": data})
+}
+
+// Clear takes a notification off the phone again.
+func (c *Client) Clear(ctx context.Context, phone, tag string) error {
+	return c.send(ctx, http.MethodPost, "services/notify/"+phone,
+		map[string]any{"message": "clear_notification", "data": map[string]any{"tag": tag}})
+}
+
+// page is the address of this app inside Home Assistant, or "" if the Supervisor does
+// not tell. An app that is shown in the sidebar has its own page there.
+func (c *Client) page(ctx context.Context) string {
+	body, err := c.call(ctx, http.MethodGet, "../../addons/self/info", nil)
+	if err != nil {
+		return ""
+	}
+	defer body.Close()
+	var answer struct {
+		Data struct {
+			Slug  string `json:"slug"`
+			Panel bool   `json:"ingress_panel"`
+		} `json:"data"`
+	}
+	if json.NewDecoder(body).Decode(&answer) != nil || answer.Data.Slug == "" {
+		return ""
+	}
+	if !answer.Data.Panel {
+		return "/app/" + answer.Data.Slug
+	}
+	return "/" + answer.Data.Slug
+}
+
+func (c *Client) send(ctx context.Context, method, path string, in any) error {
+	var body []byte
+	if in != nil {
+		var err error
+		if body, err = json.Marshal(in); err != nil {
+			return err
+		}
+	}
+	out, err := c.call(ctx, method, path, body)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+	_, err = io.Copy(io.Discard, out)
+	return err
 }

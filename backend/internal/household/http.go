@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
-	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
@@ -97,36 +96,6 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	mux.HandleFunc("DELETE /api/people/{person}/challenges/{id}", h.remove)
 }
 
-// mayChange reports whether this login may decide for a person. A profile linked
-// to a login is decided on from that login only. One without a login of its own
-// can be decided on by anyone, because its owner has no other way.
-func (h handler) mayChange(r *http.Request, person int64) (bool, error) {
-	var owner sql.NullString
-	if err := h.db.QueryRowContext(r.Context(), `SELECT ha_user_id FROM people WHERE id = ?`, person).Scan(&owner); err != nil {
-		return false, err
-	}
-	user, _ := ingress.UserFrom(r.Context())
-	return !owner.Valid || owner.String == user.ID, nil
-}
-
-// actor returns the person a change is for, or answers the request itself.
-func (h handler) actor(w http.ResponseWriter, r *http.Request) (int64, bool) {
-	person, ok := people.FromPath(w, r, h.db)
-	if !ok {
-		return 0, false
-	}
-	allowed, err := h.mayChange(r, person)
-	if err != nil {
-		web.ServerError(w, err)
-		return 0, false
-	}
-	if !allowed {
-		web.Error(w, http.StatusForbidden, "This profile belongs to another login. Only that person can decide this.")
-		return 0, false
-	}
-	return person, true
-}
-
 func (h handler) members(ctx context.Context) ([]member, error) {
 	rows, err := h.db.QueryContext(ctx, `SELECT p.id, p.name, p.colour, p.running
 		FROM people p JOIN household_members m ON m.person_id = p.id ORDER BY p.id`)
@@ -166,7 +135,7 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 	ctx, today := r.Context(), day.Of(h.now())
 	a := &answer{Today: today, Members: []member{}, Periods: []comparison{}, Challenges: []challenge{}}
 	var err error
-	if a.MayChange, err = h.mayChange(r, person); err != nil {
+	if a.MayChange, err = people.MayDecide(r, h.db, person); err != nil {
 		return nil, err
 	}
 	members, err := h.members(ctx)
@@ -267,7 +236,7 @@ func (h handler) challenges(ctx context.Context, person int64, members []member,
 }
 
 func (h handler) join(w http.ResponseWriter, r *http.Request) {
-	person, ok := h.actor(w, r)
+	person, ok := people.Decider(w, r, h.db)
 	if !ok {
 		return
 	}
@@ -294,7 +263,7 @@ func (h handler) join(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h handler) create(w http.ResponseWriter, r *http.Request) {
-	person, ok := h.actor(w, r)
+	person, ok := people.Decider(w, r, h.db)
 	if !ok {
 		return
 	}
@@ -395,7 +364,7 @@ func (h handler) insert(ctx context.Context, creator int64, invited []int64, que
 }
 
 func (h handler) reply(w http.ResponseWriter, r *http.Request) {
-	person, ok := h.actor(w, r)
+	person, ok := people.Decider(w, r, h.db)
 	if !ok {
 		return
 	}
@@ -418,7 +387,7 @@ func (h handler) reply(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h handler) remove(w http.ResponseWriter, r *http.Request) {
-	person, ok := h.actor(w, r)
+	person, ok := people.Decider(w, r, h.db)
 	if !ok {
 		return
 	}
