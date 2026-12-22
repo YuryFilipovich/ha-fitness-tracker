@@ -7,6 +7,8 @@ export type Person = {
   sleep_sensor: string
   step_goal: number | null
   goal_year: number
+  /** Whether this person wants to see anything about runs. */
+  running: boolean
 }
 
 export type Me = {

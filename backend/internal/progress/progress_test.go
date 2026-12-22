@@ -147,7 +147,7 @@ func TestProgress(t *testing.T) {
 	get(t, db, now, "/api/people/x/progress", 404)
 }
 
-// Before 0.5.1 a mistyped year was saved. Every refresh then went through centuries.
+// Before 0.6.0 a mistyped year was saved. Every refresh then went through centuries.
 func TestMistypedYearIsLeftOut(t *testing.T) {
 	db := newDB(t)
 	if _, err := db.Exec(`

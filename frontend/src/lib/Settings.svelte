@@ -5,6 +5,7 @@
   import OwnCss from './customcss/OwnCss.svelte'
   import JoinSwitch from './household/JoinSwitch.svelte'
   import type { Me, Person } from './people'
+  import RunningSwitch from './running/RunningSwitch.svelte'
 
   let {
     people,
@@ -13,6 +14,7 @@
     household,
     onhousehold,
     onexercises,
+    onrunning,
     onsaved,
     onlink,
   }: {
@@ -24,6 +26,8 @@
     onhousehold: (h: Household) => void
     /** The person's list of exercises changed. */
     onexercises: () => void
+    /** Running was switched on or off for the person. */
+    onrunning: (p: Person) => void
     onsaved: (p: Person) => void
     onlink: (id: number) => void
   } = $props()
@@ -60,6 +64,9 @@
 {:else}
   <button class="btn" onclick={() => (editing = 'new')}>Add a person</button>
 {/if}
+
+<h2 class="next">Running</h2>
+<RunningSwitch {person} onchange={onrunning} />
 
 {#if household}
   <h2 class="next">Household</h2>

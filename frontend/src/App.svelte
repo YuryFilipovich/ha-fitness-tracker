@@ -36,6 +36,8 @@
   let adding = $state(false)
 
   const person = $derived(people.find((p) => p.id === personId))
+  /** The tab that is shown. Someone without running sees Today instead. */
+  const view = $derived(tab === 'running' && person && !person.running ? 'today' : tab)
   async function load() {
     error = ''
     try {
@@ -161,7 +163,7 @@
 
 <svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && refresh()} />
 
-<div class="app" data-tab={ready && person ? tab : undefined}>
+<div class="app" data-tab={ready && person ? view : undefined}>
   {#if ready && person}
     <header data-part="header">
       <div class="people" role="group" aria-label="Person">
@@ -185,7 +187,7 @@
     {#if ownCss.hidden && ready && person}
       <div class="card notice" role="alert">
         <p>Your own CSS hides buttons that are needed to change it back, so the app shows its default look.</p>
-        {#if tab !== 'settings'}<button class="btn" onclick={() => go('settings')}>Open Settings</button>{/if}
+        {#if view !== 'settings'}<button class="btn" onclick={() => go('settings')}>Open Settings</button>{/if}
       </div>
     {/if}
 
@@ -210,30 +212,30 @@
         {/if}
       </div>
     {:else}
-      {#if progressError && tab !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
+      {#if progressError && view !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
       {#key person.id}
-        {#if tab === 'today'}
+        {#if view === 'today'}
           <Today {person} {progress} {refreshes} onsaved={() => refresh()} onopen={(date) => go('days', date)} />
-        {:else if tab === 'progress'}
+        {:else if view === 'progress'}
           {#if progress}
             <Progress personId={person.id} {progress} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}
-        {:else if tab === 'running'}
+        {:else if view === 'running'}
           <Running personId={person.id} today={progress?.today} onsaved={() => refresh()} />
-        {:else if tab === 'together'}
+        {:else if view === 'together'}
           {#if household}
             <Together {person} {household} onchange={changed} />
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}
-        {:else if tab === 'wrapped'}
+        {:else if view === 'wrapped'}
           <Wrapped {person} />
-        {:else if tab === 'days'}
+        {:else if view === 'days'}
           <div class="narrow"><PastDays personId={person.id} {openDate} sleep={person.sleep_sensor !== ''} /></div>
         {:else}
-          <div class="narrow"><Settings {people} {me} {person} {household} onhousehold={changed} onexercises={() => refresh()} onsaved={saved} onlink={link} /></div>
+          <div class="narrow"><Settings {people} {me} {person} {household} onhousehold={changed} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} onsaved={saved} onlink={link} /></div>
         {/if}
       {/key}
     {/if}
@@ -241,11 +243,11 @@
 
   {#if ready && person}
     <nav data-part="nav" aria-label="Main">
-      {#each tabs.filter((t) => (t.id !== 'wrapped' || wrappedOpen) && (t.id !== 'together' || household?.joined)) as t (t.id)}
+      {#each tabs.filter((t) => (t.id !== 'wrapped' || wrappedOpen) && (t.id !== 'together' || household?.joined) && (t.id !== 'running' || person.running)) as t (t.id)}
         <button
           data-tab={t.id}
           data-needed={t.id === 'settings' ? '' : undefined}
-          aria-current={tab === t.id ? 'page' : undefined}
+          aria-current={view === t.id ? 'page' : undefined}
           onclick={() => go(t.id)}
         >
           <Icon name={t.id} />{t.name}

@@ -23,6 +23,8 @@ type member struct {
 	ID     int64  `json:"id"`
 	Name   string `json:"name"`
 	Colour string `json:"colour"`
+	// running is false for someone who does not want to see anything about runs.
+	running bool
 }
 
 type comparison struct {
@@ -126,7 +128,7 @@ func (h handler) actor(w http.ResponseWriter, r *http.Request) (int64, bool) {
 }
 
 func (h handler) members(ctx context.Context) ([]member, error) {
-	rows, err := h.db.QueryContext(ctx, `SELECT p.id, p.name, p.colour
+	rows, err := h.db.QueryContext(ctx, `SELECT p.id, p.name, p.colour, p.running
 		FROM people p JOIN household_members m ON m.person_id = p.id ORDER BY p.id`)
 	if err != nil {
 		return nil, err
@@ -135,7 +137,7 @@ func (h handler) members(ctx context.Context) ([]member, error) {
 	list := []member{}
 	for rows.Next() {
 		var m member
-		if err := rows.Scan(&m.ID, &m.Name, &m.Colour); err != nil {
+		if err := rows.Scan(&m.ID, &m.Name, &m.Colour, &m.running); err != nil {
 			return nil, err
 		}
 		list = append(list, m)
@@ -203,8 +205,10 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 			rec := records[m.ID]
 			x := row{PersonID: m.ID, Usual: rec.score("usual", p.From, p.To),
 				ActiveDays:   rec.score("active_days", p.From, p.To),
-				ExerciseDays: rec.score("exercise_days", p.From, p.To),
-				RunKm:        rec.score("run_km", p.From, p.To)}
+				ExerciseDays: rec.score("exercise_days", p.From, p.To)}
+			if m.running {
+				x.RunKm = rec.score("run_km", p.From, p.To)
+			}
 			if slices.ContainsFunc(rec.between(p.From, p.To), func(d progress.Day) bool { return d.Steps != nil }) {
 				x.Steps = rec.score("steps", p.From, p.To)
 			}

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+- Running is optional: each person can switch it off in Settings. Saved runs and races are kept.
+- The button for your own exercise is now at the end of the list on Today.
+- Fixed: own CSS could be lost when the page was closed right after Keep.
+- Fixed: a mistyped year, such as 0202, was saved and then made every screen slow. Dates before 2000 are refused.
+- Fixed: hiding an exercise could undo a new name that someone else had just given it.
+- Fixed: a shared target of 10.5 was read as 105. Targets and step goals are whole numbers.
+- After a lost connection, the runs on Today stay in view and can be loaded again.
+- Settings open faster with years of records, and the log no longer repeats every minute that Home Assistant is away.
+
 ## 0.5.0
 
 - Your own exercises can be measured by count, time, distance in kilometres or metres, or weight with repetitions. A count can have its own word, such as laps. Add one straight from Today.

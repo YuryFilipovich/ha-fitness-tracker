@@ -40,7 +40,7 @@ func (h handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := h.store.db.QueryContext(r.Context(), `
 		SELECT x.id, x.slug, x.name, x.unit, x.count_name, x.hint, ifnull(c.shown, NOT x.hidden),
-		       EXISTS (` + entriesOfX + `)
+		       EXISTS (`+entriesOfX+`)
 		  FROM exercises x
 		  LEFT JOIN exercise_choices c ON c.exercise_id = x.id AND c.person_id = ?
 		 ORDER BY ifnull(c.position, x.position), x.id`, person)
@@ -115,7 +115,7 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 		var unit string
 		var used bool
 		id, _ = strconv.ParseInt(text, 10, 64)
-		err = tx.QueryRow(`SELECT unit, EXISTS (` + entriesOfX + `)
+		err = tx.QueryRow(`SELECT unit, EXISTS (`+entriesOfX+`)
 			FROM exercises x WHERE id = ?`, id).Scan(&unit, &used)
 		if errors.Is(err, sql.ErrNoRows) {
 			web.Error(w, http.StatusNotFound, ErrExerciseNotFound.Error())
