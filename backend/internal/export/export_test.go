@@ -25,6 +25,7 @@ func TestExport(t *testing.T) {
 			(20, 'own-20', 'Bench press', 'weight', '', 20), (21, 'own-21', 'Cycling', 'kilometres', '', 21), (22, 'own-22', 'Pool', 'reps', 'laps', 22);
 		INSERT INTO people (id, name, colour) VALUES (1, 'Zoë "Z"', '#ffffff'), (2, 'B', '#ffffff');
 		INSERT INTO step_goals VALUES (1, 2027, 3650000);
+		INSERT INTO weekly_goals VALUES (1, 1, 200), (1, 20, 2000000);
 		INSERT INTO daily_metrics (person_id, date, steps_auto, steps_manual, distance_km_auto) VALUES
 			(1, '2027-01-02', 9000, 9500, 6.4), (1, '2027-01-01', 8000, NULL, NULL), (2, '2027-01-01', 1, NULL, NULL);
 		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
@@ -53,9 +54,10 @@ func TestExport(t *testing.T) {
 		"days.csv": "date,steps,distance_km,corrected_by_hand\n2027-01-01,8000,,no\n2027-01-02,9500,6.4,yes\n",
 		"exercises.csv": "date,exercise,unit,set,amount,weight_kg\n2027-01-01,Push-ups,reps,1,12,\n2027-01-01,Push-ups,reps,2,10,\n2027-01-01,Plank,seconds,,90,\n" +
 			"2027-01-02,Bench press,reps,1,8,62.5\n2027-01-02,Cycling,metres,,12400,\n2027-01-02,Pool,laps,,30,\n",
-		"runs.csv":       "date,distance_km,seconds,average_pulse,note\n2027-01-01,5.25,1800,,\"cold, \"\"icy\"\"\"\n",
-		"races.csv":      "date,name,distance_km\n",
-		"step_goals.csv": "year,target\n2027,3650000\n",
+		"runs.csv":         "date,distance_km,seconds,average_pulse,note\n2027-01-01,5.25,1800,,\"cold, \"\"icy\"\"\"\n",
+		"races.csv":        "date,name,distance_km\n",
+		"step_goals.csv":   "year,target\n2027,3650000\n",
+		"weekly_goals.csv": "exercise,unit,target\nPush-ups,reps,200\nBench press,kg lifted,2000\n",
 	}
 	if len(archive.File) != len(want) {
 		t.Errorf("%d files", len(archive.File))

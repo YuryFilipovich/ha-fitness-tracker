@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/body"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
@@ -33,7 +34,16 @@ var files = []struct{ name, query string }{
 	{"races.csv", `SELECT date, name, distance_m / 1000.0 AS distance_km
 		FROM races WHERE person_id = ? ORDER BY date, id`},
 	{"step_goals.csv", `SELECT year, target FROM step_goals WHERE person_id = ? ORDER BY year`},
+	{"weekly_goals.csv", `SELECT x.name AS exercise,
+		CASE WHEN x.unit = 'kilometres' THEN 'metres' WHEN x.unit = 'weight' THEN 'kg lifted'
+		     WHEN x.count_name <> '' THEN x.count_name ELSE x.unit END AS unit,
+		CASE WHEN x.unit = 'weight' THEN g.target / 1000.0 ELSE g.target END AS target
+		FROM weekly_goals g JOIN exercises x ON x.id = g.exercise_id WHERE g.person_id = ? ORDER BY x.position, x.id`},
 }
+
+// measurements is only for the login they belong to, see package body.
+const measurements = `SELECT date, weight_g / 1000.0 AS weight_kg, waist_mm / 10.0 AS waist_cm
+	FROM body_measurements WHERE person_id = ? AND ha_user_id = ? ORDER BY date`
 
 // Register adds GET /api/people/{person}/export, a zip file with one CSV file per
 // kind of record.
@@ -45,7 +55,7 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 		}
 		var name string
 		// Built in memory, so that a failure can still be reported.
-		var body bytes.Buffer
+		var file bytes.Buffer
 		// Sleep is optional: it is left out for someone who never recorded any.
 		var sleeps bool
 		err := db.QueryRowContext(r.Context(), `SELECT name, sleep_sensor <> '' OR EXISTS (
@@ -55,11 +65,19 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 		if sleeps {
 			sleep = "sleep_min AS sleep_minutes,"
 		}
-		archive := zip.NewWriter(&body)
+		archive := zip.NewWriter(&file)
 		for _, f := range files {
 			if err == nil {
-				err = write(r, db, archive, f.name, strings.Replace(f.query, "%s", sleep, 1), person, now())
+				err = write(r, db, archive, f.name, strings.Replace(f.query, "%s", sleep, 1), now(), person)
 			}
+		}
+		// Anyone in the household can download these files, but not the measurements.
+		var owner string
+		if err == nil {
+			owner, err = body.Owner(r.Context(), db, person)
+		}
+		if err == nil && owner != "" {
+			err = write(r, db, archive, "measurements.csv", measurements, now(), person, owner)
 		}
 		if err == nil {
 			err = archive.Close()
@@ -72,14 +90,14 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment",
 			map[string]string{"filename": fmt.Sprintf("Fitness %s %s.zip", name, day.Of(now()))}))
-		if _, err := body.WriteTo(w); err != nil {
+		if _, err := file.WriteTo(w); err != nil {
 			log.Printf("write export: %v", err)
 		}
 	})
 }
 
-func write(r *http.Request, db *sql.DB, archive *zip.Writer, name, query string, person int64, now time.Time) error {
-	rows, err := db.QueryContext(r.Context(), query, person)
+func write(r *http.Request, db *sql.DB, archive *zip.Writer, name, query string, now time.Time, args ...any) error {
+	rows, err := db.QueryContext(r.Context(), query, args...)
 	if err != nil {
 		return err
 	}

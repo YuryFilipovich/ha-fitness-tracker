@@ -16,12 +16,15 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/badges"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/body"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/export"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/home"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/imports"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
@@ -74,6 +77,9 @@ func run() error {
 	household.Register(mux, db, time.Now)
 	badges.Register(mux, db, time.Now)
 	export.Register(mux, db, time.Now)
+	goals.Register(mux, db, time.Now)
+	body.Register(mux, db, time.Now)
+	imports.Register(mux, db, time.Now)
 	styles.Register(mux, db, styles.Allowed(env("FITNESS_OPTIONS", "/data/options.json")))
 	readings := metrics.New(db, client, time.Now)
 	readings.Register(mux)
