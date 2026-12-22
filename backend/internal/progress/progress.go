@@ -120,7 +120,8 @@ func Load(ctx context.Context, db *sql.DB, personID int64, from, to string) ([]D
 	return days, runs.Err()
 }
 
-// FirstDate is the earliest date with any record, or "" if there is none.
+// FirstDate is the earliest date with any record, or "" if there is none. Records
+// from before day.First, which older versions accepted, do not count.
 func FirstDate(ctx context.Context, db *sql.DB, personID int64) (string, error) {
 	var first sql.NullString
 	// Two separate lookups, so that each can stop at its first row.
@@ -130,7 +131,10 @@ func FirstDate(ctx context.Context, db *sql.DB, personID int64) (string, error) 
 				ORDER BY date LIMIT 1)
 			UNION ALL SELECT MIN(date) FROM exercise_entries WHERE person_id = ?1
 			UNION ALL SELECT MIN(date) FROM runs WHERE person_id = ?1)`, personID).Scan(&first)
-	return first.String, err
+	if first.Valid {
+		return max(first.String, day.First), err
+	}
+	return "", err
 }
 
 // Goals returns the yearly step goals by year.

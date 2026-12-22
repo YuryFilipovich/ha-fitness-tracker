@@ -32,8 +32,12 @@ func mustLoad(name string) *time.Location {
 // Of returns the local date of t as YYYY-MM-DD.
 func Of(t time.Time) string { return t.In(Location).Format(time.DateOnly) }
 
-// Valid reports whether s is a real date written as YYYY-MM-DD.
+// First is the earliest date that can be used. Progress and badges go through every
+// day since the first record, so a mistyped year such as 0202 would keep them busy.
+const First = "2000-01-01"
+
+// Valid reports whether s is a real date written as YYYY-MM-DD, from First on.
 func Valid(s string) bool {
 	_, err := time.Parse(time.DateOnly, s)
-	return err == nil
+	return err == nil && s >= First
 }

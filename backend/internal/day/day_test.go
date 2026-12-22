@@ -27,7 +27,7 @@ func TestOfFollowsWarsawIncludingClockChanges(t *testing.T) {
 
 func TestValid(t *testing.T) {
 	for s, want := range map[string]bool{
-		"2027-02-28": true, "2027-02-29": false, "2028-02-29": true, "2027-2-1": false, "": false,
+		"2027-02-28": true, "2027-02-29": false, "2028-02-29": true, "2027-2-1": false, "2000-01-01": true, "0202-12-22": false, "": false,
 	} {
 		if Valid(s) != want {
 			t.Errorf("Valid(%q) = %v", s, !want)

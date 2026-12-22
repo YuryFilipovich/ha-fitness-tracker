@@ -97,6 +97,9 @@ export const measures: { unit: Unit; name: string; example: string }[] = [
 export const sameStorage = (a: Unit, b: Unit) =>
   a === b || (a === 'metres' && b === 'kilometres') || (a === 'kilometres' && b === 'metres')
 
+/** The server takes no earlier dates. */
+export const firstDate = '2000-01-01'
+
 /** Moves a calendar date. Noon UTC keeps clock changes out of it. */
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T12:00:00Z`)

@@ -3,7 +3,7 @@
   import { api, explain } from '../api'
   import Dialog from '../Dialog.svelte'
   import { addDays } from '../exercises/log'
-  import { newKey } from '../key'
+  import { newKey, typedWhole } from '../key'
   import { shortDate } from '../progress'
   import { measures, type Household, type Measure, type Member } from './household'
 
@@ -61,9 +61,9 @@
   async function save(e: SubmitEvent) {
     e.preventDefault()
     if (busy) return
-    const goal = target.replace(/[\s.,]/g, '')
+    const goal = typedWhole(target)
     problem =
-      mode === 'together' && !/^\d+$/.test(goal)
+      mode === 'together' && !goal
         ? 'Enter the target as a whole number.'
         : invited.length === 0
           ? 'Choose at least one other person.'
@@ -79,7 +79,7 @@
             name: typedName.trim() || suggested,
             mode,
             measure,
-            target: mode === 'together' ? Number(goal) : null,
+            target: mode === 'together' ? goal : null,
             from,
             to,
             people: $state.snapshot(invited),

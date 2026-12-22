@@ -92,6 +92,7 @@ func TestRunsThatCannotBeRight(t *testing.T) {
 	for name, body := range map[string]string{
 		"tomorrow":        `{"key":"a","date":"2027-03-04","distance_m":5000,"seconds":1500}`,
 		"no such date":    `{"key":"a","date":"2027-02-30","distance_m":5000,"seconds":1500}`,
+		"half a year":     `{"key":"a","date":"0202-03-01","distance_m":5000,"seconds":1500}`,
 		"no distance":     `{"key":"a","date":"2027-03-01","distance_m":0,"seconds":1500}`,
 		"no time":         `{"key":"a","date":"2027-03-01","distance_m":5000,"seconds":0}`,
 		"minutes as secs": `{"key":"a","date":"2027-03-01","distance_m":5000,"seconds":25}`,

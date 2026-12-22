@@ -26,7 +26,8 @@ type handler struct {
 //	GET  /api/people/{person}/exercises
 //	POST /api/people/{person}/exercises        adds one, shown to this person only
 //	PUT  /api/people/{person}/exercises        {"ids": [...]} sets this person's order
-//	PUT  /api/people/{person}/exercises/{id}   changes it for everyone, or shows or hides it for this person
+//	PUT  /api/people/{person}/exercises/{id}         changes it for everyone
+//	PUT  /api/people/{person}/exercises/{id}/shown   {"shown": false} hides it for this person
 func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	h := handler{store: NewStore(db), now: now}
 	mux.HandleFunc("GET /api/people/{person}/exercise-days/{date}", h.getDay)
@@ -35,6 +36,7 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	mux.HandleFunc("POST /api/people/{person}/exercises", h.put)
 	mux.HandleFunc("PUT /api/people/{person}/exercises", h.order)
 	mux.HandleFunc("PUT /api/people/{person}/exercises/{id}", h.put)
+	mux.HandleFunc("PUT /api/people/{person}/exercises/{id}/shown", h.show)
 }
 
 func (h handler) today() string { return day.Of(h.now()) }

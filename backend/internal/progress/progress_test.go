@@ -147,6 +147,20 @@ func TestProgress(t *testing.T) {
 	get(t, db, now, "/api/people/x/progress", 404)
 }
 
+// Before 0.5.1 a mistyped year was saved. Every refresh then went through centuries.
+func TestMistypedYearIsLeftOut(t *testing.T) {
+	db := newDB(t)
+	if _, err := db.Exec(`
+		INSERT INTO people (id, name, colour) VALUES (1, 'A', '#ffffff');
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
+			(1, 1, '0202-12-22', 1, 12, '')`); err != nil {
+		t.Fatal(err)
+	}
+	if first, err := FirstDate(t.Context(), db, 1); err != nil || first != "2000-01-01" {
+		t.Errorf("first %q, %v", first, err)
+	}
+}
+
 func TestWeightsCountAsLifted(t *testing.T) {
 	db := newDB(t)
 	if _, err := db.Exec(`

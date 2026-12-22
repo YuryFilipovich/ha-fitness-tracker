@@ -1,11 +1,10 @@
 name: Release
 
-# Publishes the version in fitness_tracker/config.yaml once it is on main. A
-# version that is already published is left alone.
+# Tests every push to main, then publishes the version in fitness_tracker/config.yaml.
+# A version that is already published is left alone.
 on:
   push:
     branches: [main]
-    paths: [fitness_tracker/config.yaml, .github/workflows/release.yml]
   workflow_dispatch:
 
 concurrency: release

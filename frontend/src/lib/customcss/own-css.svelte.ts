@@ -69,14 +69,14 @@ class OwnCss {
     this.#showSaved()
   }
 
-  /** Saves the CSS on trial. */
+  /** Saves the CSS on trial. The trial stays in view until the server has it. */
   async keep() {
     if (!reachable()) {
       this.undo()
       this.problem = 'Not saved: this CSS hides buttons that are needed to change it back.'
       return
     }
-    this.#stop()
+    clearInterval(this.#timer)
     await this.#save(this.draft)
   }
 
@@ -114,6 +114,7 @@ class OwnCss {
       if (this.#person === person) this.#take(got)
     } catch (err) {
       if (this.#person !== person) return
+      this.#stop()
       this.problem = `Not saved. ${explain(err)}`
       this.#showSaved()
     } finally {
@@ -122,6 +123,7 @@ class OwnCss {
   }
 
   #take({ allowed, css }: Saved) {
+    this.#stop()
     this.allowed = allowed
     this.saved = this.draft = css
     this.hidden = false
@@ -161,7 +163,8 @@ function reachable(): boolean {
   const ok =
     all.length > 0 &&
     all.every((el) => {
-      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false
+      // Safari has it since 17.4. What can be clicked is checked below either way.
+      if (el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return false
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
       const box = el.getBoundingClientRect()
       if (box.width < 8 || box.height < 8) return false

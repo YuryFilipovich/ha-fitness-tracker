@@ -66,6 +66,15 @@ func TestExerciseList(t *testing.T) {
 		t.Errorf("order %v, %+v", order, list[1])
 	}
 
+	// Showing or hiding is one person's choice and changes nothing else.
+	list = call("PUT", "/api/people/1/exercises/1/shown", `{"shown":true}`, 200)
+	if !list[1].Shown || list[1].Name != "Press-ups" {
+		t.Errorf("shown again: %+v", list[1])
+	}
+	call("PUT", "/api/people/1/exercises/1/shown", `{"shown":false}`, 200)
+	call("PUT", "/api/people/1/exercises/1/shown", `{}`, 400)
+	call("PUT", "/api/people/1/exercises/99/shown", `{"shown":true}`, 404)
+
 	// The other person sees the new name, but keeps their own choice and order.
 	other := call("GET", "/api/people/2/exercises", "", 200)
 	if other[0].Name != "Press-ups" || !other[0].Shown || other[8].Name != "Pull-ups" || other[8].Shown {

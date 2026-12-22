@@ -20,6 +20,11 @@ var stored = map[string]string{
 	"reps": "count", "seconds": "seconds", "metres": "metres", "kilometres": "metres", "weight": "count and grams",
 }
 
+// entriesOfX finds anyone's records of the exercise x. It goes person by person,
+// because the indexes start with the person; CROSS JOIN keeps SQLite to that order.
+const entriesOfX = `SELECT 1 FROM people p CROSS JOIN exercise_entries e
+	WHERE e.person_id = p.id AND e.exercise_id = x.id`
+
 // ListItem is an exercise as one person sees it in Settings.
 type ListItem struct {
 	Exercise
@@ -35,7 +40,7 @@ func (h handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := h.store.db.QueryContext(r.Context(), `
 		SELECT x.id, x.slug, x.name, x.unit, x.count_name, x.hint, ifnull(c.shown, NOT x.hidden),
-		       EXISTS (SELECT 1 FROM exercise_entries e WHERE e.exercise_id = x.id)
+		       EXISTS (` + entriesOfX + `)
 		  FROM exercises x
 		  LEFT JOIN exercise_choices c ON c.exercise_id = x.id AND c.person_id = ?
 		 ORDER BY ifnull(c.position, x.position), x.id`, person)
@@ -110,8 +115,8 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 		var unit string
 		var used bool
 		id, _ = strconv.ParseInt(text, 10, 64)
-		err = tx.QueryRow(`SELECT unit, EXISTS (SELECT 1 FROM exercise_entries WHERE exercise_id = exercises.id)
-			FROM exercises WHERE id = ?`, id).Scan(&unit, &used)
+		err = tx.QueryRow(`SELECT unit, EXISTS (` + entriesOfX + `)
+			FROM exercises x WHERE id = ?`, id).Scan(&unit, &used)
 		if errors.Is(err, sql.ErrNoRows) {
 			web.Error(w, http.StatusNotFound, ErrExerciseNotFound.Error())
 			return
@@ -153,6 +158,38 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		web.ServerError(w, err)
+		return
+	}
+	h.list(w, r)
+}
+
+// show shows or hides an exercise for this person. It leaves the name and the rest
+// alone, because someone else may have changed them since this list was read.
+func (h handler) show(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.FromPath(w, r, h.store.db)
+	if !ok {
+		return
+	}
+	var in struct {
+		Shown *bool `json:"shown"`
+	}
+	if !web.Decode(w, r, &in) {
+		return
+	}
+	if in.Shown == nil {
+		web.Error(w, http.StatusBadRequest, "The request must hold shown.")
+		return
+	}
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	res, err := h.store.db.ExecContext(r.Context(), `INSERT INTO exercise_choices (person_id, exercise_id, shown)
+		SELECT ?, id, ? FROM exercises WHERE id = ?
+		ON CONFLICT DO UPDATE SET shown = excluded.shown`, person, *in.Shown, id)
+	if err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		web.Error(w, http.StatusNotFound, ErrExerciseNotFound.Error())
 		return
 	}
 	h.list(w, r)

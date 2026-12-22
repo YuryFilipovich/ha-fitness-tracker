@@ -29,15 +29,23 @@ func New(db *sql.DB, src Source, now func() time.Time) *Service {
 	return &Service{db: db, src: src, now: now, status: map[statusKey]statusEntry{}}
 }
 
-// Run polls until ctx is cancelled. A failed poll is logged and tried again.
+// Run polls until ctx is cancelled. A failed poll is tried again. The log gets one
+// line when reading starts to fail and one when it works again, not one a minute.
 func (s *Service) Run(ctx context.Context) {
 	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
+	failing := false
 	for {
 		pollCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		if err := s.Poll(pollCtx); err != nil && ctx.Err() == nil {
-			log.Printf("sensors not read, trying again in a minute: %v", err)
+		err := s.Poll(pollCtx)
+		switch {
+		case ctx.Err() != nil:
+		case err != nil && !failing:
+			log.Printf("sensors not read, trying again every minute: %v", err)
+		case err == nil && failing:
+			log.Print("sensors are read again")
 		}
+		failing = err != nil
 		cancel()
 		select {
 		case <-ctx.Done():

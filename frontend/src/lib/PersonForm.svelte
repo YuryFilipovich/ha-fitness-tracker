@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import { api, explain } from './api'
+  import { typedWhole } from './key'
   import type { Person, Sensor } from './people'
 
   let {
@@ -60,9 +61,8 @@
   async function save(e: SubmitEvent) {
     e.preventDefault()
     error = ''
-    // People paste goals such as "5 000 000" or "5,000,000".
-    const digits = goal.replace(/[\s.,]/g, '')
-    if (digits && !/^\d+$/.test(digits)) {
+    const target = typedWhole(goal)
+    if (Number.isNaN(target)) {
       error = 'Enter the step goal as a whole number, or leave it empty.'
       return
     }
@@ -76,7 +76,7 @@
           step_sensor: stepSensor,
           distance_sensor: distanceSensor,
           sleep_sensor: sleepSensor,
-          step_goal: digits ? Number(digits) : null,
+          step_goal: target,
         },
       })
       onsaved(saved)

@@ -4,9 +4,9 @@
 
 {#if ownCss.left}
   <div class="bar" role="group" aria-label="CSS on trial">
-    <span>Keep this look? It goes back in {ownCss.left} s.</span>
-    <button type="button" onclick={() => ownCss.undo()}>Undo</button>
-    <button type="button" class="keep" onclick={() => ownCss.keep()}>Keep</button>
+    <span>{ownCss.busy ? 'Saving…' : `Keep this look? It goes back in ${ownCss.left} s.`}</span>
+    <button type="button" disabled={ownCss.busy} onclick={() => ownCss.undo()}>Undo</button>
+    <button type="button" class="keep" disabled={ownCss.busy} onclick={() => ownCss.keep()}>Keep</button>
   </div>
 {/if}
 
@@ -40,6 +40,9 @@
     background: none;
     color: inherit;
     font-weight: 700;
+  }
+  button:disabled {
+    opacity: 0.5;
   }
   .keep {
     background: var(--accent);

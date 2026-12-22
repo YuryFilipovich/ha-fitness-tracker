@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { addDays, formatDate } from './log'
+  import { addDays, firstDate, formatDate } from './log'
 
   let { date, today, disabled, onchange }: {
     date: string
@@ -28,12 +28,15 @@
     <input
       type="date"
       aria-label="Other day"
+      min={firstDate}
       max={today}
       value={date}
       {disabled}
       onclick={openPicker}
       onchange={(e) => {
         const picked = e.currentTarget.value
+        // On a PC the year is typed digit by digit: 0002, 0020, 0202.
+        if (picked && picked < firstDate) return
         if (picked && picked <= today) onchange(picked)
         else e.currentTarget.value = date
       }}

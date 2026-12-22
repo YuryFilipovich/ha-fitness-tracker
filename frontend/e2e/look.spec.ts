@@ -30,6 +30,11 @@ test('own CSS is tried, kept and removed again', async ({ page, request }) => {
   // The trial goes on while looking around.
   await tab(page, 'Today').tap()
   expect(await radius(page)).toBe('3px')
+  // Keep stays in view until it is really saved, so that nobody leaves too early.
+  await page.route('**/css', async (route) => {
+    if (route.request().method() === 'PUT') await new Promise((done) => setTimeout(done, 1500))
+    await route.continue()
+  })
   await button(page, 'Keep').tap()
   await expect(button(page, 'Keep')).toBeHidden()
   await page.reload()

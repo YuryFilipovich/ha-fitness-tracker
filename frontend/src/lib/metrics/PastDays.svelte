@@ -2,6 +2,7 @@
   import { tick, untrack } from 'svelte'
   import { api, explain } from '../api'
   import { clock } from '../clock.svelte'
+  import { firstDate } from '../exercises/log'
 
   type Field = 'steps' | 'distance_km' | 'sleep_min'
   type Day = {
@@ -103,7 +104,7 @@
   /** Opens any past date, also one that is not in the list. */
   function pick(e: Event & { currentTarget: HTMLInputElement }) {
     const date = e.currentTarget.value
-    if (!date || date >= today) return
+    if (date < firstDate || date >= today) return // also while the year is being typed
     run(() => show(date))
   }
 
@@ -247,7 +248,7 @@
   {#if days.length}
     <div class="more">
       <button class="btn" disabled={busy || shown + PAGE > 365} onclick={earlier}>Earlier days</button>
-      <label class="muted small">Or open a date <input type="date" max={shift(today, -1)} onchange={pick} /></label>
+      <label class="muted small">Or open a date <input type="date" min={firstDate} max={shift(today, -1)} onchange={pick} /></label>
     </div>
   {/if}
 </section>

@@ -58,8 +58,11 @@
 </script>
 
 {#if error}
-  <p class="error" role="alert">{error}</p>
-{:else if runs}
+  <p class="error" role="alert">
+    {error} <button type="button" class="btn" onclick={load}>Try again</button>
+  </p>
+{/if}
+{#if runs}
   <ul aria-label="Runs">
     {#each ofDay as r (r.id)}
       <li>

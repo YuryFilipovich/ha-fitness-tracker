@@ -33,10 +33,7 @@
     }
   }
 
-  const toggle = (x: ListItem) => {
-    const { name, unit, count_name, hint } = x
-    return put(`${path}/${x.id}`, { name, unit, count_name, hint, shown: !x.shown })
-  }
+  const toggle = (x: ListItem) => put(`${path}/${x.id}/shown`, { shown: !x.shown })
 
   function move(i: number, by: number) {
     const ids = list.map((x) => x.id)
