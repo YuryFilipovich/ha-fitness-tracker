@@ -218,7 +218,7 @@
           <Today {person} {progress} {refreshes} onsaved={() => refresh()} onopen={(date) => go('days', date)} />
         {:else if view === 'progress'}
           {#if progress}
-            <Progress personId={person.id} {progress} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
+            <Progress personId={person.id} own={me.user !== null && me.person_id === person.id} {progress} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}

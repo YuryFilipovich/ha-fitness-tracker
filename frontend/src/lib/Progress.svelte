@@ -4,6 +4,7 @@
   import Pace from './charts/Pace.svelte'
   import Spark from './charts/Spark.svelte'
   import Badges from './Badges.svelte'
+  import BodyCard from './body/BodyCard.svelte'
   import Icon from './Icon.svelte'
   import {
     amount,
@@ -25,8 +26,10 @@
   import { MediaQuery } from 'svelte/reactivity'
   import Streaks from './Streaks.svelte'
 
-  let { personId, progress, sleep: tracksSleep, onopen }: {
+  let { personId, own, progress, sleep: tracksSleep, onopen }: {
     personId: number
+    /** The person's own login is looking, so measurements may be shown. */
+    own: boolean
     progress: Progress
     /** Without a sleep sensor, sleep is left out. */
     sleep: boolean
@@ -230,6 +233,8 @@
     {/if}
   </div>
 
+  {#if own}<div class="wide body"><BodyCard {personId} /></div>{/if}
+
   <section data-part="records" class="card wide" aria-label="Records">
     <h2>Records</h2>
     {#if records.length}
@@ -259,6 +264,11 @@
   .grid > * {
     display: grid;
     min-width: 0;
+  }
+  /* Without measurements the card is empty and must not leave a gap. */
+  .body:empty,
+  .body:not(:has(*)) {
+    display: none;
   }
   section.card {
     gap: 1rem;

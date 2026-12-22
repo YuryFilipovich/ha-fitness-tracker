@@ -36,6 +36,7 @@
   let saving = $state(false)
   let toast = $state<Toast | null>(null)
   let adding = $state(false)
+  let section = $state<HTMLElement>()
 
   const exercise = $derived(day?.exercises.find((x) => x.slug === open))
   // On a PC the form opens beside the list instead of replacing it.
@@ -114,6 +115,14 @@
     toast = null
     flushSync(() => (open = slug))
     if (!wide.current) window.scrollTo(0, 0)
+  }
+
+  /** Opens an exercise from outside this list. */
+  export function edit(slug: string) {
+    if (saving || loading || !day?.exercises.some((x) => x.slug === slug)) return
+    openForm(slug)
+    // On a PC the form opens beside the list, which can be further down.
+    if (wide.current) section?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }
 
   const put = (date: string, slug: string, log: Log, expected: Log) =>
@@ -197,7 +206,7 @@
   {/key}
 {/snippet}
 
-<section data-part="exercises" aria-label="Exercises">
+<section bind:this={section} data-part="exercises" aria-label="Exercises">
   {#if exercise && !wide.current}
     <header>
       <button type="button" class="back" aria-label="Back" onclick={() => (open = null)}>‹</button>

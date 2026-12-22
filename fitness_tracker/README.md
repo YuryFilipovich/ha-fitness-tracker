@@ -17,8 +17,8 @@ All sensors are optional. They usually come from the Home Assistant app on your 
 
 ## Screens
 
-- **Today** shows your steps, last night's sleep, your exercises and your runs. Log an exercise as sets or as one total, and use the timer for holds such as a plank. **Yesterday** and **Other day** change earlier days.
-- **Progress** shows your goal, streaks, graphs, records and badges. A day is active when you reach the daily step target, or log an exercise or a run.
+- **Today** shows your steps, last night's sleep, your exercises and your runs. Log an exercise as sets or as one total, and use the timer for holds such as a plank. **Yesterday** and **Other day** change earlier days. With weekly goals, each one has a ring that fills from Monday to Sunday; choose it to log that exercise.
+- **Progress** shows your goal, streaks, graphs, records and badges. A day is active when you reach the daily step target, or log an exercise or a run. **Weight and waist** are here too once you turn them on: the dots are your entries, the line is the average of seven days.
 - **Running** shows your pace, your records and a countdown to your race. Runs are typed in, because Home Assistant does not receive workouts from the phone.
 - **Together** shows everyone who takes part side by side, and lets them start challenges. It appears once you turn on the comparison in Settings.
 - **Wrapped** shows your year as cards that you can save as images. It appears on 15 December 2027 and opens on 15 December of each later year.
@@ -27,16 +27,28 @@ All sensors are optional. They usually come from the Home Assistant app on your 
 ## Settings for each person
 
 - **Running** can be switched off. Saved runs are kept and still count for streaks.
+- **Weekly goals** are off until you turn them on. Then enter a goal for the exercises you choose: minutes for time, and kilograms lifted (repetitions times weight) for weights.
+- **Weight and waist** are off until you turn them on. Only the Home Assistant login that is linked to you can do that and see them, so they do not work for a profile without a login.
 - **Compare with the household** is off until each person turns it on. A profile linked to a login can only be joined from that login.
 - **Exercises:** choose which ones you see, and in which order. Your own can be measured by count, time, distance, or weight with repetitions. **+ Your own exercise** on Today adds one too.
 - **Look:** change the app for yourself with your own CSS. New CSS is tried for 30 seconds and goes back by itself if it is not kept. It cannot load anything from other servers. [Names and colours to use](https://github.com/YuryFilipovich/ha-fitness-tracker/blob/main/docs/custom-css.md).
-- **Your records:** download everything saved for you as CSV files.
+- **Your records:** download everything saved for you as CSV files, or import past days, see below.
 
 If someone's CSS makes the app unusable, turn off **Allow own CSS** on this app's **Configuration** tab in Home Assistant and restart the app.
 
+## Import past days
+
+Settings, **Your records**, **Import past days** reads steps, distance and sleep from the export of Apple Health, Samsung Health, Garmin, Fitbit or Google Fit, or from a CSV file. The window explains how to get each file.
+
+- The file stays on the device you choose it on. Only the totals of each day go to Home Assistant.
+- Only empty days are filled, unless you allow more. Values corrected by hand have a question of their own.
+- An import can be undone at any later time. Corrections and sensor values that came after it stay.
+- Apple Health often holds a walk twice, from the iPhone and from the watch. The app counts it once, so totals can differ a little from Health.
+- A backup of Health Connect cannot be read.
+
 ## Your data
 
-- Everyone who can open the app sees and can edit every profile.
+- Everyone who can open the app sees and can edit every profile. Weight and waist are the exception: only the login they belong to sees them, also in the download. Anyone who uses that same login, or can open a Home Assistant backup, can read them too.
 - All data stays in the app's own storage and is part of Home Assistant backups. The app stops for a moment during a backup so that the file is copied cleanly.
 - Uninstalling the app deletes its data.
 

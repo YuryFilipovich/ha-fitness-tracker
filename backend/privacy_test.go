@@ -114,12 +114,12 @@ func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
 				}
 			}
 			for _, path := range []string{
-				"me", "people", "people/1/progress", "people/1/wrapped", "people/1/wrapped/2027", "people/1/wrapped?year=2027", "people/1/household",
-				"people/2/household", "people/1/badges", "people/1/runs", "people/1/export", "people/1/weekly-goals", "people/1/imports",
-				"people/1/exercises", "people/1/exercise-days/2027-12-19", "people/1/days",
+				"me", "people", "people/1/progress", "people/1/wrapped?year=2027", "people/1/household", "people/2/household",
+				"people/1/badges", "people/1/running", "people/1/export", "people/1/weekly-goals", "people/1/imports",
+				"people/1/exercises", "people/1/exercise-days/2027-12-19", "people/1/days", "people/1/sensor-status",
 			} {
-				if code, out := call(user, "GET", path, ""); holds(out) || code >= 500 {
-					t.Errorf("%s: %q can read measurements at %s (%d)", when, user, path, code)
+				if code, out := call(user, "GET", path, ""); code != 200 || holds(out) {
+					t.Errorf("%s: %q at %s got %d %s", when, user, path, code, out)
 				}
 			}
 		}
@@ -156,11 +156,14 @@ func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
 	if _, out := call("ann", "PUT", "people/1/body", `{"on":false}`); holds(out) || !strings.Contains(out, `"saved":1`) {
 		t.Errorf("switched off: %s", out)
 	}
-	for in, want := range map[string]int{
-		`{"weight_g":805}`: 400, `{"waist_mm":85}`: 400, `{"weight_g":80500}`: 200, `{"waist_mm":null}`: 200,
+	for _, c := range []struct {
+		in   string
+		want int
+	}{
+		{`{"weight_g":805}`, 400}, {`{"waist_mm":85}`, 400}, {`{"weight_g":80500}`, 200}, {`{"waist_mm":null}`, 200},
 	} {
-		if code, _ := call("ann", "PUT", "people/1/body/2027-12-19", in); code != want {
-			t.Errorf("%s got %d", in, code)
+		if code, _ := call("ann", "PUT", "people/1/body/2027-12-19", c.in); code != c.want {
+			t.Errorf("%s got %d", c.in, code)
 		}
 	}
 	if code, _ := call("ann", "PUT", "people/1/body/2027-12-21", `{"weight_g":80500}`); code != 400 {

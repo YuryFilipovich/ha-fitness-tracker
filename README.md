@@ -18,9 +18,12 @@ The people and numbers in the pictures are invented.
 
 - **Steps, distance and sleep** come from sensors that Home Assistant already has, such as those of its phone app. Past days can be corrected or typed in by hand.
 - **Exercises** are logged as sets or as one total, with a timer for holds such as a plank. Eight are included. Add your own, measured by count, time, distance, or weight with repetitions.
+- **Weekly goals** give an exercise a target for the week, such as 200 push-ups or 30 km of cycling, with a ring that fills on Today.
 - **Running** shows kilometres per week and month, pace and records, and counts down to your race with an estimated finish time. Runs are typed in.
 - **Progress** compares your steps with an even pace to your goal, and adds graphs, a calendar of active days, streaks, records and badges.
+- **Weight and waist** get a trend line, visible only to the Home Assistant login they belong to.
 - **Together** puts the household side by side. Challenge each other, or work towards one shared target. A fair measure compares everyone with their own usual steps, so different goals do not matter.
+- **Import** brings in past steps, distance and sleep from Apple Health, Samsung Health, Garmin, Fitbit, Google Fit or a CSV file. It shows what would change first, and can be undone.
 - **Wrapped** turns the year into cards that you can save as images. It opens every year on 15 December, for the first time in 2027.
 
 It works on a phone and on a PC, in a dark and a light look that follows your device.
@@ -35,6 +38,8 @@ Each person decides what the app shows them, in **Settings**:
 
 - **Sensors and step goal:** all optional. Without a sleep sensor, sleep is left out everywhere.
 - **Exercises:** choose which ones you see, and in which order.
+- **Weekly goals:** off until you turn them on, and only for the exercises you choose.
+- **Weight and waist:** off until you turn them on. Needs a Home Assistant login linked to you.
 - **Running:** can be switched off. Saved runs are kept.
 - **Comparison and challenges:** off until you turn them on. Each challenge has to be accepted.
 - **Look:** change it with [your own CSS](docs/custom-css.md), just for you.
@@ -57,7 +62,7 @@ New versions show an **Update** button in Home Assistant. See the [guide](fitnes
 ## Your data
 
 - Records are part of Home Assistant backups. Uninstalling the app deletes them.
-- Everyone who can open the app sees and can edit every profile. It is made for people who trust each other.
+- Everyone who can open the app sees and can edit every profile. It is made for people who trust each other. The one exception is weight and waist, which only the login they belong to can see. They are still part of the backups, so whoever can open a backup can read them.
 - This repository holds only code. Never put real sensor names, addresses or health data in an issue, a commit or a test; tests use `sensor.example_*`.
 
 ## Develop

@@ -28,6 +28,7 @@ Most changes need only these. Set them on `:root`. A value set there applies to 
 | `--exercise` | Exercises in graphs |
 | `--sleep` | Sleep in graphs |
 | `--run` | Runs in graphs |
+| `--body` | Weight and waist in graphs |
 | `--radius` | Rounded corners of cards |
 | `--font` | Typeface, as a `font-family` list |
 
@@ -42,13 +43,14 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `main` | Everything below or above the tabs |
 | `dialog` | A window over the page |
 | `message` | The short message with **Undo** |
-| `steps`, `sleep`, `exercises` | Today |
+| `steps`, `sleep`, `weekly-goals`, `exercises` | Today |
 | `streaks`, `badges`, `goal`, `active-days`, `records` | Streaks, badges and progress |
 | `chart` | A graph with bars |
+| `body` | Weight and waist on Progress |
 | `race`, `run-totals`, `pace`, `runs`, `run-records` | Running |
 | `challenge`, `comparison` | Together |
 | `past-day` | Days |
-| `person`, `running-switch`, `household`, `exercise-list`, `own-css`, `export`, `login` | Settings |
+| `person`, `running-switch`, `household`, `goal-settings`, `body-switch`, `exercise-list`, `own-css`, `export`, `import`, `login` | Settings |
 | `wrapped` | Wrapped, around the cards |
 
 The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The tabs are `today`, `progress`, `running`, `together`, `wrapped`, `days` and `settings`.

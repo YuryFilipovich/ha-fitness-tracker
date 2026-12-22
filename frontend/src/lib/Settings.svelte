@@ -1,9 +1,12 @@
 <script lang="ts">
   import PersonForm from './PersonForm.svelte'
+  import BodySwitch from './body/BodySwitch.svelte'
   import ExerciseSettings from './exercises/ExerciseSettings.svelte'
+  import GoalSettings from './goals/GoalSettings.svelte'
   import type { Household } from './household/household'
   import OwnCss from './customcss/OwnCss.svelte'
   import JoinSwitch from './household/JoinSwitch.svelte'
+  import ImportCard from './importer/ImportCard.svelte'
   import { visible, type Me, type Person } from './people'
   import RunningSwitch from './running/RunningSwitch.svelte'
 
@@ -32,6 +35,8 @@
     onlink: (id: number) => void
   } = $props()
 
+  /** Goes up when the list of exercises changed, so that the weekly goals follow. */
+  let listed = $state(0)
   let editing = $state<number | 'new' | null>(null)
   const mine = $derived(people.find((p) => p.id === me.person_id))
 
@@ -65,7 +70,11 @@
   <button class="btn" onclick={() => (editing = 'new')}>Add a person</button>
 {/if}
 
-<h2 class="next">Running</h2>
+<h2 class="next">What you track</h2>
+{#key person.id}
+  <GoalSettings {person} exercises={listed} onchange={onexercises} />
+  <BodySwitch {person} {me} />
+{/key}
 <RunningSwitch {person} onchange={onrunning} />
 
 {#if household}
@@ -74,7 +83,7 @@
 {/if}
 
 <h2 class="next">Exercises</h2>
-{#key person.id}<ExerciseSettings {person} onchange={onexercises} />{/key}
+{#key person.id}<ExerciseSettings {person} onchange={() => { listed++; onexercises() }} />{/key}
 
 <h2 class="next">Look</h2>
 <OwnCss owner={mine?.name ?? ''} />
@@ -86,6 +95,7 @@
   </p>
   <a class="btn" href="api/people/{person.id}/export" download>Download {person.name}’s records</a>
 </div>
+{#key person.id}<ImportCard {person} {me} onchange={onexercises} />{/key}
 
 <h2 class="next">This login</h2>
 <div data-part="login" class="card login">
