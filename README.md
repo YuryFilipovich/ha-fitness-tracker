@@ -21,6 +21,8 @@ The people and numbers in the pictures are invented.
 - **Running** shows kilometres per week and month, pace and records, and counts down to your race with an estimated finish time. Runs are typed in.
 - **Progress** compares your steps with an even pace to your goal, and adds graphs, a calendar of active days, streaks, records and badges.
 - **Together** puts the household side by side. Challenge each other, or work towards one shared target. A fair measure compares everyone with their own usual steps, so different goals do not matter.
+- **Weekly summary** shows your week at a glance every Sunday evening, compared with the week before.
+- **Home Assistant** gets sensors for your day, such as steps left and your streak, for dashboards and automations. Reminders go to your own phone, and only when there is something left to do.
 - **Wrapped** turns the year into cards that you can save as images. It opens every year on 15 December, for the first time in 2027.
 
 It works on a phone and on a PC, in a dark and a light look that follows your device.
@@ -37,6 +39,7 @@ Each person decides what the app shows them, in **Settings**:
 - **Exercises:** choose which ones you see, and in which order.
 - **Running:** can be switched off. Saved runs are kept.
 - **Comparison and challenges:** off until you turn them on. Each challenge has to be accepted.
+- **Weekly summary, sensors and reminders:** off until you turn them on. Choose your own phone, the times and which reminders you want.
 - **Look:** change it with [your own CSS](docs/custom-css.md), just for you.
 - **Your records:** download everything as CSV files.
 
