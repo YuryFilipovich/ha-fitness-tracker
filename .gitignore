@@ -1,0 +1,10 @@
+node_modules/
+/backend/ui/dist/*
+!/backend/ui/dist/.gitkeep
+/build/
+*.db
+*.db-*
+# Private: the specification names real sensors
+*specification*.md
+test-results/
+playwright-report/

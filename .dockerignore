@@ -1,0 +1,6 @@
+*
+!backend
+!frontend
+backend/ui/dist/*
+!backend/ui/dist/.gitkeep
+frontend/node_modules

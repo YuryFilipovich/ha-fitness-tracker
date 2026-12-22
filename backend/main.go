@@ -1,0 +1,102 @@
+// Fitness Tracker is a Home Assistant app that serves its API and screens.
+package main
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"log"
+	"net/http"
+	"net/netip"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ha"
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/ingress"
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/people"
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/store"
+	"github.com/yuryfilipovich/fitness-tracker/backend/internal/web"
+	"github.com/yuryfilipovich/fitness-tracker/backend/ui"
+)
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	// The defaults are the real Home Assistant values. The variables exist for
+	// development only.
+	allowed, err := netip.ParseAddr(env("FITNESS_ALLOWED_ADDR", ingress.SupervisorAddr.String()))
+	if err != nil {
+		return err
+	}
+	db, err := store.Open(env("FITNESS_DB", "/data/fitness.db"))
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	client := ha.New(env("FITNESS_HA_URL", ha.DefaultURL), os.Getenv("SUPERVISOR_TOKEN"))
+
+	mux := http.NewServeMux()
+	people.Register(mux, db, client, time.Now)
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		web.Error(w, http.StatusNotFound, "Not found.")
+	})
+	mux.Handle("/", static(ui.Files()))
+
+	srv := &http.Server{
+		Addr:              env("FITNESS_LISTEN", ":8099"),
+		Handler:           ingress.Guard(allowed, mux),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+	}
+	failed := make(chan error, 1)
+	go func() { failed <- srv.ListenAndServe() }()
+	log.Printf("Fitness Tracker is listening on %s", srv.Addr)
+
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
+	// Home Assistant allows 10 seconds, also before a backup.
+	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdown); err != nil && !errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	log.Print("Fitness Tracker stopped")
+	return nil
+}
+
+func env(name, fallback string) string {
+	if v := os.Getenv(name); v != "" {
+		return v
+	}
+	return fallback
+}
+
+// static serves the screens. Files under assets/ have a hash in their name, so
+// phones may keep them; the page itself is checked every time, so an update
+// shows at once.
+func static(files fs.FS) http.Handler {
+	server := http.FileServerFS(files)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		server.ServeHTTP(w, r)
+	})
+}
