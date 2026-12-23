@@ -249,13 +249,24 @@ func (s *Services) get(ctx context.Context, address string, into any) error {
 		return ctx.Err()
 	case <-time.After(time.Until(s.last.Add(s.gap))):
 	}
-	defer func() { s.last = time.Now() }()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("User-Agent", s.agent)
 	res, err := s.client.Do(req)
+	if err == nil && res.StatusCode != http.StatusOK && res.StatusCode != http.StatusBadRequest {
+		// A busy server often answers a moment later.
+		log.Printf("route search: %s answered %s, asking once more", req.URL.Host, res.Status)
+		res.Body.Close()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(2 * s.gap):
+		}
+		res, err = s.client.Do(req)
+	}
+	s.last = time.Now()
 	if err != nil {
 		// The error would hold the address with the places in it.
 		var where *url.Error

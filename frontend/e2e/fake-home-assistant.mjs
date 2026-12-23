@@ -42,6 +42,7 @@ function snapshot() {
 const places = [
   { name: 'Gdynia', display_name: 'Gdynia, Pomeranian Voivodeship, Poland', lat: '54.5164', lon: '18.5403' },
   { name: 'Karlskrona', display_name: 'Karlskrona, Blekinge County, Sweden', lat: '56.1612', lon: '15.5869' },
+  { name: 'Karlskrona', display_name: 'Karlskrona, Example County, Elsewhere', lat: '40.1', lon: '-90.2' },
 ]
 /** Straight lines on land with a ferry between them, packed like the real server does. */
 function wayBetween(ends) {

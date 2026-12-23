@@ -126,7 +126,7 @@ func (h handler) places(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.outside.search(r.Context(), in.Text)
 	if err != nil {
-		h.refuse(w, err, http.StatusBadGateway)
+		h.refuse(w, err, web.StatusElsewhere)
 		return
 	}
 	web.JSON(w, http.StatusOK, list)
@@ -172,7 +172,7 @@ func (h handler) findRoute(w http.ResponseWriter, r *http.Request) {
 	}
 	legs, err := h.outside.route(r.Context(), from, to)
 	if err != nil {
-		h.refuse(w, err, http.StatusBadGateway)
+		h.refuse(w, err, web.StatusElsewhere)
 		return
 	}
 	h.keep(w, r, person, in.Key, in.Start.Name, in.End.Name, legs)

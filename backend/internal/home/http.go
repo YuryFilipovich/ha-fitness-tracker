@@ -298,7 +298,7 @@ func (s *Service) test(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		log.Printf("test notification: %v", err)
-		web.Error(w, http.StatusBadGateway, "Home Assistant could not send the notification. The app log has the details.")
+		web.Error(w, web.StatusElsewhere, "Home Assistant could not send the notification. The app log has the details.")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

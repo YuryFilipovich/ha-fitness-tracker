@@ -138,15 +138,17 @@ test('an own route from a search, with milestones, becomes a race', async ({ pag
   const form = page.getByRole('dialog')
   await form.getByRole('button', { name: /^Race/ }).tap()
   await form.getByRole('button', { name: 'Make your own route' }).tap()
-  await expect(form.getByText('This asks two public servers')).toBeVisible()
+  await expect(form.getByText('These public OpenStreetMap servers')).toBeVisible()
   await form.getByRole('textbox', { name: 'From' }).fill('Nowhere')
   await form.getByRole('button', { name: 'Find from' }).tap()
   await expect(form.getByRole('alert')).toContainText('Nothing found')
   for (const [end, town] of [['From', 'Gdynia'], ['To', 'Karlskrona']]) {
     await form.getByRole('textbox', { name: end }).fill(town)
     await form.getByRole('button', { name: `Find ${end.toLowerCase()}` }).tap()
-    await form.getByRole('button', { name: new RegExp(`^${town}`) }).tap()
   }
+  // The only place found is taken at once. Of several, one is chosen.
+  await expect(form.getByRole('button', { name: 'Change Gdynia' })).toBeVisible()
+  await form.getByRole('button', { name: /^Karlskrona.*Sweden/ }).tap()
   await form.getByRole('button', { name: 'Find the way on foot' }).tap()
 
   // 30% of the way is on land. The ferry adds nothing.
@@ -203,7 +205,7 @@ test('an own route from a GPX file', async ({ page, request }) => {
   await button(page, 'Choose a route').tap()
   const form = page.getByRole('dialog')
   await form.getByRole('button', { name: 'Make your own route' }).tap()
-  await form.getByRole('button', { name: /^From a file/ }).tap()
+  await form.getByRole('button', { name: 'GPX file' }).tap()
   const file = (text: string) => ({ name: 'walk.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(text) })
   await form.getByLabel(/^GPX file/).setInputFiles(file('<gpx></gpx>'))
   await form.getByLabel('Name of the start').fill('Home')

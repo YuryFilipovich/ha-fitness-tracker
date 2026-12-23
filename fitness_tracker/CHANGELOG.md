@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.3
+
+- Fixed: finding places and ways for your own route failed for everyone with a message about an unknown certificate. The published app had no list of trusted certificates.
+- When something outside the app fails, the message now says so, instead of "The app is not running".
+- The windows for a new journey and for your own route are easier to use: routes in two columns on a PC, the title and the main button always in view, and a place is taken at once when it is the only one found.
+
 ## 0.9.2
 
 A check of the whole app. Nothing you saved changes.

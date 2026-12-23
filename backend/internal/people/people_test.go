@@ -14,6 +14,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
 
 type noSensors struct{}
@@ -127,7 +128,7 @@ func TestLoginLink(t *testing.T) {
 
 func TestSensorListFailureIsReported(t *testing.T) {
 	call := newCaller(t, time.Now())
-	if code, body := call("u1", "GET", "/api/sensors", ""); code != 502 || body["error"] == "" {
+	if code, body := call("u1", "GET", "/api/sensors", ""); code != web.StatusElsewhere || body["error"] == "" {
 		t.Errorf("got %d %v", code, body)
 	}
 }

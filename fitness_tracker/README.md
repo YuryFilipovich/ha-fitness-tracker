@@ -103,8 +103,8 @@ Turn on **Virtual journeys** in Settings, open **Journey** and choose one of ele
 
 Press **Make your own route** when you choose the route of a new journey.
 
-- **Between two places:** type where to start and where to end, and the app finds a way on foot. For this it asks two public servers of the OpenStreetMap community, `nominatim.openstreetmap.org` for places and `routing.openstreetmap.de` for the way. They get what you type, the two places you choose and the internet address of your home, but no names and none of your records. This happens only when you press those buttons. Ferries on the way add no distance.
-- **From a file:** a GPX file with a track or a route, up to 15 MB. Nothing leaves your home. Gaps of more than a kilometre in the file add no distance.
+- **Two places:** type where to start and where to end, and the app finds a way on foot. For this it asks two public servers of the OpenStreetMap community, `nominatim.openstreetmap.org` for places and `routing.openstreetmap.de` for the way. They get what you type, the two places you choose and the internet address of your home, but no names and none of your records. This happens only when you press those buttons. Ferries on the way add no distance.
+- **GPX file:** a file with a track or a route, up to 15 MB. Nothing leaves your home. Gaps of more than a kilometre in the file add no distance.
 - **Milestones** are optional. The app writes a question with your start, end, length and way for you to paste into an AI assistant of your choice, and reads the answer you paste back. It leaves out places that are not on the way. It cannot check whether the texts are true. You can add or replace milestones later, also during a journey.
 - **Who sees it:** only you, until you invite someone to a journey on it. The finished route is saved in the app.
 

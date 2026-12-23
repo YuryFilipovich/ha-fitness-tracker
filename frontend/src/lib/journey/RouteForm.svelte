@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { api, explain } from '../api'
+  import Choice from '../Choice.svelte'
   import { newKey } from '../key'
   import type { Person } from '../people'
   import { distance } from '../units.svelte'
@@ -44,7 +45,8 @@
     try {
       const found = await api<Place[]>(`${base}journey-places`, { method: 'POST', body: { text: at.text } })
       if (!found.length) at.error = 'Nothing found. Try another spelling, or add the country.'
-      at.found = found
+      if (found.length === 1) at.chosen = found[0]
+      else at.found = found
     } catch (err) {
       at.error = explain(err)
     } finally {
@@ -110,8 +112,7 @@
 
   /** Each step of the form begins at its top. */
   const top = (node: HTMLElement) => {
-    const dialog = node.closest('dialog')
-    if (dialog) dialog.scrollTop = 0
+    node.parentElement!.scrollTop = 0
   }
 
   /** The question follows the names of the start and the end, unless it was changed by hand. */
@@ -188,60 +189,63 @@
 {#if !route || !drawn}
   <div class="form" {@attach top}>
     {#if canSearch}
-      <div class="two" role="group" aria-label="How to make the route">
-        <button type="button" class="btn choice" aria-pressed={how === 'search'} onclick={() => (how = 'search')}>
-          <strong>Between two places</strong><small class="muted">Needs the internet</small>
-        </button>
-        <button type="button" class="btn choice" aria-pressed={how === 'file'} onclick={() => (how = 'file')}>
-          <strong>From a file</strong><small class="muted">Stays at home</small>
-        </button>
-      </div>
+      <Choice
+        label="How to make the route"
+        options={[{ id: 'search', name: 'Two places' }, { id: 'file', name: 'GPX file' }]}
+        chosen={how}
+        onchoose={(h) => (how = h)}
+      />
     {/if}
     {#if how === 'search'}
-      <p class="note">
-        This asks two public servers of the OpenStreetMap community. What you search for goes to <strong>{data.search[0]}</strong>, and the two
-        places you choose go to <strong>{data.search[1]}</strong>. They also see the internet address of your home, but no names and nothing
-        you have recorded. The name of a town is enough, so you need not send your address. The finished route is kept in this app.
-      </p>
-      {#each ends as at (at.title)}
-        <form class="end" onsubmit={(e) => find(e, at)}>
-          {#if at.chosen}
-            <p>
-              <small class="muted">{at.title}</small>
-              <strong>{at.chosen.name}</strong>
-              <small class="muted">{at.chosen.detail}</small>
-            </p>
-            <button type="button" class="btn" onclick={() => (at.chosen = null)} aria-label="Change {at.chosen.name}">Change</button>
-          {:else}
-            <label>
-              {at.title}
-              <input type="text" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Town, country" bind:value={at.text} />
-            </label>
-            <button class="btn" disabled={!!busy || at.text.trim().length < 2} aria-label="Find {at.title.toLowerCase()}">
-              {busy === at.title ? 'Finding…' : 'Find'}
-            </button>
-            {#if at.error}<p class="error wide" role="alert">{at.error}</p>{/if}
-            {#if at.found?.length}
-              <ul class="wide" aria-label="Found places">
-                {#each at.found as p, i (i)}
-                  <li>
-                    <button type="button" class="btn" onclick={() => (at.chosen = p)}>
-                      <strong>{p.name}</strong><small class="muted">{p.detail}</small>
-                    </button>
-                  </li>
-                {/each}
-              </ul>
+      <div class="two">
+        {#each ends as at (at.title)}
+          <form class="end" onsubmit={(e) => find(e, at)}>
+            {#if at.chosen}
+              <p>
+                <span>{at.title}</span>
+                <strong>{at.chosen.name}</strong>
+                <small class="muted">{at.chosen.detail}</small>
+              </p>
+              <button type="button" class="btn" onclick={() => (at.chosen = null)} aria-label="Change {at.chosen.name}">Change</button>
+            {:else}
+              <label>
+                {at.title}
+                <input type="text" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Town, country" bind:value={at.text} />
+              </label>
+              <button class="btn" disabled={!!busy || at.text.trim().length < 2} aria-label="Find {at.title.toLowerCase()}">
+                {busy === at.title ? 'Finding…' : 'Find'}
+              </button>
+              {#if at.error}<p class="error wide" role="alert">{at.error}</p>{/if}
+              {#if at.found?.length}
+                <ul class="wide" aria-label="Found places">
+                  {#each at.found as p, i (i)}
+                    <li>
+                      <button type="button" class="btn" onclick={() => (at.chosen = p)}>
+                        <strong>{p.name}</strong><small class="muted">{p.detail}</small>
+                      </button>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
             {/if}
-          {/if}
-        </form>
-      {/each}
+          </form>
+        {/each}
+      </div>
+      <p class="muted small">
+        Finding a place sends its name to <strong>{data.search[0]}</strong>, and finding the way sends both places to
+        <strong>{data.search[1]}</strong>. These public OpenStreetMap servers also see the internet address of your home, but no names and
+        nothing you have recorded. A town is enough, so you need not give your own address. The finished route stays in this app.
+      </p>
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
-      <button type="button" class="btn primary" disabled={!!busy || !ends[0].chosen || !ends[1].chosen} onclick={make}>
-        {busy === 'way' ? 'Finding the way… Long ones take a minute' : 'Find the way on foot'}
-      </button>
+      <div class="foot">
+        <button type="button" class="btn primary" disabled={!!busy || !ends[0].chosen || !ends[1].chosen} onclick={make}>
+          {busy === 'way' ? 'Finding the way… Long ones take a minute' : 'Find the way on foot'}
+        </button>
+        <button type="button" class="btn" onclick={() => onclose(null)}>Back</button>
+      </div>
     {:else}
       <form onsubmit={make}>
-        <p class="note">
+        <p class="muted small">
           Choose a GPX file with a track or a route. Many route planners and sport watches can save one.
           {#if canSearch}Nothing leaves your home.{:else}The search between two places is turned off in the app’s configuration.{/if}
         </p>
@@ -254,10 +258,12 @@
           <label>Name of the end <input type="text" maxlength="80" required bind:value={names[1]} /></label>
         </div>
         {#if problem}<p class="error" role="alert">{problem}</p>{/if}
-        <button class="btn primary" disabled={!!busy}>{busy === 'way' ? 'Reading the file…' : 'Make the route'}</button>
+        <div class="foot">
+          <button class="btn primary" disabled={!!busy}>{busy === 'way' ? 'Reading the file…' : 'Make the route'}</button>
+          <button type="button" class="btn" onclick={() => onclose(null)}>Back</button>
+        </div>
       </form>
     {/if}
-    <button type="button" class="btn" onclick={() => onclose(null)}>Back</button>
   </div>
 {:else}
   <form onsubmit={save} {@attach top}>
@@ -265,20 +271,24 @@
       <span class="figure">{distance(route.length, 0)}</span>
       {#if data.usual >= 100}<span class="muted">about {duration(Math.ceil(route.length / data.usual))} at your usual pace</span>{/if}
     </p>
-    {#if way}
-      <JourneyMap route={drawn} {way} metres={0} today={0} from={0} colour="var(--steps)" shared={false} preview picked={null} />
-      {#if way.ships.length}<p class="muted">Dotted parts, such as ferries or gaps in the file, count no distance.</p>{/if}
-    {:else if !problem}
-      <p class="muted">Loading the map…</p>
-    {/if}
-    <label>Name of the route <input type="text" maxlength="80" required bind:value={name} /></label>
-    <div class="two">
-      {#each [0, stops.length - 1] as i (i ? 'end' : 'start')}
-        <label>
-          {i ? 'End' : 'Start'}
-          <input type="text" maxlength="80" required value={stops[i]?.name} oninput={(e) => rename(i, e.currentTarget.value)} />
-        </label>
-      {/each}
+    <div class="route">
+      <div class="steps">
+        {#if way}
+          <JourneyMap route={drawn} {way} metres={0} today={0} from={0} colour="var(--steps)" shared={false} preview picked={null} />
+          {#if way.ships.length}<p class="muted">Dotted parts, such as ferries or gaps in the file, count no distance.</p>{/if}
+        {:else if !problem}
+          <p class="muted">Loading the map…</p>
+        {/if}
+      </div>
+      <div class="steps">
+        <label>Name of the route <input type="text" maxlength="80" required bind:value={name} /></label>
+        {#each [0, stops.length - 1] as i (i ? 'end' : 'start')}
+          <label>
+            {i ? 'End' : 'Start'}
+            <input type="text" maxlength="80" required value={stops[i]?.name} oninput={(e) => rename(i, e.currentTarget.value)} />
+          </label>
+        {/each}
+      </div>
     </div>
 
     <section aria-label="Milestones">
@@ -323,8 +333,6 @@
       </details>
     </section>
 
-    {#if problem}<p class="error" role="alert">{problem}</p>{/if}
-    <button class="btn primary" disabled={!!busy}>{busy === 'save' ? 'Saving…' : 'Save the route'}</button>
     {#if !route.used}
       {#if sure}
         <div class="two">
@@ -335,6 +343,10 @@
         <button type="button" class="btn" onclick={() => (sure = true)}>Delete…</button>
       {/if}
     {/if}
+    <div class="foot">
+      {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+      <button class="btn primary" disabled={!!busy}>{busy === 'save' ? 'Saving…' : 'Save the route'}</button>
+    </div>
   </form>
 {/if}
 
@@ -345,23 +357,28 @@
   .steps {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
     gap: 1rem;
   }
   .two {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-    gap: 0.5rem;
+    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 1rem;
   }
-  .choice {
+  .small {
+    font-size: 0.875rem;
+  }
+  /* On a PC the names are beside the map. */
+  .route {
     display: grid;
-    align-content: center;
-    border: 2px solid transparent;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 1.25rem;
   }
-  .choice small {
-    font-weight: 400;
-  }
-  .choice[aria-pressed='true'] {
-    border-color: var(--accent);
+  @media (min-width: 720px) {
+    .route {
+      grid-template-columns: 3fr 2fr;
+    }
   }
   .note {
     padding: 0.75rem 1rem;
@@ -385,6 +402,11 @@
   .end p:not(.error) {
     display: grid;
   }
+  .end p span {
+    margin-bottom: 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
   .wide {
     grid-column: 1 / -1;
   }
@@ -398,6 +420,7 @@
   }
   ul .btn {
     display: grid;
+    justify-content: start;
     justify-items: start;
     width: 100%;
     text-align: start;

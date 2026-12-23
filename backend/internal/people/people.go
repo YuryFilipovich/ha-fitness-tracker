@@ -332,7 +332,7 @@ func (a *api) listSensors(w http.ResponseWriter, r *http.Request) {
 	states, err := a.sensors.Sensors(r.Context())
 	if err != nil {
 		log.Printf("list sensors: %v", err)
-		web.Error(w, http.StatusBadGateway, "Home Assistant's sensor list is not available right now. You can type the sensor names.")
+		web.Error(w, web.StatusElsewhere, "Home Assistant's sensor list is not available right now. You can type the sensor names.")
 		return
 	}
 	list := make([]sensor, 0, len(states))

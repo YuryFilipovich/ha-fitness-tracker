@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -401,6 +402,14 @@ func TestSearch(t *testing.T) {
 	if asked.Load() != 2 {
 		t.Error("asked again for a route that is saved")
 	}
+	first := asked.Load()
+	answer = func(w http.ResponseWriter, r *http.Request) {
+		if asked.Load() == first+1 {
+			w.WriteHeader(629) // a busy place server says this, and answers the next request
+			return
+		}
+		steps(w, r)
+	}
 	a.ok("anna", "POST", "1/journey-routes", fmt.Sprintf(find, "s"))
 	if time.Since(begin) < s.gap {
 		t.Error("asked too fast")
@@ -420,12 +429,12 @@ func TestSearch(t *testing.T) {
 			w.WriteHeader(c.code)
 			fmt.Fprint(w, c.reply)
 		}
-		if code, _, text := a.call("anna", "POST", "1/journey-routes", fmt.Sprintf(find, name)); code != 502 || !strings.Contains(text, c.says) {
+		if code, _, text := a.call("anna", "POST", "1/journey-routes", fmt.Sprintf(find, name)); code != web.StatusElsewhere || !strings.Contains(text, c.says) {
 			t.Errorf("%s: %d %s", name, code, text)
 		}
 	}
 	outside.Close()
-	if code, _, text := a.call("anna", "POST", "1/journey-routes", fmt.Sprintf(find, "gone")); code != 502 || !strings.Contains(text, "cannot be reached") {
+	if code, _, text := a.call("anna", "POST", "1/journey-routes", fmt.Sprintf(find, "gone")); code != web.StatusElsewhere || !strings.Contains(text, "cannot be reached") {
 		t.Error(code, text)
 	}
 }

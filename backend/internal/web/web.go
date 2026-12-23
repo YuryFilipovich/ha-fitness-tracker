@@ -64,6 +64,11 @@ func send(w http.ResponseWriter, status int, body []byte) {
 	}
 }
 
+// StatusElsewhere says that something the app depends on failed, not the app. It is not
+// a 502 or 503, because Home Assistant and other servers on the way to the browser give
+// those when the app is stopped, and may put their own page in place of the message.
+const StatusElsewhere = http.StatusFailedDependency
+
 // Error writes {"error": msg}. The message is shown to the person as is.
 func Error(w http.ResponseWriter, status int, msg string) {
 	JSON(w, status, map[string]string{"error": msg})

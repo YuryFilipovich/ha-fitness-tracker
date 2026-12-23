@@ -26,4 +26,6 @@ FROM app-$TARGETARCH
 ARG BUILD_VERSION=dev
 LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="app"
 COPY --from=backend /fitness-tracker /fitness-tracker
+# An empty image trusts no secure server, and the route search asks two of them.
+COPY --from=backend /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 ENTRYPOINT ["/fitness-tracker"]
