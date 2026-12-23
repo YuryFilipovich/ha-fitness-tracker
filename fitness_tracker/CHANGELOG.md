@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0
+
+Everything here is part of virtual journeys, which stay off until you turn them on in Settings.
+
+- Your own routes: choose where to start and where to end, and the app finds the way on foot. For this it asks two public OpenStreetMap servers, only when you press the buttons for it. It tells you what is sent, and you can switch it off or use your own servers in the app's configuration. A GPX file works too, without the internet.
+- Milestones for your own route, if you want them: copy a ready question with your start, end and way into an AI assistant and paste its answer back. The app leaves out places that are not on the way and shows you the rest before you save.
+- Races: invite your household to walk the same route, each with their own marker, and see who arrives first.
+- Around the world: a new route of about 23,000 km from Lisbon to Lisbon through Europe, Asia and North America. The seas are crossed by ship and count no distance.
+- Fixed: on some routes, parts of the coast were missing on the detailed map.
+
 ## 0.8.0
 
 - Virtual journeys, off until you turn them on in Settings: what you walk each day moves you along a real route, such as Warsaw to Lisbon (3,463 km), alone or together with your household. Ten routes with a map, milestones and an estimated arrival. The maps are part of the app, so nothing is loaded from other servers, and the download is about 5 MB larger. Map data: © OpenStreetMap contributors and Natural Earth.
