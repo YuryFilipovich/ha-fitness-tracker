@@ -13,6 +13,7 @@ import (
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/badges"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/body"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/daysoff"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/export"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
@@ -29,9 +30,9 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/wrapped"
 )
 
-// Weight and waist may reach only the login they belong to. This goes through every
+// Weight, waist and the reasons of days off may reach only the login they belong to. This goes through every
 // address that hands out records, so it fails if any of them starts to include them.
-func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
+func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -53,6 +54,7 @@ func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
 	export.Register(mux, db, now)
 	goals.Register(mux, db, now)
 	body.Register(mux, db, now)
+	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)
 	metrics.New(db, nil, now).Register(mux)
 	home.New(db, ha.New("http://127.0.0.1:1/", ""), now).Register(mux)
@@ -101,6 +103,14 @@ func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
 	if code, out := call("ann", "PUT", "people/1/body/2027-12-19", `{"weight_g":87654,"waist_mm":913}`); code != 200 || !strings.Contains(out, "87654") {
 		t.Fatal(code, out)
 	}
+	// Why a day was off is private in the same way. That it was off is not.
+	reasons := func(out string) bool { return strings.Contains(out, "sick") || strings.Contains(out, "holiday") }
+	if code, out := call("ann", "PUT", "people/1/days-off", `{"days":{"2027-12-18":"sick","2027-12-24":"holiday"}}`); code != 200 || !reasons(out) {
+		t.Fatal(code, out)
+	}
+	if _, out := call("ann", "GET", "people/1/export", ""); !strings.Contains(out, "days_off.csv\n\uFEFFdate,reason\n2027-12-18,sick\n") {
+		t.Errorf("own export: %s", out)
+	}
 	if _, out := call("ann", "GET", "people/1/export", ""); !strings.Contains(out, "measurements.csv\n\uFEFFdate,weight_kg,waist_cm\n2027-12-19,87.654,91.3\n") {
 		t.Errorf("own export: %s", out)
 	}
@@ -116,13 +126,19 @@ func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
 					t.Errorf("%s: %q %s %s got %d %s", when, user, c[0], c[1], code, out)
 				}
 			}
+			if code, out := call(user, "PUT", "people/1/days-off", `{"days":{"2027-12-18":null}}`); code != 403 {
+				t.Errorf("%s: %q removed a day off: %d %s", when, user, code, out)
+			}
+			if _, out := call(user, "GET", "people/1/days-off", ""); !strings.Contains(out, `{"date":"2027-12-18","reason":null}`) {
+				t.Errorf("%s: %q sees days off as %s", when, user, out)
+			}
 			for _, path := range []string{
-				"me", "people", "people/1/progress", "people/1/wrapped?year=2027", "people/1/household", "people/2/household",
+				"people/1/days-off", "me", "people", "people/1/progress", "people/1/wrapped?year=2027", "people/1/household", "people/2/household",
 				"people/1/badges", "people/1/running", "people/1/export", "people/1/weekly-goals", "people/1/imports",
 				"people/1/exercises", "people/1/exercise-days/2027-12-19", "people/1/days", "people/1/sensor-status",
 				"people/1/home", "people/1/weekly", "people/1/weeks/2027-12-13",
 			} {
-				if code, out := call(user, "GET", path, ""); code != 200 || holds(out) {
+				if code, out := call(user, "GET", path, ""); code != 200 || holds(out) || reasons(out) {
 					t.Errorf("%s: %q at %s got %d %s", when, user, path, code, out)
 				}
 			}
@@ -139,6 +155,9 @@ func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
 		t.Fatalf("bob could not take the profile: %d", code)
 	}
 	call("bob", "PUT", "people/1/body", `{"on":true}`)
+	if _, out := call("bob", "GET", "people/1/days-off", ""); reasons(out) || !strings.Contains(out, "2027-12-18") {
+		t.Errorf("reasons of a profile that changed hands: %s", out)
+	}
 	if code, out := call("bob", "GET", "people/1/body", ""); code != 200 || holds(out) || !strings.Contains(out, `"saved":0`) {
 		t.Errorf("a profile that changed hands: %d %s", code, out)
 	}
@@ -153,6 +172,9 @@ func TestMeasurementsReachOnlyTheirOwner(t *testing.T) {
 	call("ann", "PUT", "me", `{"person_id":1}`)
 	if _, out := call("ann", "GET", "people/1/body", ""); !strings.Contains(out, "87654") {
 		t.Errorf("after linking again: %s", out)
+	}
+	if _, out := call("ann", "GET", "people/1/days-off", ""); !strings.Contains(out, "sick") {
+		t.Errorf("reasons after linking again: %s", out)
 	}
 	strangers("linked again")
 

@@ -20,6 +20,10 @@
     down: 'M12 5v14M6 13l6 6l6-6',
     left: 'M15 5l-7 7l7 7',
     right: 'M9 5l7 7l-7 7',
+    pause: 'M9 6v12M15 6v12',
+    rest: 'M20 14.500a8.500 8.500 0 1 1-10.500-10.500a7 7 0 0 0 10.500 10.500z',
+    sick: 'M10 14V5.500a2 2 0 0 1 4 0V14a4 4 0 1 1-4 0zM12 9v7.500',
+    holiday: 'M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400',
   }
   export type IconName = keyof typeof paths
 </script>

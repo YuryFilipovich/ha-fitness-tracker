@@ -118,8 +118,9 @@ func (s *Service) remindPerson(ctx context.Context, r reminder, now time.Time) e
 	}
 	left := n.Day.StepTarget - stepsOf(n)
 	// Without steps from today, "10,000 left" would only mean that the phone was silent.
-	stepsLeft := left > 0 && n.Day.Steps != nil
-	atRisk := n.Streak.Current >= shortestStreak && !n.Day.Active()
+	// On a day off nothing is asked for, and no streak can end.
+	stepsLeft := left > 0 && n.Day.Steps != nil && !n.Day.Off
+	atRisk := n.Streak.Current >= shortestStreak && !n.Day.Active() && !n.Day.Off
 
 	send := ""
 	switch {
@@ -144,8 +145,8 @@ func (s *Service) remindPerson(ctx context.Context, r reminder, now time.Time) e
 		if _, err := s.db.ExecContext(ctx, `UPDATE reminders SET shown = ?, shown_day = ? WHERE person_id = ?`, send, date, r.person); err != nil {
 			return err
 		}
-	} else if r.shown != "" && (r.shownDay != date || r.shown == "steps" && left <= 0 || r.shown == "streak" && n.Day.Active()) {
-		// Done, or yesterday's: take it off the phone. One try is enough for that.
+	} else if r.shown != "" && (r.shownDay != date || n.Day.Off || r.shown == "steps" && left <= 0 || r.shown == "streak" && n.Day.Active()) {
+		// Done, yesterday's, or a day off by now: take it off the phone. One try is enough for that.
 		if err := s.ha.Clear(ctx, r.phone, tag(r.person)); err != nil {
 			log.Printf("old reminder of person %d not taken off the phone: %v", r.person, err)
 		}

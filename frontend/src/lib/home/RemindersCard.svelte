@@ -108,7 +108,7 @@
     <div class="row">
       <Switch
         title="Steps left"
-        about={steps ? 'Such as “2,300 steps left today”. Not sent once you reach the target.' : 'Needs a step goal and a steps sensor, under People.'}
+        about={steps ? 'Such as “2,300 steps left today”. Not sent once you reach the target, or on a day off.' : 'Needs a step goal and a steps sensor, under People.'}
         on={now.steps && steps}
         disabled={!steps}
         onchange={(steps) => change({ steps })}
@@ -118,7 +118,7 @@
     <div class="row">
       <Switch
         title="Streak at risk"
-        about="When a streak of two days or more would end today. Not sent once the day counts."
+        about="When a streak of two days or more would end today. Not sent once the day counts, or on a day off."
         on={now.streak}
         disabled={false}
         onchange={(streak) => change({ streak })}

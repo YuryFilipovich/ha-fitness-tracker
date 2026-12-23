@@ -21,6 +21,7 @@ type dayJSON struct {
 	SleepMin   *int64   `json:"sleep_min"`
 	TargetMet  bool     `json:"target_met"`
 	Exercised  bool     `json:"exercised"`
+	Off        bool     `json:"off"` // a day off; why is only told by package daysoff
 }
 
 type exerciseJSON struct {
@@ -125,7 +126,7 @@ func build(ctx context.Context, db *sql.DB, person int64, today string) (*answer
 	}
 	a.Days = make([]dayJSON, len(shown))
 	for i, d := range shown {
-		a.Days[i] = dayJSON{d.Date, d.Steps, d.DistanceKm, d.SleepMin, d.StepTargetMet(), d.Exercised()}
+		a.Days[i] = dayJSON{d.Date, d.Steps, d.DistanceKm, d.SleepMin, d.StepTargetMet(), d.Exercised(), d.Off}
 	}
 	if err := db.QueryRowContext(ctx,
 		`SELECT MAX(synced_at) FROM sensor_readings WHERE person_id = ?`, person).Scan(&a.LastSync); err != nil {

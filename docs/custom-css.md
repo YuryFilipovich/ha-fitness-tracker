@@ -51,7 +51,7 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `race`, `run-totals`, `pace`, `runs`, `run-records` | Running |
 | `challenge`, `comparison` | Together |
 | `past-day` | Days |
-| `person`, `running-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `goal-settings`, `body-switch`, `exercise-list`, `own-css`, `export`, `import`, `login`, `units` | Settings |
+| `person`, `running-switch`, `days-off-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `goal-settings`, `body-switch`, `exercise-list`, `own-css`, `export`, `import`, `login`, `units` | Settings |
 | `wrapped` | Wrapped, around the cards |
 
 The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The tabs are `today`, `progress`, `running`, `together`, `wrapped`, `days` and `settings`.

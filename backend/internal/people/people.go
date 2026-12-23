@@ -42,6 +42,8 @@ type Person struct {
 	// Running is whether this person wants to see anything about runs.
 	Running bool `json:"running"`
 	Units
+	// DaysOff is whether this person wants to mark rest, sick and holiday days.
+	DaysOff bool `json:"days_off"`
 }
 
 type input struct {
@@ -67,6 +69,7 @@ func Register(mux *http.ServeMux, db *sql.DB, sensors SensorLister, now func() t
 	mux.HandleFunc("PUT /api/people/{person_id}", a.update)
 	mux.HandleFunc("PUT /api/people/{person}/running", a.setRunning)
 	mux.HandleFunc("PUT /api/people/{person}/units", a.setUnits)
+	mux.HandleFunc("PUT /api/people/{person}/days-off-shown", a.setDaysOff)
 	mux.HandleFunc("GET /api/me", a.me)
 	mux.HandleFunc("PUT /api/me", a.link)
 	mux.HandleFunc("GET /api/sensors", a.listSensors)
@@ -79,7 +82,7 @@ func (a *api) goalYear() int {
 func (a *api) list(w http.ResponseWriter, r *http.Request) {
 	year := a.goalYear()
 	rows, err := a.db.QueryContext(r.Context(), `
-		SELECT p.id, p.name, p.colour, p.step_sensor, p.distance_sensor, p.sleep_sensor, p.running, p.distance_unit, p.weight_unit, g.target
+		SELECT p.id, p.name, p.colour, p.step_sensor, p.distance_sensor, p.sleep_sensor, p.running, p.days_off, p.distance_unit, p.weight_unit, g.target
 		FROM people p LEFT JOIN step_goals g ON g.person_id = p.id AND g.year = ?
 		ORDER BY p.id`, year)
 	if err != nil {
@@ -90,7 +93,7 @@ func (a *api) list(w http.ResponseWriter, r *http.Request) {
 	people := []Person{}
 	for rows.Next() {
 		p := Person{GoalYear: year}
-		if err := rows.Scan(&p.ID, &p.Name, &p.Colour, &p.StepSensor, &p.DistanceSensor, &p.SleepSensor, &p.Running, &p.Units.Distance, &p.Units.Weight, &p.StepGoal); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Colour, &p.StepSensor, &p.DistanceSensor, &p.SleepSensor, &p.Running, &p.DaysOff, &p.Units.Distance, &p.Units.Weight, &p.StepGoal); err != nil {
 			web.ServerError(w, err)
 			return
 		}
@@ -172,8 +175,8 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, id int64) {
 	}
 	saved := Person{ID: id, input: in, GoalYear: year}
 	if err == nil {
-		err = tx.QueryRow(`SELECT running, distance_unit, weight_unit FROM people WHERE id = ?`, id).
-			Scan(&saved.Running, &saved.Units.Distance, &saved.Units.Weight)
+		err = tx.QueryRow(`SELECT running, days_off, distance_unit, weight_unit FROM people WHERE id = ?`, id).
+			Scan(&saved.Running, &saved.DaysOff, &saved.Units.Distance, &saved.Units.Weight)
 	}
 	if err == nil {
 		err = tx.Commit()
@@ -202,6 +205,29 @@ func (a *api) setRunning(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := a.db.ExecContext(r.Context(), `UPDATE people SET running = ? WHERE id = ?`, *in.Running, person); err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	web.JSON(w, http.StatusOK, in)
+}
+
+// setDaysOff shows or hides the buttons for days off. The marked days stay.
+func (a *api) setDaysOff(w http.ResponseWriter, r *http.Request) {
+	person, ok := FromPath(w, r, a.db)
+	if !ok {
+		return
+	}
+	var in struct {
+		DaysOff *bool `json:"days_off"`
+	}
+	if !web.Decode(w, r, &in) {
+		return
+	}
+	if in.DaysOff == nil {
+		web.Error(w, http.StatusBadRequest, "The request must hold days_off.")
+		return
+	}
+	if _, err := a.db.ExecContext(r.Context(), `UPDATE people SET days_off = ? WHERE id = ?`, *in.DaysOff, person); err != nil {
 		web.ServerError(w, err)
 		return
 	}

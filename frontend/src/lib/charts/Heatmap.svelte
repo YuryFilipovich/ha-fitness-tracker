@@ -39,9 +39,13 @@
     const done = [
       d?.steps != null ? `${whole(d.steps)} steps${d.target_met ? ', target met' : ''}` : '',
       d?.exercised ? 'exercises logged' : '',
+      d?.off ? 'day off' : '',
     ].filter(Boolean)
     return `${shortDate(date)}: ${done.join(', ') || 'nothing recorded'}`
   }
+
+  /** Marked as off, and nothing else to show. */
+  const paused = (date: string) => !!byDate.get(date)?.off && level(byDate.get(date)) === 0
 
   let hovered = $state('')
 
@@ -66,7 +70,7 @@
             <button
               type="button"
               tabindex={date === today ? 0 : -1}
-              class={['cell', `level${level(byDate.get(date))}`, { now: date === today }]}
+              class={['cell', `level${level(byDate.get(date))}`, { now: date === today, off: paused(date) }]}
               aria-label={describe(date)}
               onpointerenter={() => (hovered = date)}
               onpointerleave={() => (hovered = '')}
@@ -88,6 +92,7 @@
     {:else}
       <span><i class="level2"></i>Exercise logged</span>
     {/if}
+    {#if days.some((d) => d.off && d.date.startsWith(year) && paused(d.date))}<span><i class="level0 off"></i>Day off</span>{/if}
   </span>
 </div>
 
@@ -131,6 +136,9 @@
   }
   .level0 {
     background: var(--surface-2);
+  }
+  .off {
+    background: repeating-linear-gradient(135deg, var(--muted) 0 2px, var(--surface-2) 2px 5px);
   }
   .level1 {
     background: color-mix(in oklab, var(--steps) 48%, var(--surface));

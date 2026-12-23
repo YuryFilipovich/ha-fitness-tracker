@@ -3,6 +3,7 @@ package progress
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -59,9 +60,9 @@ func streakBefore(ctx context.Context, db *sql.DB, person int64, date, today str
 		if err != nil {
 			return nil, Streak{}, err
 		}
-		s := FindStreak(days, today, Day.Active)
-		if s.Current < span-1 {
-			return days, s, nil
+		// Days off do not count, so the length alone does not tell where the streak began.
+		if slices.ContainsFunc(days, func(d Day) bool { return !d.Active() && Gap(d, today) }) {
+			return days, FindStreak(days, today, Day.Active), nil
 		}
 	}
 }

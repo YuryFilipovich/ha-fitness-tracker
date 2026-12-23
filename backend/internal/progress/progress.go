@@ -5,6 +5,9 @@
 //   - A day is active when the step target was met or any exercise was logged.
 //     A run counts as an exercise.
 //   - A streak is a run of days without a gap. A past day without data is a gap.
+//   - A day off (rest, sick or holiday) pauses every streak: it is no gap, and it
+//     does not add to the run. If the day counts anyway, it adds as usual, so that
+//     marking a day can never make a streak shorter.
 //     Today only adds to a streak: until it is over, it cannot break one.
 package progress
 
@@ -30,6 +33,7 @@ type Day struct {
 	StepTarget int64           // 0 without a goal
 	Amounts    map[int64]int64 // exercise id to reps, seconds, metres, or grams lifted; nil if none
 	RunM       int64           // metres of the logged runs
+	Off        bool            // marked as a rest, sick or holiday day
 }
 
 func (d Day) StepTargetMet() bool {
@@ -117,7 +121,24 @@ func Load(ctx context.Context, db *sql.DB, personID int64, from, to string) ([]D
 		}
 		days[index[date]].RunM = metres
 	}
-	return days, runs.Err()
+	if err := runs.Err(); err != nil {
+		return nil, err
+	}
+
+	off, err := db.QueryContext(ctx, `SELECT date FROM days_off
+		WHERE person_id = ? AND date BETWEEN ? AND ?`, personID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer off.Close()
+	for off.Next() {
+		var date string
+		if err := off.Scan(&date); err != nil {
+			return nil, err
+		}
+		days[index[date]].Off = true
+	}
+	return days, off.Err()
 }
 
 // FirstDate is the earliest date with any record, or "" if there is none. Records
@@ -163,7 +184,8 @@ func dailyTarget(goals map[int]int64, year int) int64 {
 
 func daysIn(year int) int { return time.Date(year, 12, 31, 0, 0, 0, 0, time.UTC).YearDay() }
 
-// Streak describes runs of days. Dates are empty while there is no run.
+// Streak describes runs of days. Dates are empty while there is no run. With days
+// off in between, there are more dates from BestFrom to BestTo than Best says.
 type Streak struct {
 	Current  int    `json:"current"`
 	Today    bool   `json:"today"` // today already counts
@@ -178,22 +200,28 @@ type Streak struct {
 // is then the run that reaches the last day.
 func FindStreak(days []Day, today string, hit func(Day) bool) Streak {
 	var s Streak
-	run := 0
-	for i, d := range days {
+	run, from := 0, ""
+	for _, d := range days {
 		switch {
 		case hit(d):
+			if run == 0 {
+				from = d.Date
+			}
 			run++
 			s.Today = d.Date == today
 			if run > s.Best {
-				s.Best, s.BestFrom, s.BestTo = run, days[i-run+1].Date, d.Date
+				s.Best, s.BestFrom, s.BestTo = run, from, d.Date
 			}
-		case d.Date != today:
+		case Gap(d, today):
 			run = 0
 		}
 	}
 	s.Current = run
 	return s
 }
+
+// Gap reports whether a day that does not count for a streak ends it.
+func Gap(d Day, today string) bool { return !d.Off && d.Date != today }
 
 // GoalStatus compares the steps up to yesterday with an even pace.
 type GoalStatus struct {

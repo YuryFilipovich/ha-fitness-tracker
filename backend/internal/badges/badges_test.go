@@ -2,6 +2,7 @@ package badges
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -9,8 +10,23 @@ import (
 	"testing"
 	"time"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 )
+
+func TestDaysOffPauseTheStreakBadge(t *testing.T) {
+	steps := int64(10)
+	hit := progress.Day{Steps: &steps, StepTarget: 10}
+	days := []progress.Day{hit, hit, {Off: true}, {Off: true}, hit, {}, hit}
+	for i := range days {
+		days[i].Date = fmt.Sprintf("2027-03-0%d", i+1)
+	}
+	for _, b := range find(days, "2027-03-07", nil, nil, nil, families) {
+		if b.ID == "streak" && (b.Value != 3 || b.Steps[0].Date == nil || *b.Steps[0].Date != "2027-03-05") {
+			t.Errorf("%+v", b)
+		}
+	}
+}
 
 func TestBadges(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))

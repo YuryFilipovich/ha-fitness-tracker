@@ -13,6 +13,8 @@ export type Person = {
   running: boolean
   distance_unit: Units['distance']
   weight_unit: Units['weight']
+  /** Whether this person wants to mark rest, sick and holiday days. */
+  days_off: boolean
 }
 
 export type Me = {

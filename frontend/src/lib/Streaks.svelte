@@ -3,7 +3,11 @@
   import Icon from './Icon.svelte'
   import { plural, weekday, whole, type Progress } from './progress'
 
-  let { progress }: { progress: Progress } = $props()
+  let { progress, onoff }: {
+    progress: Progress
+    /** Opens the days off, for someone who uses them. */
+    onoff?: () => void
+  } = $props()
 
   const active = $derived(progress.streaks.active)
   const monday = $derived(addDays(progress.today, -weekday(progress.today)))
@@ -11,12 +15,14 @@
     ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((letter, i) => {
       const date = addDays(monday, i)
       const day = progress.days.find((d) => d.date === date)
-      return { letter, date, done: !!day && (day.target_met || day.exercised) }
+      const done = !!day && (day.target_met || day.exercised)
+      return { letter, date, done, off: !!day?.off && !done }
     }),
   )
   const hint = $derived.by(() => {
     const how = progress.goal ? 'Log an exercise or reach your step target' : 'Log an exercise'
     if (active.today) return active.current >= active.best ? 'This is your longest streak so far.' : 'Today already counts.'
+    if (progress.days.at(-1)?.off) return active.current > 0 ? 'Today is a day off. Your streak waits for you.' : 'Today is a day off.'
     return active.current > 0 ? `${how} today to make it ${active.current + 1}.` : `${how} to start a streak.`
   })
   const others = $derived(
@@ -40,8 +46,8 @@
     {#each week as d}
       <li class={{ done: d.done, now: d.date === progress.today, future: d.date > progress.today }}>
         <span aria-hidden="true">{d.letter}</span>
-        <b aria-label={d.done ? 'active' : d.date > progress.today ? 'still to come' : 'not active'}>
-          {#if d.done}<Icon name="check" size={18} />{/if}
+        <b aria-label={d.done ? 'active' : d.off ? 'day off' : d.date > progress.today ? 'still to come' : 'not active'}>
+          {#if d.done}<Icon name="check" size={18} />{:else if d.off}<Icon name="pause" size={18} />{/if}
         </b>
       </li>
     {/each}
@@ -58,6 +64,7 @@
       <dd><strong>{plural(active.best, 'day')}</strong></dd>
     </div>
   </dl>
+  {#if onoff}<button type="button" class="btn" onclick={onoff}>Rest, sick or holiday?</button>{/if}
 </section>
 
 <style>

@@ -18,7 +18,7 @@ export type Week = {
   from: string
   to: string
   /** Up to today. */
-  days: { date: string; steps: number | null; target_met: boolean; active: boolean }[]
+  days: { date: string; steps: number | null; target_met: boolean; active: boolean; off: boolean }[]
   steps: number | null
   /** Per cent, against the same days of the week before. */
   steps_change: number | null

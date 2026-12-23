@@ -88,7 +88,7 @@ func find(days []progress.Day, today string, counts map[int64]string, lifted, lo
 		value["steps_day"] = max(value["steps_day"], steps)
 		if d.Active() {
 			streak++
-		} else if d.Date != today {
+		} else if progress.Gap(d, today) {
 			streak = 0
 		}
 		value["streak"] = max(value["streak"], streak)

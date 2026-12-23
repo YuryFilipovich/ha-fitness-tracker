@@ -13,7 +13,7 @@
   import type { Weekly } from './weekly/weekly'
   import WeekReady from './weekly/WeekReady.svelte'
 
-  let { person, progress, refreshes, weekly, onweek, onsaved, onopen }: {
+  let { person, progress, refreshes, weekly, onweek, onsaved, onopen, onoff }: {
     person: Person
     progress: Progress | null
     /** Goes up with every refresh, also when `progress` stayed the same. */
@@ -23,6 +23,8 @@
     onsaved: () => void
     /** Opens a past day for correction. */
     onopen: (date: string) => void
+    /** Opens the days off, starting with a date. */
+    onoff: (date: string) => void
   } = $props()
 
   let log = $state<ExerciseLog>()
@@ -37,11 +39,11 @@
     older = null
     olderError = ''
     if (!date || !progress || date >= progress.days[0].date) return
-    api<{ days: Omit<ProgressDay, 'target_met' | 'exercised'>[] }>(
+    api<{ days: Omit<ProgressDay, 'target_met' | 'exercised' | 'off'>[] }>(
       `api/people/${person.id}/days?from=${date}&to=${date}`,
     ).then(
       ({ days }) => {
-        if (shown?.date === date) older = { ...days[0], target_met: false, exercised: false }
+        if (shown?.date === date) older = { ...days[0], target_met: false, exercised: false, off: false }
       },
       (err) => {
         if (shown?.date === date) olderError = explain(err)
@@ -78,6 +80,11 @@
     <DaySwitch date={shown.date} today={shown.today} disabled={shown.busy} onchange={(date) => log?.show(date)} />
   </div>
 {/if}
+{#if day?.off}
+  <p class="off"><Icon name="pause" size={20} />
+    {day.target_met || day.exercised ? 'Marked as a day off. You were active, so it still counts.' : 'Marked as a day off, so your streaks are paused.'}
+  </p>
+{/if}
 {#if weekly?.ready && !weekly.seen}<WeekReady {weekly} onopen={onweek} />{/if}
 {#if olderError}<p class="error" role="alert">{olderError}</p>{/if}
 <div class={['columns', { sleeps: person.sleep_sensor }]}>
@@ -89,7 +96,7 @@
       </div>
     {/if}
   {/if}
-  {#if progress}<div class="streaks"><Streaks {progress} /></div>{/if}
+  {#if progress}<div class="streaks"><Streaks {progress} onoff={person.days_off ? () => onoff(shown?.date ?? progress!.today) : undefined} /></div>{/if}
   <div class="log">
     {#if shown}
       <WeekGoals personId={person.id} date={shown.date} today={shown.today} {refreshes} onopen={(slug) => log?.edit(slug)} />
@@ -123,6 +130,15 @@
     background: var(--accent);
     color: var(--on-accent);
     font-weight: 700;
+  }
+  .off {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+  }
+  .off > :global(svg) {
+    flex: none;
   }
   .columns {
     display: grid;

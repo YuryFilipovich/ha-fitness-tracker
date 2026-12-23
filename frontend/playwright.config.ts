@@ -26,6 +26,7 @@ export default defineConfig({
     { name: 'extras', testMatch: 'extras.spec.ts', dependencies: ['settings', 'together'] },
     // It adds exercises too, and looks at a run of the running tests.
     { name: 'units', testMatch: 'units.spec.ts', dependencies: ['width', 'extras', 'running', 'home', 'look', 'refresh'], timeout: 60_000 },
+    { name: 'daysoff', testMatch: 'daysoff.spec.ts', dependencies: ['settings', 'together'] },
     { name: 'refresh', testMatch: 'refresh.spec.ts', dependencies: ['people'] },
     {
       name: 'pc',

@@ -21,6 +21,7 @@ The people and numbers in the pictures are invented.
 - **Weekly goals** give an exercise a target for the week, such as 200 push-ups or 30 km or 20 miles of cycling, with a ring that fills on Today.
 - **Running** shows your distance per week and month, pace and records, and counts down to your race with an estimated finish time. Runs are typed in.
 - **Progress** compares your steps with an even pace to your goal, and adds graphs, a calendar of active days, streaks, records and badges.
+- **Rest, sick and holiday days** pause your streaks instead of ending them. Mark one day or a whole week, afterwards or up to a year ahead. The household sees that a day was off, but not why.
 - **Weight and waist** get a trend line, visible only to the Home Assistant login they belong to.
 - **Together** puts the household side by side. Challenge each other, or work towards one shared target. A fair measure compares everyone with their own usual steps, so different goals do not matter.
 - **Import** brings in past steps, distance and sleep from Apple Health, Samsung Health, Garmin, Fitbit, Google Fit or a CSV file. It shows what would change first, and can be undone.
@@ -43,6 +44,7 @@ Each person decides what the app shows them, in **Settings**:
 - **Weekly goals:** off until you turn them on, and only for the exercises you choose.
 - **Weight and waist:** off until you turn them on. Needs a Home Assistant login linked to you.
 - **Running:** can be switched off. Saved runs are kept.
+- **Rest, sick and holiday days:** can be switched off. Marked days are kept.
 - **Comparison and challenges:** off until you turn them on. Each challenge has to be accepted.
 - **Weekly summary, sensors and reminders:** off until you turn them on. Choose your own phone, the times and which reminders you want.
 - **Units:** kilometres or miles, and kilograms or pounds. Switching changes no record.
@@ -78,7 +80,7 @@ New versions show an **Update** button in Home Assistant. See the [guide](fitnes
 ## Your data
 
 - Records are part of Home Assistant backups. Uninstalling the app deletes them.
-- Everyone who can open the app sees and can edit every profile. It is made for people who trust each other. The one exception is weight and waist, which only the login they belong to can see. They are still part of the backups, so whoever can open a backup can read them.
+- Everyone who can open the app sees and can edit every profile. It is made for people who trust each other. The exceptions are weight and waist, and why a day was off, which only the login they belong to can see. They are still part of the backups, so whoever can open a backup can read them.
 - This repository holds only code. Never put real sensor names, addresses or health data in an issue, a commit or a test; tests use `sensor.example_*`.
 
 ## Develop
