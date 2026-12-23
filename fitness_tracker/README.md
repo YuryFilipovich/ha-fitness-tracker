@@ -12,8 +12,20 @@ Steps, distance, sleep, exercises and runs for everyone in your home, with goals
 
 All sensors are optional. They usually come from the Home Assistant app on your phone. Steps and distance can also be typed in for past days.
 
-- **Steps** and **distance** must count from midnight. A sensor that counts from the last restart of the phone gives wrong totals. Distance can be in km, m, mi, ft or yd and is shown in km.
+- **Steps** and **distance** must count from midnight. A sensor that counts from the last restart of the phone gives wrong totals. Distance can be in km, m, mi, ft or yd and is shown in the unit you choose.
 - **Sleep** is the length of the last night, in h, min or s. Without a watch or band, leave it empty: the app then leaves sleep out everywhere.
+
+### On an iPhone
+
+On an iPhone, Apple Health sensors are off until you turn them on in the Home Assistant app, under **Settings > Companion app > Sensors > Apple Health Sensors**. Turn on these three and choose them for yourself in Fitness Tracker:
+
+| For | Name in the Home Assistant app | Sensor in Home Assistant |
+| --- | --- | --- |
+| Steps | Health Steps | `sensor.<your_phone>_health_steps` |
+| Distance | Walking + Running Distance | `sensor.<your_phone>_walking_running_distance` |
+| Sleep | Sleep Duration | `sensor.<your_phone>_sleep_duration` |
+
+`<your_phone>` stands for the name of your phone in Home Assistant. Some installations leave that part out, and a sensor you renamed keeps your name. Start typing `health_steps` in the field to find yours. The [Home Assistant documentation](https://companion.home-assistant.io/docs/core/sensors) describes all of them.
 
 ## Screens
 
@@ -68,11 +80,12 @@ A reminder disappears from the phone once it is done. If Home Assistant or the a
 ## Settings for each person
 
 - **Running** can be switched off. Saved runs are kept and still count for streaks.
-- **Weekly goals** are off until you turn them on. Then enter a goal for the exercises you choose: minutes for time, and kilograms lifted (repetitions times weight) for weights.
+- **Weekly goals** are off until you turn them on. Then enter a goal for the exercises you choose: minutes for time, and kilograms or pounds lifted (repetitions times weight) for weights.
 - **Weight and waist** are off until you turn them on. Only the Home Assistant login that is linked to you can do that and see them, so they do not work for a profile without a login.
 - **Compare with the household** is off until each person turns it on. A profile linked to a login can only be joined from that login.
 - **Weekly summary** is off until you turn it on. It waits on Today from Sunday at the time you choose. **Weekly summary** on Progress opens it again, with all earlier weeks.
 - **Exercises:** choose which ones you see, and in which order. Your own can be measured by count, time, distance, or weight with repetitions. **+ Your own exercise** on Today adds one too.
+- **Units:** choose kilometres or miles for distances, and kilograms or pounds for weights. With pounds, the waist is in inches. The choice follows your login to every profile you look at, and changes nothing for others. Records stay saved in metric units, so switching never changes them, and downloads always use km and kg. Exercises measured in metres, such as swimming, stay in metres.
 - **Look:** change the app for yourself with your own CSS. New CSS is tried for 30 seconds and goes back by itself if it is not kept. It cannot load anything from other servers. [Names and colours to use](https://github.com/YuryFilipovich/ha-fitness-tracker/blob/main/docs/custom-css.md).
 - **Your records:** download everything saved for you as CSV files, or import past days, see below.
 

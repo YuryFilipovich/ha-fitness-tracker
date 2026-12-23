@@ -18,8 +18,8 @@ The people and numbers in the pictures are invented.
 
 - **Steps, distance and sleep** come from sensors that Home Assistant already has, such as those of its phone app. Past days can be corrected or typed in by hand.
 - **Exercises** are logged as sets or as one total, with a timer for holds such as a plank. Eight are included. Add your own, measured by count, time, distance, or weight with repetitions.
-- **Weekly goals** give an exercise a target for the week, such as 200 push-ups or 30 km of cycling, with a ring that fills on Today.
-- **Running** shows kilometres per week and month, pace and records, and counts down to your race with an estimated finish time. Runs are typed in.
+- **Weekly goals** give an exercise a target for the week, such as 200 push-ups or 30 km or 20 miles of cycling, with a ring that fills on Today.
+- **Running** shows your distance per week and month, pace and records, and counts down to your race with an estimated finish time. Runs are typed in.
 - **Progress** compares your steps with an even pace to your goal, and adds graphs, a calendar of active days, streaks, records and badges.
 - **Weight and waist** get a trend line, visible only to the Home Assistant login they belong to.
 - **Together** puts the household side by side. Challenge each other, or work towards one shared target. A fair measure compares everyone with their own usual steps, so different goals do not matter.
@@ -45,6 +45,7 @@ Each person decides what the app shows them, in **Settings**:
 - **Running:** can be switched off. Saved runs are kept.
 - **Comparison and challenges:** off until you turn them on. Each challenge has to be accepted.
 - **Weekly summary, sensors and reminders:** off until you turn them on. Choose your own phone, the times and which reminders you want.
+- **Units:** kilometres or miles, and kilograms or pounds. Switching changes no record.
 - **Look:** change it with [your own CSS](docs/custom-css.md), just for you.
 - **Your records:** download everything as CSV files.
 
@@ -59,6 +60,18 @@ You need Home Assistant Operating System on a 64-bit PC or a 64-bit ARM device s
    Or open **Settings > Apps > Install app**, choose **Repositories** in the top-right menu and add `https://github.com/YuryFilipovich/ha-fitness-tracker`.
 2. Install **Fitness Tracker** and start it.
 3. Turn on **Show in sidebar**, open **Fitness**, add yourself and choose your sensors.
+
+### Sensors to choose on an iPhone
+
+On an iPhone, Apple Health sensors are off until you turn them on in the Home Assistant app, under **Settings > Companion app > Sensors > Apple Health Sensors**. Turn on these three and choose them for yourself in Fitness Tracker:
+
+| For | Name in the Home Assistant app | Sensor in Home Assistant |
+| --- | --- | --- |
+| Steps | Health Steps | `sensor.<your_phone>_health_steps` |
+| Distance | Walking + Running Distance | `sensor.<your_phone>_walking_running_distance` |
+| Sleep | Sleep Duration | `sensor.<your_phone>_sleep_duration` |
+
+`<your_phone>` stands for the name of your phone in Home Assistant. Some installations leave that part out, and a sensor you renamed keeps your name. Start typing `health_steps` in the field to find yours. The [Home Assistant documentation](https://companion.home-assistant.io/docs/core/sensors) describes all of them.
 
 New versions show an **Update** button in Home Assistant. See the [guide](fitness_tracker/README.md) for sensors that work and everyday use, and the [changelog](fitness_tracker/CHANGELOG.md) for what is new.
 
