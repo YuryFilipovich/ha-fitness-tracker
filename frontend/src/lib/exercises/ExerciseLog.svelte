@@ -4,6 +4,7 @@
   import { api, ApiError, explain } from '../api'
   import Spark from '../charts/Spark.svelte'
   import type { ExerciseHistory } from '../progress'
+  import Toast, { type Message } from '../Toast.svelte'
   import ExerciseDialog from './ExerciseDialog.svelte'
   import ExerciseForm from './ExerciseForm.svelte'
   import { loadDraft, moveDraft, removeDraft, toLog, type Draft } from './draft'
@@ -22,19 +23,13 @@
     more?: Snippet<[date: string, today: string]>
   } = $props()
 
-  interface Toast {
-    text: string
-    /** Puts the day back to `log`, provided it still holds `expected`. */
-    undo?: { date: string; slug: string; log: Log; expected: Log }
-  }
-
   let day = $state<Day | null>(null)
   let open = $state<string | null>(null)
   let note = $state('')
   let problem = $state('')
   let loading = $state(false)
   let saving = $state(false)
-  let toast = $state<Toast | null>(null)
+  let toast = $state.raw<Message | null>(null)
   let adding = $state(false)
   let section = $state<HTMLElement>()
 
@@ -161,35 +156,24 @@
     if (open === x.slug) open = null
     toast = {
       text: isEmpty(log) ? `${x.name} deleted` : `${x.name} saved: ${formatTotal(sum(log), x)}`,
-      undo: { date, slug: x.slug, log: base, expected: log },
+      undo: () => undo(date, x.slug, base, log),
     }
     return { ok: true as const }
   }
 
-  async function undo() {
-    const step = toast?.undo
-    if (!step || saving) return
+  /** Puts the day back to `log`, provided it still holds `expected`. */
+  async function undo(date: string, slug: string, log: Log, expected: Log) {
     saving = true
     try {
-      await put(step.date, step.slug, step.log, step.expected)
-      apply(step.date, step.slug, step.log)
+      await put(date, slug, log, expected)
+      apply(date, slug, log)
       onsaved?.()
-      toast = { text: 'Undone' }
     } catch (error) {
-      toast =
-        isConflict(error)
-          ? { text: 'Not undone: this day was changed again since.' }
-          : { text: `Not undone. ${explain(error)}`, undo: step }
+      throw isConflict(error) ? new ApiError(409, 'This day was changed again since.') : error
     } finally {
       saving = false
     }
   }
-
-  $effect(() => {
-    if (!toast || saving) return
-    const timer = setTimeout(() => (toast = null), toast.undo ? 10_000 : 4_000)
-    return () => clearTimeout(timer)
-  })
 </script>
 
 {#snippet form(day: Day, exercise: DayExercise)}
@@ -285,14 +269,7 @@
     />
   {/if}
 
-  {#if toast}
-    <div class="toast" role="status">
-      <span>{toast.text}</span>
-      {#if toast.undo}
-        <button type="button" disabled={saving} onclick={undo}>Undo</button>
-      {/if}
-    </div>
-  {/if}
+  <Toast bind:message={toast} />
 </section>
 
 <style>
@@ -426,38 +403,5 @@
     justify-content: space-between;
     gap: 12px;
     color: var(--danger);
-  }
-  .toast {
-    position: fixed;
-    right: 16px;
-    /* Above the tab bar, which is at the top on a wide screen. */
-    bottom: calc(72px + env(safe-area-inset-bottom));
-    left: 16px;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 52px;
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 0 8px 0 16px;
-    border-radius: 14px;
-    background: var(--text);
-    color: var(--bg);
-  }
-  @media (min-width: 720px) {
-    .toast {
-      bottom: 24px;
-    }
-  }
-  .toast button {
-    min-width: 72px;
-    min-height: 44px;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    font-weight: 700;
-    text-decoration: underline;
   }
 </style>

@@ -226,14 +226,18 @@ export function stopPlace(way: Pick<Way, 'x' | 'y' | 'at' | 'ships'>, stops: Sto
   return byShip(way, stops, index) ? place(way, stops[index].at) : nearSide(way, stops[index].at)
 }
 
-/** Kept until the page is closed. A failed answer is asked for again next time. */
-function once<T>(load: (key: string) => Promise<T>) {
+/**
+ * Kept until the page is closed, or the last `limit` of them. A failed answer is asked for
+ * again next time.
+ */
+export function once<T>(load: (key: string) => Promise<T>, limit = Infinity) {
   const kept = new Map<string, Promise<T>>()
   return (key: string): Promise<T> => {
     let answer = kept.get(key)
     if (!answer) {
       answer = load(key)
       kept.set(key, answer)
+      if (kept.size > limit) kept.delete(kept.keys().next().value!)
       answer.catch(() => kept.delete(key))
     }
     return answer
@@ -308,7 +312,7 @@ export const loadPiece = once(async (key: string): Promise<Piece> => {
     secondary: draw(p.secondary, scale, false),
     places: p.places.map(([x, y, name, kind, people]) => ({ x, y: mercator(y), name, rank: kind * 100 - Math.log10(people + 1) })),
   }
-})
+}, 50)
 
 /** A longitude between -180 and 180 degrees. Around the world they go on. */
 export const wrap = (x: number) => x - 360 * Math.floor((x + 180) / 360)

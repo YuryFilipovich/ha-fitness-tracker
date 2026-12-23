@@ -80,7 +80,7 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 		web.ServerError(w, err)
 		return
 	}
-	web.JSON(w, http.StatusOK, map[string]any{"today": day.Of(h.now()), "runs": runs, "races": races})
+	web.JSONIfChanged(w, r, map[string]any{"today": day.Of(h.now()), "runs": runs, "races": races})
 }
 
 // Runs returns every run of a person, newest first.

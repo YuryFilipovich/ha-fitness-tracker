@@ -67,16 +67,6 @@ export function addSet(draft: Draft, amount: number | null) {
   draft.selected = draft.sets.length - 1
 }
 
-export function removeSelectedSet(draft: Draft) {
-  draft.sets.splice(draft.selected, 1)
-  draft.weights?.splice(draft.selected, 1)
-  if (draft.sets.length === 0) {
-    draft.sets.push(null)
-    draft.weights?.push(null)
-  }
-  draft.selected = Math.min(draft.selected, draft.sets.length - 1)
-}
-
 export function changeMode(draft: Draft, mode: Draft['mode']) {
   if (mode === draft.mode) return
   if (mode === 'total') {

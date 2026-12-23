@@ -1,6 +1,6 @@
 <script lang="ts">
   import { flushSync } from 'svelte'
-  import { api, explain } from '../api'
+  import { apiIfChanged, explain } from '../api'
   import Toast, { type Message } from '../Toast.svelte'
   import { deleteRun } from './actions'
   import RunForm from './RunForm.svelte'
@@ -17,12 +17,20 @@
   let toast = $state.raw<Message | null>(null)
   const ofDay = $derived(runs?.filter((r) => r.date === date) ?? [])
 
+  let latest = 0
+  let tag = ''
   async function load() {
+    const request = ++latest
     try {
-      runs = (await api<RunningData>(`api/people/${personId}/running`)).runs
+      const got = await apiIfChanged<RunningData>(`api/people/${personId}/running`, tag)
+      if (request !== latest) return
+      if (got) {
+        runs = got.data.runs
+        tag = got.tag
+      }
       error = ''
     } catch (err) {
-      error = explain(err)
+      if (request === latest) error = explain(err)
     }
   }
   $effect(() => {

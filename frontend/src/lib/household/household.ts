@@ -1,4 +1,4 @@
-import { distance, inDistance, units } from '../units.svelte'
+import { decimals, distance, inDistance, units } from '../units.svelte'
 import { plural, whole } from '../progress'
 
 export type Measure = 'steps' | 'usual' | 'active_days' | 'exercise_days' | 'run_km'
@@ -58,7 +58,7 @@ export function formatScore(value: number, measure: Measure): string {
 function gap(value: number, measure: Measure): string {
   if (measure === 'steps') return plural(Math.round(value), 'step')
   if (measure === 'usual') return plural(Math.round(value), 'point')
-  if (measure === 'run_km') return `${value.toLocaleString('en-GB', { maximumFractionDigits: 1 })} ${units.distance}`
+  if (measure === 'run_km') return `${decimals(value, 1)} ${units.distance}`
   return formatScore(value, measure)
 }
 

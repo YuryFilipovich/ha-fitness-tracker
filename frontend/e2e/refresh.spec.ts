@@ -46,3 +46,43 @@ test('a hidden page asks for nothing and catches up when shown', async ({ page }
   await show(page, 'visible')
   await expect.poll(() => answers.length).toBe(1)
 })
+
+test('a changed setting is read once and closes nothing', async ({ page }) => {
+  const answers = await watch(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const running = page.getByRole('switch', { name: 'Running' })
+  await expect(running).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  answers.length = 0
+  await running.click()
+  await expect.poll(() => answers.length).toBe(1)
+  // The switches of the other parts stay on the screen meanwhile.
+  await expect(page.getByRole('switch', { name: 'Virtual journeys' })).toBeVisible()
+  await running.click()
+  await expect.poll(() => answers.length).toBe(2)
+  await page.waitForLoadState('networkidle')
+  expect(answers).toHaveLength(2)
+})
+
+test('one part that cannot be read does not hold back the others', async ({ page }) => {
+  await page.route('**/api/people/*/weekly', (route) => route.fulfill({ status: 500, json: { error: 'The week is broken.' } }))
+  await page.goto('')
+  await page.getByRole('button', { name: 'Uma' }).click()
+  await expect(page.getByText('The week is broken.')).toBeVisible()
+  await page.getByRole('button', { name: 'Progress', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible()
+})
+
+test('a page that did not arrive can be loaded again', async ({ page }) => {
+  // As after an update of the app, when the files of the open page are gone.
+  await page.route('**/assets/Progress-*.js', (route) => route.fulfill({ status: 404, body: '' }))
+  await page.goto('')
+  await page.getByRole('button', { name: 'Uma' }).click()
+  await page.getByRole('button', { name: 'Progress', exact: true }).click()
+  await expect(page.getByText('This page could not be loaded.')).toBeVisible()
+  await page.unroute('**/assets/Progress-*.js')
+  await page.getByRole('button', { name: 'Load the app again' }).click()
+  await page.getByRole('button', { name: 'Uma' }).click()
+  await page.getByRole('button', { name: 'Progress', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible()
+})

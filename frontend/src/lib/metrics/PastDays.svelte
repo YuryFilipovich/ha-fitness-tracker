@@ -2,7 +2,8 @@
   import { tick, untrack } from 'svelte'
   import { api, explain } from '../api'
   import { clock } from '../clock.svelte'
-  import { firstDate } from '../exercises/log'
+  import { addDays, dateFormat, firstDate, formatDate } from '../exercises/log'
+  import { hours as hoursText } from '../progress'
   import { distance, factorOf, units } from '../units.svelte'
   import { typedNumber, typedWhole } from '../key'
 
@@ -18,6 +19,7 @@
   type Change = Partial<Record<Field, number | null>>
 
   const PAGE = 7
+  const dateWithYear = dateFormat({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
   let { personId, openDate = '', now, sleep: tracksSleep, off, onoff }: {
     personId: number
@@ -46,21 +48,9 @@
   const base = $derived(`api/people/${personId}/days`)
   const editing = $derived(days.find((d) => d.date === open))
 
-  function shift(date: string, n: number): string {
-    const d = new Date(date + 'T00:00:00Z')
-    d.setUTCDate(d.getUTCDate() + n)
-    return d.toISOString().slice(0, 10)
-  }
-
   function name(date: string): string {
-    if (date === shift(today, -1)) return 'Yesterday'
-    return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', {
-      timeZone: 'UTC',
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
-    })
+    if (date === addDays(today, -1)) return 'Yesterday'
+    return date.slice(0, 4) === today.slice(0, 4) ? formatDate(date) : dateWithYear(date)
   }
 
   function syncTime(iso: string): string {
@@ -72,8 +62,6 @@
       minute: '2-digit',
     })
   }
-
-  const sleepText = (min: number) => `${Math.floor(min / 60)} h ${min % 60} min`
 
   async function run(work: () => Promise<void>) {
     busy = true
@@ -111,13 +99,13 @@
     // Only a new day or a closed form starts this, not its own result: a lost connection
     // would otherwise make it try again without a pause.
     untrack(() => {
-      if (today && day > today && !busy) run(() => load(shift(day, -shown)))
+      if (today && day > today && !busy) run(() => load(addDays(day, -shown)))
     })
   })
 
   const earlier = () =>
     run(async () => {
-      await load(shift(today, -(shown + PAGE)))
+      await load(addDays(today, -(shown + PAGE)))
       shown += PAGE
     })
 
@@ -241,7 +229,7 @@
             <span class="muted small">
               {[
                 d.distance_km === null ? '' : distance(d.distance_km * 1000),
-                d.sleep_min === null || !tracksSleep ? '' : `sleep ${sleepText(d.sleep_min)}`,
+                d.sleep_min === null || !tracksSleep ? '' : `sleep ${hoursText(d.sleep_min)}`,
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -276,7 +264,7 @@
   {#if days.length}
     <div class="more">
       <button class="btn" disabled={busy || shown + PAGE > 365} onclick={earlier}>Earlier days</button>
-      <label class="muted small">Or open a date <input type="date" min={firstDate} max={shift(today, -1)} onchange={pick} /></label>
+      <label class="muted small">Or open a date <input type="date" min={firstDate} max={addDays(today, -1)} onchange={pick} /></label>
     </div>
   {/if}
 </section>

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { api, explain } from '../api'
   import type { Person } from '../people'
+  import { givePicture } from '../picture'
+  import { shortDate } from '../progress'
   import CardView from './Card.svelte'
   import { toPng } from './image'
   import { day, plural, story, type Summary } from './story'
@@ -103,24 +105,7 @@
     try {
       const name = `${person.name} ${summary.year} ${String(active + 1).padStart(2, '0')} ${cards[active].id}.png`
       const file = new File([await png(active)], name, { type: 'image/png' })
-      if (touch) {
-        if (navigator.canShare?.({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file] })
-            return
-          } catch (err) {
-            if ((err as Error).name === 'AbortError') return // closed by the person
-          }
-        }
-        picture = URL.createObjectURL(file)
-        return
-      }
-      const url = URL.createObjectURL(file)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = name
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      picture = await givePicture(file)
     } catch {
       saveError = 'The image could not be made. Try again.'
     } finally {
@@ -128,13 +113,14 @@
     }
   }
 
-  function closePicture() {
-    URL.revokeObjectURL(picture)
-    picture = ''
-  }
+  // Also when the page is left while the picture is open.
+  $effect(() => {
+    const url = picture
+    return () => URL.revokeObjectURL(url)
+  })
 
   function dates(all: string[]): string {
-    const shown = all.slice(0, 4).map((d) => day(d, { day: 'numeric', month: 'short' }))
+    const shown = all.slice(0, 4).map(shortDate)
     const rest = all.length - shown.length
     return shown.join(', ') + (rest > 0 ? ` and ${rest} more` : '')
   }
@@ -204,7 +190,7 @@
   <div class="picture" role="dialog" aria-modal="true" aria-label="Save image">
     <p>Touch and hold the picture to save it.</p>
     <img src={picture} alt={cards[active].title} />
-    <button class="btn primary" onclick={closePicture}>Done</button>
+    <button class="btn primary" onclick={() => (picture = '')}>Done</button>
   </div>
 {/if}
 

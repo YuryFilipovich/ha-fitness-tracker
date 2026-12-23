@@ -24,7 +24,7 @@
   } from './progress'
   import { barUnit, formatAmount } from './exercises/log'
   import { MediaQuery } from 'svelte/reactivity'
-  import { distance as distanceText, inDistance, units } from './units.svelte'
+  import { decimals, distance as distanceText, inDistance, units } from './units.svelte'
   import Streaks from './Streaks.svelte'
 
   let { personId, own, progress, sleep: tracksSleep, onweek, onopen, onoff }: {
@@ -83,7 +83,7 @@
   const steps = (d: ProgressDay) => d.steps
   const distance = (d: ProgressDay) => (d.distance_km === null ? null : inDistance(d.distance_km * 1000))
   const sleep = (d: ProgressDay) => d.sleep_min
-  const shownDistance = (n: number) => `${n.toLocaleString('en-GB', { maximumFractionDigits: 1 })} ${units.distance}`
+  const shownDistance = (n: number) => `${decimals(n, 1)} ${units.distance}`
   const of = (x: ExerciseHistory) => (d: ProgressDay) => x.days[d.date] ?? null
   /** For the graph, so that its lines are round numbers of what is shown. */
   const ofShown = (x: ExerciseHistory) => (d: ProgressDay) => {

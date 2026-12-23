@@ -18,19 +18,22 @@ export const lengthUnit = () => (units.weight === 'lb' ? 'in' : 'cm')
 export const distanceWord = () => (units.distance === 'mi' ? 'miles' : 'kilometres')
 export const factorOf = (unit: ShownUnit) => factors[unit]
 
-const text = (n: number, digits: number) => n.toLocaleString('en-GB', { maximumFractionDigits: digits })
+type Digits = 0 | 1 | 2 | 3
+/** One for each number of decimals, made once because building them is slow. */
+const formats = [0, 1, 2, 3].map((digits) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: digits }))
+export const decimals = (n: number, digits: Digits) => formats[digits].format(n)
 
 /** Metres as a number in the chosen unit, for graphs. */
 export const inDistance = (metres: number) => metres / factors[units.distance]
 /** Metres without the unit, such as "12.5". */
-export const distanceNumber = (metres: number, digits = 1) => text(inDistance(metres), digits)
+export const distanceNumber = (metres: number, digits: Digits = 1) => decimals(inDistance(metres), digits)
 /** Metres as "12.5 km" or "7.8 mi". */
-export const distance = (metres: number, digits = 1) => `${distanceNumber(metres, digits)} ${units.distance}`
+export const distance = (metres: number, digits: Digits = 1) => `${distanceNumber(metres, digits)} ${units.distance}`
 
 /** Grams as "62.5 kg" or "137.79 lb". Large amounts have no decimals. */
 export function weight(grams: number): string {
   const n = grams / factors[units.weight]
-  return `${text(n, n < 1000 ? 2 : 0)} ${units.weight}`
+  return `${decimals(n, n < 1000 ? 2 : 0)} ${units.weight}`
 }
 
 /**

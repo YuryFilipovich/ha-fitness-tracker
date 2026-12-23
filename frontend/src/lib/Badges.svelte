@@ -20,13 +20,18 @@
 
   $effect(() => {
     void progress
+    let stale = false
     api<Badge[]>(`api/people/${personId}/badges?distance=${units.distance}`).then(
       (got) => {
+        if (stale) return
         list = got
         error = ''
       },
-      (err) => (error = explain(err)),
+      (err) => {
+        if (!stale) error = explain(err)
+      },
     )
+    return () => (stale = true)
   })
 </script>
 

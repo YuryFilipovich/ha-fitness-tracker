@@ -39,14 +39,19 @@
   $effect(() => {
     void exercises
     void [units.distance, units.weight] // the fields are filled again in the new unit
+    let stale = false
     Promise.all([api<WeeklyGoals>(`${path}/weekly-goals`), api<ListItem[]>(`${path}/exercises`)]).then(
       ([week, items]) => {
+        if (stale) return
         error = ''
         list = items.filter((x) => x.shown)
         show(week)
       },
-      (err) => (error = explain(err)),
+      (err) => {
+        if (!stale) error = explain(err)
+      },
     )
+    return () => (stale = true)
   })
 
   async function turn(wanted: boolean) {

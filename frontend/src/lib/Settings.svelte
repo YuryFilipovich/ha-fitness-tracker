@@ -10,21 +10,20 @@
 </script>
 
 <script lang="ts">
+  import { api } from './api'
   import PersonForm from './PersonForm.svelte'
   import BodySwitch from './body/BodySwitch.svelte'
   import ExerciseSettings from './exercises/ExerciseSettings.svelte'
   import GoalSettings from './goals/GoalSettings.svelte'
-  import DaysOffSwitch from './daysoff/DaysOffSwitch.svelte'
   import type { Household } from './household/household'
   import HomeSettings from './home/HomeSettings.svelte'
   import OwnCss from './customcss/OwnCss.svelte'
-  import IslandSwitch from './island/IslandSwitch.svelte'
   import type { Journeys } from './journey/journey'
-  import JourneySwitch from './journey/JourneySwitch.svelte'
   import JoinSwitch from './household/JoinSwitch.svelte'
+  import JourneySwitch from './journey/JourneySwitch.svelte'
   import ImportCard from './importer/ImportCard.svelte'
   import { visible, type Me, type Person } from './people'
-  import RunningSwitch from './running/RunningSwitch.svelte'
+  import SettingSwitch from './SettingSwitch.svelte'
   import Tabs from './Tabs.svelte'
   import UnitSettings from './UnitSettings.svelte'
   import type { Weekly } from './weekly/weekly'
@@ -41,9 +40,6 @@
     onweekly,
     onjourneys,
     onexercises,
-    onrunning,
-    ondaysoff,
-    onisland,
     onsaved,
     onlink,
   }: {
@@ -61,12 +57,7 @@
     onjourneys: (j: Journeys) => void
     /** The person's list of exercises changed. */
     onexercises: () => void
-    /** Running was switched on or off for the person. */
-    onrunning: (p: Person) => void
-    /** The buttons for days off were switched on or off for the person. */
-    ondaysoff: (p: Person) => void
-    /** The island was switched on or off for the person. */
-    onisland: (p: Person) => void
+    /** A person is new or was changed. */
     onsaved: (p: Person) => void
     onlink: (id: number) => void
   } = $props()
@@ -75,6 +66,12 @@
   let listed = $state(0)
   let editing = $state<number | 'new' | null>(null)
   const mine = $derived(people.find((p) => p.id === me.person_id))
+
+  /** Saves one switch of the person. */
+  async function turn(path: string, body: object, change: Partial<Person>) {
+    await api(`api/people/${person.id}/${path}`, { method: 'PUT', body })
+    onsaved({ ...person, ...change })
+  }
 
   function saved(p: Person) {
     editing = null
@@ -89,11 +86,31 @@
   {#if section === 'features'}
     <h2>What {person.name} uses</h2>
     <div class="group">
-      <RunningSwitch {person} onchange={onrunning} />
+      <SettingSwitch
+        part="running-switch"
+        title="Running"
+        about="Runs, races and pace, under Progress and on Today. Saved runs are kept when it is off."
+        on={person.running}
+        save={(running) => turn('running', { running }, { running })}
+      />
       {#if journeys}<JourneySwitch {person} data={journeys} onchange={onjourneys} />{/if}
-      <IslandSwitch {person} may={household?.may_change ?? true} onchange={onisland} />
+      {const may = $derived(household?.may_change ?? true)}
+      <SettingSwitch
+        part="island-switch"
+        title="Island of the year"
+        about={may ? 'An island that grows from 1 January with what you do. Switching it off loses nothing.' : `This profile belongs to another login, so only ${person.name} can change this.`}
+        on={person.island}
+        disabled={!may}
+        save={(on) => turn('island', { on }, { island: on })}
+      />
       {#if household}<JoinSwitch {person} {household} onchange={onhousehold} />{/if}
-      <DaysOffSwitch {person} onchange={ondaysoff} />
+      <SettingSwitch
+        part="days-off-switch"
+        title="Rest, sick and holiday days"
+        about="A button under your streak marks days that pause it. Marked days still count as such when it is off."
+        on={person.days_off}
+        save={(days_off) => turn('days-off-shown', { days_off }, { days_off })}
+      />
       <BodySwitch {person} {me} />
     </div>
   {:else if section === 'exercises'}

@@ -88,7 +88,7 @@ On an iPhone, Apple Health sensors are off until you turn them on in the Home As
 ## Your data
 
 - Records are part of Home Assistant backups. Uninstalling the app deletes them.
-- Everyone who can open the app sees and can edit every profile. It is made for people who trust each other. The exceptions are weight and waist, and why a day was off, which only the login they belong to can see. They are still part of the backups, so whoever can open a backup can read them.
+- Everyone with a login to the same Home Assistant who can open the app sees and can edit every profile: names, sensors, step goals and past days. A parent can look after the profiles of the children that way. It is made for people who trust each other. The exceptions are weight and waist, and why a day was off, which only the login they belong to can see. They are still part of the backups, so whoever can open a backup can read them.
 - Two optional features send something out of your home: reminders, and the search for your own routes. Both are described above. Apart from what a reminder says, such as the steps left, your records stay at home.
 - This repository holds only code. Never put real sensor names, addresses or health data in an issue, a commit or a test; tests use `sensor.example_*`.
 

@@ -1,8 +1,8 @@
-import { formatTotal, type Measure } from '../exercises/log'
+import { dateFormat, formatTotal, type Measure } from '../exercises/log'
+import { dayName, monthTitle, whole as count, type Best } from '../progress'
 import { distance as distanceText, distanceNumber, distanceWord, inDistance, units } from '../units.svelte'
 import { clockTime, paceOf } from '../running/running'
 
-export type Best = { date: string; value: number }
 export type Item = Measure & {
   slug: string
   name: string
@@ -73,7 +73,7 @@ export type Card = {
 
 const MARATHON_KM = 42.195
 
-export const count = (n: number) => Math.round(n).toLocaleString('en-GB')
+export { count }
 
 /** 5400 seconds are "1 h 30 min"; below a minute it stays "45 s". */
 export function duration(seconds: number): string {
@@ -87,12 +87,10 @@ export function duration(seconds: number): string {
 export const amount = (n: number, x: Measure) =>
   x.unit === 'seconds' ? duration(n) : x.unit === 'reps' && !x.count_name ? plural(n, 'rep') : formatTotal(n, x)
 
-export function day(date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }): string {
-  return new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
-}
+export const day = dateFormat({ day: 'numeric', month: 'long' })
 
 export const monthNames = Array.from({ length: 12 }, (_, i) =>
-  day(`2027-${String(i + 1).padStart(2, '0')}-01`, { month: 'long' }),
+  monthTitle(`2027-${String(i + 1).padStart(2, '0')}-01`).split(' ')[0],
 )
 export const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -153,7 +151,7 @@ export function story(s: Summary, name: string): Card[] {
     add(
       'best-day',
       'steps',
-      `On ${day(steps.best.date, { weekday: 'long', day: 'numeric', month: 'long' })} you took`,
+      `On ${dayName(steps.best.date)} you took`,
       count(steps.best.value),
       'Your biggest day in steps',
     )

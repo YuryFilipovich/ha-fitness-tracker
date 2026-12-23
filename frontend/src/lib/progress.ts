@@ -1,4 +1,4 @@
-import { addDays, formatTotal, type Measure } from './exercises/log'
+import { addDays, dateFormat, formatTotal, type Measure } from './exercises/log'
 
 export type Best = { date: string; value: number }
 export type Streak = { current: number; today: boolean; best: number; best_from: string; best_to: string }
@@ -61,18 +61,12 @@ export type Range = 'days' | 'weeks' | 'months'
 /** The dates that one bar stands for. */
 export type Bucket = { from: string; to: string; label: string; title: string }
 
-/** Building a formatter is slow and the calendar needs hundreds of dates, so each one is made once. */
-function dateFormat(options: Intl.DateTimeFormatOptions) {
-  const formatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
-  return (date: string) => formatter.format(new Date(`${date}T12:00:00Z`))
-}
-
 export const shortDate = dateFormat({ day: 'numeric', month: 'short' })
 export const dayName = dateFormat({ weekday: 'long', day: 'numeric', month: 'long' })
 export const longDate = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
 const dayTitle = dateFormat({ weekday: 'short', day: 'numeric', month: 'short' })
-const monthName = dateFormat({ month: 'short' })
-const monthTitle = dateFormat({ month: 'long', year: 'numeric' })
+export const monthName = dateFormat({ month: 'short' })
+export const monthTitle = dateFormat({ month: 'long', year: 'numeric' })
 
 /** 0 for Monday to 6 for Sunday. */
 export const weekday = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7

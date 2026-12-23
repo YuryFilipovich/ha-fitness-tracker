@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.2
+
+A check of every screen for speed, memory, unused code and requests. No saved record changes.
+
+- The app opens faster: Today loads first and needs less than half of the code it needed before. The other pages follow a moment later.
+- Switching a setting on or off no longer loads everything twice and no longer empties the screens for a moment.
+- If one part cannot be read, the others are still shown and kept up to date.
+- The runs of a day are sent again only when they changed.
+- The detailed map of a journey no longer keeps every piece you looked at in memory.
+- Fixed: during a timer, the phone could go to sleep after you had switched to another app and back.
+- Fixed: a slow answer for a day, unit or list you had already left could replace the newer one.
+- Fixed: a day before the graphs begin flickered whenever the app read new values.
+- Fixed: your own CSS for `message` did not reach the message after saving an exercise.
+- The README says more clearly that everyone with a login to the same Home Assistant can edit every profile.
+
 ## 0.11.1
 
 A check of everything added since 0.9.2. Separate programs calculated the islands, journeys, streaks, goals and challenges of invented people again and agree with the app. No saved record changes.

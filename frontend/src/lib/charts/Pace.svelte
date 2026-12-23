@@ -1,6 +1,6 @@
 <script lang="ts">
   import { addDays } from '../exercises/log'
-  import { compact, longDate, ticks, whole, type Goal, type ProgressDay } from '../progress'
+  import { compact, longDate, monthName, ticks, whole, type Goal, type ProgressDay } from '../progress'
 
   let { goal, days, today }: { goal: Goal; days: ProgressDay[]; today: string } = $props()
 
@@ -28,7 +28,7 @@
   const months = $derived(
     Array.from({ length: 12 }, (_, m) => ({
       at: (Date.UTC(goal.year, m, 1) - Date.UTC(goal.year, 0, 1)) / 86_400_000,
-      name: new Date(Date.UTC(goal.year, m, 1)).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }),
+      name: monthName(`${goal.year}-${String(m + 1).padStart(2, '0')}-01`),
     })),
   )
 

@@ -1,6 +1,6 @@
 import { building } from './buildings'
 import { corners, floorsOn, levelOn, random, range, type FindId, type Plan, type Rider, type Thing } from './island'
-import { flowers, leafy, mountain, palm, pine, season, type Season } from './nature'
+import { flowers, leafy, mountain, palm, pine, season } from './nature'
 import { circle, ink, mix, Pen, rect } from './pen'
 import { lighthouse, rainbow, ruin, ship, towerHeight, wonder } from './wonders'
 

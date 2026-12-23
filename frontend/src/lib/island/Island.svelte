@@ -5,6 +5,7 @@
   import type { Household } from '../household/household'
   import Icon from '../Icon.svelte'
   import { visible, type Person } from '../people'
+  import { givePicture } from '../picture'
   import { dayName, longDate, plural, shortDate } from '../progress'
   import Drawing from './Drawing.svelte'
   import { finds, levelOn, looks, plan, titleOf, type Building, type Island, type Look } from './island'
@@ -121,41 +122,22 @@
     }
   }
 
-  const touch = matchMedia('(pointer: coarse)').matches
   let saveError = $state('')
   /** The picture to hold down, where the browser can neither share nor download. */
   let picture = $state('')
   async function save() {
     saveError = ''
     try {
-      // Without waiting for anything first: iPhones open the share sheet only straight after a tap.
-      const file = islandPicture(made, day, colour, title, `${person.name} · ${longDate(date)}`)
-      if (touch && navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file] })
-          return
-        } catch (err) {
-          if ((err as Error).name === 'AbortError') return // closed by the person
-        }
-      }
-      const url = URL.createObjectURL(file)
-      if (touch) {
-        picture = url
-        return
-      }
-      const link = document.createElement('a')
-      link.href = url
-      link.download = file.name
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      picture = await givePicture(islandPicture(made, day, colour, title, `${person.name} · ${longDate(date)}`))
     } catch {
       saveError = 'The picture could not be made. Try again.'
     }
   }
-  function closePicture() {
-    URL.revokeObjectURL(picture)
-    picture = ''
-  }
+  // Also when the page is left while the picture is open.
+  $effect(() => {
+    const url = picture
+    return () => URL.revokeObjectURL(url)
+  })
 
   const open = (id: string) => island.finds.find((f) => f.id === id)
   const show = (of: Spot['of'] | undefined) => {
@@ -351,7 +333,7 @@
   </Dialog>
 {/if}
 {#if picture}
-  <Dialog title="Save picture" onclose={closePicture}>
+  <Dialog title="Save picture" onclose={() => (picture = '')}>
     <p>Touch and hold the picture to save it.</p>
     <img src={picture} alt={title} />
   </Dialog>

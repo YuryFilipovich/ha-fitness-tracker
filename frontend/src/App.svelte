@@ -1,28 +1,23 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { api, apiIfChanged, explain } from './lib/api'
   import type { Household } from './lib/household/household'
-  import Island from './lib/island/Island.svelte'
   import type { Island as IslandData } from './lib/island/island'
-  import Journey from './lib/journey/Journey.svelte'
   import type { Journeys } from './lib/journey/journey'
-  import Together from './lib/household/Together.svelte'
   import { ownCss } from './lib/customcss/own-css.svelte'
   import DaysOffDialog from './lib/daysoff/DaysOffDialog.svelte'
   import TrialBar from './lib/customcss/TrialBar.svelte'
   import { clock } from './lib/clock.svelte'
   import Icon from './lib/Icon.svelte'
-  import PastDays from './lib/metrics/PastDays.svelte'
+  import { loadRest, missing, need, parts } from './lib/parts.svelte'
   import { phoneChoice, visible, type Me, type Person } from './lib/people'
   import PersonForm from './lib/PersonForm.svelte'
-  import Settings, { type Section } from './lib/Settings.svelte'
+  import type { Section } from './lib/Settings.svelte'
   import Tabs from './lib/Tabs.svelte'
-  import Progress from './lib/Progress.svelte'
-  import Running from './lib/running/Running.svelte'
   import type { Progress as ProgressData } from './lib/progress'
   import WeekDialog from './lib/weekly/WeekDialog.svelte'
   import type { Weekly } from './lib/weekly/weekly'
   import { units } from './lib/units.svelte'
-  import Wrapped from './lib/wrapped/Wrapped.svelte'
   import Today from './lib/Today.svelte'
 
   let people = $state<Person[]>([])
@@ -69,8 +64,8 @@
         const saved = phoneChoice.get()
         me.person_id = people.some((p) => p.id === saved) ? saved : null
       }
+      personId = me.person_id // starts reading the records while own CSS is on its way
       await ownCss.load(me.person_id)
-      personId = me.person_id
       ready = true
     } catch (err) {
       error = explain(err)
@@ -93,6 +88,12 @@
       error = explain(err)
       me = { ...me } // puts the select back to the saved person
     }
+  }
+
+  /** A setting of a person can change the goal, the tabs and the graphs. */
+  function changedPerson(p: Person) {
+    saved(p)
+    refresh()
   }
 
   function saved(p: Person) {
@@ -144,41 +145,42 @@
   async function refresh(id = personId) {
     if (!id) return
     const request = ++latest
-    try {
-      const [got, home, week, walks, land] = await Promise.all([
-        apiIfChanged<ProgressData>(`api/people/${id}/progress`, tags.progress),
-        apiIfChanged<Household>(`api/people/${id}/household`, tags.household),
-        apiIfChanged<Weekly>(`api/people/${id}/weekly`, tags.weekly),
-        apiIfChanged<Journeys>(`api/people/${id}/journeys`, tags.journeys),
-        people.find((p) => p.id === id)?.island ? apiIfChanged<IslandData>(`api/people/${id}/island`, tags.island) : null,
-      ])
-      if (request !== latest) return
-      if (home) {
-        household = home.data
-        tags.household = home.tag
-      }
-      if (week) {
-        weekly = week.data
-        tags.weekly = week.tag
-      }
-      if (walks) {
-        journeys = walks.data
-        tags.journeys = walks.tag
-      }
-      if (land) {
-        island = land.data
-        tags.island = land.tag
-      }
-      if (got) {
-        progress = got.data
-        tags.progress = got.tag
-        wrappedOpen = got.data.today >= '2027-12-15'
-      }
-      refreshes++
-      progressError = ''
-    } catch (err) {
-      if (request === latest) progressError = explain(err)
+    // One that fails does not keep the others from being shown.
+    let failed: unknown
+    const read = <T,>(name: keyof typeof tags) =>
+      apiIfChanged<T>(`api/people/${id}/${name}`, tags[name]).catch((err) => void (failed ??= err))
+    const [got, home, week, walks, land] = await Promise.all([
+      read<ProgressData>('progress'),
+      read<Household>('household'),
+      read<Weekly>('weekly'),
+      read<Journeys>('journeys'),
+      people.find((p) => p.id === id)?.island ? read<IslandData>('island') : null,
+    ])
+    if (request !== latest) return
+    if (home) {
+      household = home.data
+      tags.household = home.tag
     }
+    if (week) {
+      weekly = week.data
+      tags.weekly = week.tag
+    }
+    if (walks) {
+      journeys = walks.data
+      tags.journeys = walks.tag
+    }
+    if (land) {
+      island = land.data
+      tags.island = land.tag
+    }
+    if (got) {
+      progress = got.data
+      tags.progress = got.tag
+      wrappedOpen = got.data.today >= '2027-12-15'
+    }
+    progressError = failed ? explain(failed) : ''
+    if (!failed) refreshes++
+    loadRest()
   }
 
   // The page can stay open for days, on a PC as well as in the Home Assistant app.
@@ -194,7 +196,8 @@
     offFor = ''
     tags = { progress: '', household: '', weekly: '', journeys: '', island: '' }
     if (!id) return
-    refresh(id)
+    // Follows only the choice of a person, not every change of the people.
+    untrack(() => refresh(id))
     const timer = setInterval(() => document.visibilityState === 'visible' && refresh(id), 60_000)
     return () => clearInterval(timer)
   })
@@ -229,6 +232,10 @@
     if (ready && person && tab && section && ownCss.applied) return ownCss.watch()
   })
 
+  $effect(() => {
+    if (ready && person && view !== 'today') void need(view)
+  })
+
   function go(to: typeof tab, date = '') {
     openDate = date
     tab = to
@@ -236,6 +243,10 @@
     refresh()
   }
 </script>
+
+{#snippet waiting()}
+  {#if !progressError && missing.part !== view}<p class="muted">Loading…</p>{/if}
+{/snippet}
 
 <svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && refresh()} />
 
@@ -293,41 +304,61 @@
     {:else}
       {#if progressError && view !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
       {#if page}<Tabs label="Pages of Progress" tabs={shownPages} open={page} onopen={(id) => go(id)} />{/if}
+      {#if missing.part && missing.part === view}
+        <div class="card notice" role="alert">
+          <p class="error">This page could not be loaded. There is no connection, or the app was updated while this page was open.</p>
+          <button class="btn" onclick={() => location.reload()}>Load the app again</button>
+        </div>
+      {/if}
       {#key person.id}
         {#if view === 'today'}
           <Today {person} {progress} {refreshes} {weekly} {journeys} island={person.island ? island : null} onjourney={() => go('journey')} onisland={() => go('island')} onwrapped={wrappedOpen ? () => go('wrapped') : undefined} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} onoff={(date) => (offFor = date)} />
         {:else if view === 'progress'}
-          {#if progress}
-            <Progress personId={person.id} own={me.user !== null && me.person_id === person.id} {progress} onweek={weekly?.ready ? () => (weekOpen = true) : undefined} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} onoff={person.days_off ? () => (offFor = progress!.today) : undefined} />
-          {:else if !progressError}
-            <p class="muted">Loading…</p>
+          {#if progress && parts.progress}
+            <parts.progress personId={person.id} own={me.user !== null && me.person_id === person.id} {progress} onweek={weekly?.ready ? () => (weekOpen = true) : undefined} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} onoff={person.days_off ? () => (offFor = progress!.today) : undefined} />
+          {:else}
+            {@render waiting()}
           {/if}
         {:else if view === 'running'}
-          <Running personId={person.id} today={progress?.today} onsaved={() => refresh()} />
+          {#if parts.running}
+            <parts.running personId={person.id} today={progress?.today} onsaved={() => refresh()} />
+          {:else}
+            {@render waiting()}
+          {/if}
         {:else if view === 'island'}
-          {#if island}
-            <Island {person} {island} {household} onchange={islandChanged} onopen={(date) => (date === progress?.today ? go('today') : go('days', date))} onperson={(id) => (personId = id)} />
-          {:else if !progressError}
-            <p class="muted">Loading…</p>
+          {#if island && parts.island}
+            <parts.island {person} {island} {household} onchange={islandChanged} onopen={(date) => (date === progress?.today ? go('today') : go('days', date))} onperson={(id) => (personId = id)} />
+          {:else}
+            {@render waiting()}
           {/if}
         {:else if view === 'together'}
-          {#if household}
-            <Together {person} {household} onchange={changed} />
-          {:else if !progressError}
-            <p class="muted">Loading…</p>
+          {#if household && parts.together}
+            <parts.together {person} {household} onchange={changed} />
+          {:else}
+            {@render waiting()}
           {/if}
         {:else if view === 'journey'}
-          {#if journeys}
-            <Journey {person} data={journeys} onchange={journeysChanged} />
-          {:else if !progressError}
-            <p class="muted">Loading…</p>
+          {#if journeys && parts.journey}
+            <parts.journey {person} data={journeys} onchange={journeysChanged} />
+          {:else}
+            {@render waiting()}
           {/if}
         {:else if view === 'wrapped'}
-          <Wrapped {person} />
+          {#if parts.wrapped}
+            <parts.wrapped {person} />
+          {:else}
+            {@render waiting()}
+          {/if}
         {:else if view === 'days'}
-          <div class="narrow"><PastDays personId={person.id} {openDate} now={progress?.today} sleep={person.sleep_sensor !== ''} {off} onoff={person.days_off ? (date) => (offFor = date) : undefined} /></div>
+          {#if parts.days}
+            <div class="narrow"><parts.days personId={person.id} {openDate} now={progress?.today} sleep={person.sleep_sensor !== ''} {off} onoff={person.days_off ? (date) => (offFor = date) : undefined} /></div>
+          {:else}
+            {@render waiting()}
+          {/if}
+        {:else if parts.settings}
+          <div class="narrow"><parts.settings bind:section {people} {me} {person} {household} {weekly} {journeys} onjourneys={journeysChanged} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onsaved={changedPerson} onlink={link} /></div>
         {:else}
-          <div class="narrow"><Settings bind:section {people} {me} {person} {household} {weekly} {journeys} onjourneys={journeysChanged} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} ondaysoff={saved} onisland={(p) => { saved(p); refresh() }} onsaved={saved} onlink={link} /></div>
+          {@render waiting()}
         {/if}
       {/key}
     {/if}

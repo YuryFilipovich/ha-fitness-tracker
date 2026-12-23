@@ -42,7 +42,9 @@
   const whole = $derived(part(0, route.length))
   const stops = $derived(route.stops.map((s, i) => ({ ...s, ...stopPlace(way, route.stops, i) })))
   const ferries = $derived(crossings(way))
+  /** The detailed map, the piece used last at the end. More than fit on any screen, but not a whole trip around the world. */
   const pieces = new Map<string, Piece>()
+  const mostPieces = 200
   const near = new Map<string, Base>()
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
@@ -230,7 +232,11 @@
         const seen: Piece[] = []
         for (const name of inSight(turn, way.cell, way.cells)) {
           const piece = pieces.get(name)
-          if (piece) seen.push(piece)
+          if (piece) {
+            seen.push(piece)
+            pieces.delete(name)
+            pieces.set(name, piece)
+          }
           else void want(name, pieces, loadPiece, `${route.id}/${name}`)
         }
         // Each kind goes over all pieces, so that no piece covers a neighbour's edge.
@@ -349,6 +355,8 @@
     waiting.add(key)
     try {
       into.set(name, await load(key))
+      waiting.delete(key)
+      if (pieces.size > mostPieces) pieces.delete(pieces.keys().next().value!)
       redraw()
     } catch {
       setTimeout(() => waiting.delete(key), 5000) // the simple map stays; asked for again when the map moves

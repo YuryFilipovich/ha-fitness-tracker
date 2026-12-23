@@ -47,17 +47,17 @@ export const sameLog = (a: Log, b: Log) =>
 /** The amount of the whole day. With weights these are the grams lifted: 8 times 60 kg are 480 kg. */
 export const sum = (log: Log) => log.total ?? log.sets.reduce((a, n, i) => a + n * (log.weights?.[i] ?? 1), 0)
 
-const decimals = (n: number, digits: number) => n.toLocaleString('en-GB', { maximumFractionDigits: digits })
+const integer = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
 
 /** One set, or a total: 34, 1:30, 400 m, 12.5 km or 480 kg. */
 export function formatAmount(amount: number, unit: Unit): string {
   switch (unit) {
     case 'reps':
-      return decimals(amount, 0)
+      return integer.format(amount)
     case 'seconds':
       return `${Math.floor(amount / 60)}:${String(amount % 60).padStart(2, '0')}`
     case 'metres':
-      return `${decimals(amount, 0)} m`
+      return `${integer.format(amount)} m`
     case 'kilometres':
       return distance(amount, 2)
     case 'weight':
@@ -118,11 +118,10 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-export function formatDate(date: string): string {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  })
+/** Building a formatter is slow and the calendar needs hundreds of dates, so each one is made once. */
+export function dateFormat(options: Intl.DateTimeFormatOptions) {
+  const formatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options })
+  return (date: string) => formatter.format(new Date(`${date}T12:00:00Z`))
 }
+
+export const formatDate = dateFormat({ weekday: 'short', day: 'numeric', month: 'short' })

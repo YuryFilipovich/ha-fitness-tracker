@@ -85,6 +85,7 @@
   let problems = $state<string[]>([])
   let checked = $state(false)
   let copied = $state('')
+  let copiedTimer: ReturnType<typeof setTimeout>
   let sure = $state(false)
   let field = $state<HTMLTextAreaElement>()
   const between = $derived(stops.slice(1, -1))
@@ -131,7 +132,8 @@
       field!.select()
       if (!document.execCommand('copy')) copied = 'Selected. Copy it now.'
     }
-    setTimeout(() => (copied = ''), 4000)
+    clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => (copied = ''), 4000)
   }
 
   async function check() {

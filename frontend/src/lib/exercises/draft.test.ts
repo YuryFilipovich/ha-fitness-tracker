@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addSet, changeMode, draftFrom, isDirty, lacksWeight, loadDraft, moveDraft, removeSelectedSet, saveDraft, startTimer, stopTimer, toLog } from './draft'
+import { addSet, changeMode, draftFrom, isDirty, lacksWeight, loadDraft, moveDraft, saveDraft, startTimer, stopTimer, toLog } from './draft'
 import { addDays, describe as inWords, emptyLog, formatAmount, formatTotal, sum } from './log'
 
 const sets = (...n: number[]) => ({ sets: n, total: null })
@@ -35,13 +35,6 @@ test('the timer never counts backwards when the phone clock is changed', () => {
   startTimer(d, 50_000)
   stopTimer(d, 10_000)
   expect(toLog(d)).toEqual(emptyLog())
-})
-
-test('removing sets always leaves a field to type in', () => {
-  const d = draftFrom(sets(5))
-  removeSelectedSet(d)
-  expect(d.sets).toEqual([null])
-  expect(d.selected).toBe(0)
 })
 
 test('a draft only moves between days with nothing saved', () => {

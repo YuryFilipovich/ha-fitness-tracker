@@ -13,8 +13,8 @@ export const kinds = (): { id: Measure; name: string; unit: ShownUnit; factor: n
 ]
 export type Kind = ReturnType<typeof kinds>[number]
 
-export const format = (stored: number, kind: Kind) =>
-  `${(stored / kind.factor).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${kind.unit}`
+const oneDecimal = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+export const format = (stored: number, kind: Kind) => `${oneDecimal.format(stored / kind.factor)} ${kind.unit}`
 
 /** The stored value of a field, null if it is empty, or a sentence about what is wrong. */
 export function fromField(text: string, kind: Kind): number | null | string {

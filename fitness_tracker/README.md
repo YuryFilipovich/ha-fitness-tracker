@@ -156,7 +156,7 @@ Settings, **App**, **Import past days** reads steps, distance and sleep from the
 
 ## Your data
 
-- Everyone who can open the app sees and can edit every profile. Weight and waist are the exception: only the login they belong to sees them, also in the download. The same goes for the reason of a day off. Anyone who uses that same login, or can open a Home Assistant backup, can read them too.
+- Everyone with a login to the same Home Assistant who can open the app sees and can edit every profile: names, sensors, step goals and past days. Weight and waist are the exception: only the login they belong to sees them, also in the download. The same goes for the reason of a day off. Anyone who uses that same login, or can open a Home Assistant backup, can read them too.
 - All data stays in the app's own storage and is part of Home Assistant backups. The app stops for a moment during a backup so that the file is copied cleanly.
 - Two optional features send something out of your home: reminders, and the search for your own routes. Both are described above. Apart from what a reminder says, your records stay at home.
 - Uninstalling the app deletes its data.

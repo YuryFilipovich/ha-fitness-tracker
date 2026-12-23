@@ -1,9 +1,9 @@
 <script lang="ts">
   import { flushSync } from 'svelte'
-  import { api, explain } from '../api'
+  import { apiIfChanged, explain } from '../api'
   import Bars from '../charts/Bars.svelte'
   import { addDays } from '../exercises/log'
-  import { buckets, longDate, plural, shortDate, weekday, type Range } from '../progress'
+  import { buckets, longDate, monthTitle, plural, shortDate, weekday, type Range } from '../progress'
   import Toast, { type Message } from '../Toast.svelte'
   import { deleteRace, deleteRun } from './actions'
   import PaceChart from './PaceChart.svelte'
@@ -39,12 +39,20 @@
   let range = $state<Range>('weeks')
   let listed = $state(12)
 
+  let latest = 0
+  let tag = ''
   async function load() {
+    const request = ++latest
     try {
-      data = await api<RunningData>(`api/people/${personId}/running`)
+      const got = await apiIfChanged<RunningData>(`api/people/${personId}/running`, tag)
+      if (request !== latest) return
+      if (got) {
+        data = got.data
+        tag = got.tag
+      }
       error = ''
     } catch (err) {
-      error = explain(err)
+      if (request === latest) error = explain(err)
     }
   }
   $effect(() => {
@@ -109,8 +117,6 @@
     }
     return groups
   })
-  const monthName = (month: string) =>
-    new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' })
 
   const edit = (what: NonNullable<typeof editing>) => {
     toast = null
@@ -213,7 +219,7 @@
         <p class="muted">No runs yet. Type in the distance and time from your watch or phone.</p>
       {/if}
       {#each months as g (g.month)}
-        <h3><span>{monthName(g.month)}</span><span class="muted">{distance(g.metres)}</span></h3>
+        <h3><span>{monthTitle(`${g.month}-01`)}</span><span class="muted">{distance(g.metres)}</span></h3>
         <ul>
           {#each g.runs as r (r.id)}
             <li>

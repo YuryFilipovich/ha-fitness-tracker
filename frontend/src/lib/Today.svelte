@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { api, explain } from './api'
   import DaySwitch from './exercises/DaySwitch.svelte'
   import ExerciseLog from './exercises/ExerciseLog.svelte'
   import { addDays } from './exercises/log'
   import Icon from './Icon.svelte'
   import type { Island } from './island/island'
-  import IslandCard from './island/IslandCard.svelte'
+  import { need, parts } from './parts.svelte'
   import ReadyCard from './ReadyCard.svelte'
   import type { Journeys } from './journey/journey'
   import JourneyCard from './journey/JourneyCard.svelte'
@@ -40,6 +41,9 @@
   } = $props()
 
   let log = $state<ExerciseLog>()
+  $effect(() => {
+    if (island) void need('islandCard')
+  })
   // Everything on this screen follows one day. The exercise list decides when it changes.
   let shown = $state<{ date: string; today: string; busy: boolean } | null>(null)
 
@@ -48,17 +52,19 @@
   let olderError = $state('')
   $effect(() => {
     const date = shown?.date
-    older = null
+    if (untrack(() => older?.date) !== date) older = null // else it stays until the new answer is there
     olderError = ''
     if (!date || !progress || date >= progress.days[0].date) return
+    let stale = false
     api<ProgressDay>(`api/people/${person.id}/progress/${date}`).then(
       (got) => {
-        if (shown?.date === date) older = got
+        if (!stale) older = got
       },
       (err) => {
-        if (shown?.date === date) olderError = explain(err)
+        if (!stale) olderError = explain(err)
       },
     )
+    return () => (stale = true)
   })
   /** The year of a fresh Wrapped, from 15 December until the end of January. Later it waits under Progress. */
   const wrappedNews = $derived.by(() => {
@@ -71,10 +77,16 @@
   let sensors = $state<Partial<Record<'steps' | 'sleep', SensorStatus>>>({})
   $effect(() => {
     if (!refreshes || !progress) return
+    let stale = false
     api<typeof sensors>(`api/people/${person.id}/sensor-status`).then(
-      (got) => (sensors = got),
-      () => (sensors = {}), // the hints are extra, the values themselves are shown anyway
+      (got) => {
+        if (!stale) sensors = got
+      },
+      () => {
+        if (!stale) sensors = {} // the hints are extra, the values themselves are shown anyway
+      },
     )
+    return () => (stale = true)
   })
 </script>
 
@@ -118,7 +130,7 @@
   {/if}
   {#if progress}
     <div class="streaks">
-      {#if island}<IslandCard {person} {island} onopen={onisland} />{/if}
+      {#if island && parts.islandCard}<parts.islandCard {person} {island} onopen={onisland} />{/if}
       {#if journeys?.on}<JourneyCard person={person.id} data={journeys} onopen={onjourney} />{/if}
       <Streaks {progress} onoff={person.days_off ? () => onoff(shown?.date ?? progress!.today) : undefined} />
     </div>

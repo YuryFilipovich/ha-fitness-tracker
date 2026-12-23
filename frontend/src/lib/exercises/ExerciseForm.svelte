@@ -82,15 +82,23 @@
     now = Date.now()
     const tick = setInterval(() => (now = Date.now()), 200)
     // Keeps the screen on where the browser allows it. The time is right either way.
+    // The browser takes that back whenever the page is hidden, so it is asked for again.
     let lock: WakeLockSentinel | undefined
     let ended = false
-    navigator.wakeLock?.request('screen').then(
-      (l) => (ended ? void l.release() : (lock = l)),
-      () => {},
-    )
+    const stayOn = () => {
+      if (document.visibilityState !== 'visible') return
+      now = Date.now()
+      navigator.wakeLock?.request('screen').then(
+        (l) => (ended ? void l.release() : (lock = l)),
+        () => {},
+      )
+    }
+    stayOn()
+    document.addEventListener('visibilitychange', stayOn)
     return () => {
       ended = true
       clearInterval(tick)
+      document.removeEventListener('visibilitychange', stayOn)
       void lock?.release()
     }
   })
