@@ -1,0 +1,186 @@
+{
+ "id": "warsaw-krakow",
+ "name": "Warsaw to Kraków",
+ "about": "From the present capital to the old one, across the Holy Cross Mountains.",
+ "length": 349232,
+ "shape": [
+  [
+   0.64,
+   0.0
+  ],
+  [
+   0.7,
+   0.116
+  ],
+  [
+   0.685,
+   0.159
+  ],
+  [
+   0.695,
+   0.216
+  ],
+  [
+   0.672,
+   0.338
+  ],
+  [
+   0.682,
+   0.388
+  ],
+  [
+   0.657,
+   0.412
+  ],
+  [
+   0.654,
+   0.427
+  ],
+  [
+   0.597,
+   0.468
+  ],
+  [
+   0.595,
+   0.531
+  ],
+  [
+   0.611,
+   0.6
+  ],
+  [
+   0.603,
+   0.618
+  ],
+  [
+   0.588,
+   0.632
+  ],
+  [
+   0.535,
+   0.631
+  ],
+  [
+   0.486,
+   0.656
+  ],
+  [
+   0.479,
+   0.669
+  ],
+  [
+   0.473,
+   0.696
+  ],
+  [
+   0.497,
+   0.731
+  ],
+  [
+   0.508,
+   0.769
+  ],
+  [
+   0.503,
+   0.791
+  ],
+  [
+   0.478,
+   0.807
+  ],
+  [
+   0.45,
+   0.803
+  ],
+  [
+   0.425,
+   0.815
+  ],
+  [
+   0.394,
+   0.856
+  ],
+  [
+   0.336,
+   0.876
+  ],
+  [
+   0.335,
+   0.897
+  ],
+  [
+   0.307,
+   0.919
+  ],
+  [
+   0.3,
+   0.935
+  ],
+  [
+   0.331,
+   1.0
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Warsaw",
+   "at": 0,
+   "about": "Start in the capital, whose Old Town was rebuilt after the Second World War with as many of the old bricks as possible."
+  },
+  {
+   "name": "Góra Kalwaria",
+   "at": 32598,
+   "about": "Named New Jerusalem in 1671, with streets laid out in the shape of a cross."
+  },
+  {
+   "name": "Warka",
+   "at": 58218,
+   "about": "Casimir Pulaski, later a general in the American War of Independence, spent his childhood here."
+  },
+  {
+   "name": "Radom",
+   "at": 104835,
+   "about": "A city since 1364, and home to the largest air show in Poland."
+  },
+  {
+   "name": "Szydłowiec",
+   "at": 136950,
+   "about": "The site of its castle was once a stronghold on an artificial island."
+  },
+  {
+   "name": "Święta Katarzyna",
+   "at": 177599,
+   "about": "A village below Łysica, the highest peak of the Holy Cross Mountains at 614 m."
+  },
+  {
+   "name": "Kielce",
+   "at": 198495,
+   "about": "A bishop of Kraków built his palace here, near the market place."
+  },
+  {
+   "name": "Chęciny",
+   "at": 215657,
+   "about": "The royal castle on the hill above the town dates from around 1300."
+  },
+  {
+   "name": "Pińczów",
+   "at": 252547,
+   "about": "One of the main centres of the Reformation in Lesser Poland in the 16th century."
+  },
+  {
+   "name": "Miechów",
+   "at": 300255,
+   "about": "Its basilica of the Holy Sepulchre was founded in 1163. A chapel of the tomb of Christ followed in 1525."
+  },
+  {
+   "name": "Ojców",
+   "at": 328847,
+   "about": "White limestone cliffs, in the smallest national park of Poland."
+  },
+  {
+   "name": "Kraków",
+   "at": 349232,
+   "about": "You made it: Wawel, for centuries the residence of the kings of Poland."
+  }
+ ]
+}

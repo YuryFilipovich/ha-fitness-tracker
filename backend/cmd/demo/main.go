@@ -34,6 +34,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/imports"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/journey"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
@@ -101,6 +102,7 @@ func run(addr, date string) error {
 	badges.Register(mux, db, now)
 	export.Register(mux, db, now)
 	goals.Register(mux, db, now)
+	journey.Register(mux, db, now)
 	body.Register(mux, db, now)
 	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)
@@ -225,6 +227,16 @@ func fill(db *sql.DB, now time.Time) error {
 		INSERT INTO challenge_people VALUES (1, 1, 'accepted'), (1, 2, 'accepted'), (2, 1, 'accepted'), (2, 2, 'accepted'),
 			(3, 1, 'accepted'), (3, 2, 'accepted'), (4, 1, 'invited'), (4, 2, 'accepted')`,
 		from(-4), from(2), from(-9), from(5), from(-13), from(-3), from(1), from(7)); err != nil {
+		return err
+	}
+	// Anna walks across Europe since New Year, and through Poland with Ben.
+	if _, err := tx.Exec(`
+		INSERT INTO journey_settings VALUES (1, 1, NULL), (2, 1, NULL);
+		INSERT INTO journeys VALUES (1, 'warsaw-lisbon', 'solo', ?1, 1, 'a'), (2, 'warsaw-krakow', 'household', ?2, 2, 'b'),
+			(3, 'krakow-zakopane', 'solo', '2026-12-20', 1, 'c');
+		INSERT INTO journey_people VALUES (1, 1, 'walking'), (2, 1, 'walking'), (2, 2, 'walking'), (3, 1, 'walking');
+		INSERT INTO journey_walks VALUES (1, 1, ?1, NULL), (2, 1, ?2, NULL), (2, 2, ?2, NULL), (3, 1, '2026-12-20', NULL)`,
+		"2027-01-01", from(-13)); err != nil {
 		return err
 	}
 	return tx.Commit()

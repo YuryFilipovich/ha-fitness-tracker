@@ -1,0 +1,187 @@
+{
+ "id": "zakopane-gdansk",
+ "name": "Zakopane to Gdańsk",
+ "about": "The whole of Poland, from the mountains to the Baltic Sea.",
+ "length": 847967,
+ "shape": [
+  [
+   0.639,
+   1.0
+  ],
+  [
+   0.649,
+   0.968
+  ],
+  [
+   0.638,
+   0.938
+  ],
+  [
+   0.616,
+   0.908
+  ],
+  [
+   0.582,
+   0.887
+  ],
+  [
+   0.637,
+   0.855
+  ],
+  [
+   0.578,
+   0.802
+  ],
+  [
+   0.564,
+   0.747
+  ],
+  [
+   0.47,
+   0.632
+  ],
+  [
+   0.49,
+   0.596
+  ],
+  [
+   0.49,
+   0.559
+  ],
+  [
+   0.411,
+   0.526
+  ],
+  [
+   0.387,
+   0.425
+  ],
+  [
+   0.351,
+   0.372
+  ],
+  [
+   0.368,
+   0.32
+  ],
+  [
+   0.474,
+   0.279
+  ],
+  [
+   0.451,
+   0.209
+  ],
+  [
+   0.498,
+   0.175
+  ],
+  [
+   0.518,
+   0.117
+  ],
+  [
+   0.517,
+   0.093
+  ],
+  [
+   0.529,
+   0.076
+  ],
+  [
+   0.517,
+   0.02
+  ],
+  [
+   0.48,
+   0.0
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Zakopane",
+   "at": 0,
+   "about": "Start at the foot of the Tatra mountains."
+  },
+  {
+   "name": "Nowy Targ",
+   "at": 24697,
+   "about": "The old capital of the Podhale region, where the Black and the White Dunajec meet."
+  },
+  {
+   "name": "Wadowice",
+   "at": 97594,
+   "about": "Karol Wojtyła, later Pope John Paul II, was born here in 1920."
+  },
+  {
+   "name": "Kraków",
+   "at": 143725,
+   "about": "A trumpeter plays from St Mary’s tower every hour, and stops in the middle of the tune."
+  },
+  {
+   "name": "Olkusz",
+   "at": 185083,
+   "about": "Known for its silver, and once home to a royal mint."
+  },
+  {
+   "name": "Częstochowa",
+   "at": 262697,
+   "about": "The Jasna Góra monastery with the Black Madonna, a place of pilgrimage."
+  },
+  {
+   "name": "Wieluń",
+   "at": 330185,
+   "about": "Bombed in the first hours of the Second World War, on 1 September 1939."
+  },
+  {
+   "name": "Sieradz",
+   "at": 381491,
+   "about": "One of the oldest cities in Poland, on the Warta."
+  },
+  {
+   "name": "Kalisz",
+   "at": 435161,
+   "about": "Its Latin motto calls it the oldest city of Poland, and it may be the “Calisia” of Ptolemy."
+  },
+  {
+   "name": "Gniezno",
+   "at": 540831,
+   "about": "The first capital of Poland. Its first kings were crowned in the cathedral."
+  },
+  {
+   "name": "Biskupin",
+   "at": 573639,
+   "about": "A settlement of oak and pine houses from the end of the Bronze Age, found by a schoolteacher and his students in 1933."
+  },
+  {
+   "name": "Toruń",
+   "at": 647287,
+   "about": "Copernicus was born here in 1473. The town is famous for its gingerbread."
+  },
+  {
+   "name": "Chełmno",
+   "at": 689735,
+   "about": "Its city walls are preserved almost as a whole."
+  },
+  {
+   "name": "Grudziądz",
+   "at": 719578,
+   "about": "Its brick granaries are a Historic Monument of Poland."
+  },
+  {
+   "name": "Kwidzyn",
+   "at": 752511,
+   "about": "The castle has a large dansker, a tower carried by five arcades."
+  },
+  {
+   "name": "Malbork",
+   "at": 792329,
+   "about": "The castle of the Teutonic Order was the largest brick castle in the world when it was finished in 1406."
+  },
+  {
+   "name": "Gdańsk",
+   "at": 847967,
+   "about": "You made it: the Baltic Sea, and the city where Solidarity was born."
+  }
+ ]
+}

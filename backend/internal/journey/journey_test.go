@@ -1,0 +1,429 @@
+package journey
+
+import (
+	"compress/gzip"
+	"database/sql"
+	"encoding/json"
+	"math"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
+)
+
+type app struct {
+	t     *testing.T
+	db    *sql.DB
+	mux   http.Handler
+	today string
+	login string
+}
+
+// newApp has Anna (1) and Ben (2) with their own logins, and Cleo (3) without one.
+// Anna and Ben take part in the household.
+func newApp(t *testing.T) *app {
+	t.Helper()
+	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	a := &app{t: t, db: db, today: "2027-03-10", login: "anna"}
+	a.exec(`INSERT INTO people (id, name, colour, ha_user_id) VALUES
+		(1, 'Anna', '#ffffff', 'anna'), (2, 'Ben', '#ffffff', 'ben'), (3, 'Cleo', '#ffffff', NULL);
+		INSERT INTO household_members VALUES (1, ''), (2, '')`)
+	mux := http.NewServeMux()
+	Register(mux, db, func() time.Time {
+		at, _ := time.Parse(time.DateOnly, a.today)
+		return at.Add(12 * time.Hour)
+	})
+	a.mux = ingress.Guard(netip.MustParseAddr("192.0.2.1"), mux)
+	return a
+}
+
+func (a *app) exec(query string, args ...any) {
+	a.t.Helper()
+	if _, err := a.db.Exec(query, args...); err != nil {
+		a.t.Fatal(err)
+	}
+}
+
+func (a *app) call(login, method, path, body string) (int, answer, string) {
+	a.t.Helper()
+	r := httptest.NewRequest(method, "/api/people/"+path, strings.NewReader(body))
+	r.RemoteAddr = "192.0.2.1:1"
+	if login != "" {
+		r.Header.Set("X-Remote-User-Id", login)
+	}
+	w := httptest.NewRecorder()
+	a.mux.ServeHTTP(w, r)
+	var got answer
+	if w.Code == 200 {
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+			a.t.Fatal(err, w.Body)
+		}
+	}
+	return w.Code, got, w.Body.String()
+}
+
+func (a *app) ok(login, method, path, body string) answer {
+	a.t.Helper()
+	code, got, text := a.call(login, method, path, body)
+	if code != 200 {
+		a.t.Fatalf("%s %s: %d %s", method, path, code, text)
+	}
+	return got
+}
+
+func (a *app) day(person int, date string, steps, km any) {
+	a.t.Helper()
+	a.exec(`INSERT INTO daily_metrics (person_id, date, steps_auto, distance_km_auto) VALUES (?, ?, ?, ?)
+		ON CONFLICT (person_id, date) DO UPDATE SET steps_auto = excluded.steps_auto, distance_km_auto = excluded.distance_km_auto`,
+		person, date, steps, km)
+}
+
+func (a *app) run(person int, date string, metres int) {
+	a.t.Helper()
+	a.exec(`INSERT INTO runs (person_id, date, distance_m, seconds, client_key, created_at) VALUES (?, ?, ?, 1800, hex(randomblob(8)), '')`,
+		person, date, metres)
+}
+
+const start = `{"key":"a","route":"krakow-zakopane","kind":"solo","from":"2027-03-08","people":[]}`
+
+func TestDistanceOfADay(t *testing.T) {
+	a := newApp(t)
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	a.ok("anna", "POST", "1/journeys", start)
+	metres := func() float64 {
+		t.Helper()
+		return a.ok("anna", "GET", "1/journeys", "").Journeys[0].Metres
+	}
+	for _, c := range []struct {
+		name string
+		do   func()
+		want float64
+	}{
+		{"nothing yet", func() {}, 0},
+		{"the day before does not count", func() { a.day(1, "2027-03-07", 20000, 14.0) }, 0},
+		{"the sensor", func() { a.day(1, "2027-03-08", 10000, 7.5) }, 7500},
+		{"a run is already part of the sensor", func() { a.run(1, "2027-03-08", 5000) }, 7500},
+		{"two runs that are longer than the sensor", func() { a.run(1, "2027-03-08", 5000) }, 10000},
+		{"steps where there is no distance", func() { a.day(1, "2027-03-09", 10000, nil) }, 17000},
+		{"a corrected day", func() { a.exec(`UPDATE daily_metrics SET distance_km_manual = 9 WHERE date = '2027-03-09'`) }, 19000},
+		{"a run on a day without anything", func() { a.run(1, "2027-03-10", 3000) }, 22000},
+	} {
+		c.do()
+		if got := metres(); got != c.want {
+			t.Errorf("%s: %v instead of %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestStep(t *testing.T) {
+	a := newApp(t)
+	step := func() Step {
+		t.Helper()
+		return a.ok("anna", "GET", "1/journeys", "").Step
+	}
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	if got := step(); got != (Step{700, "assumed", false}) {
+		t.Error(got)
+	}
+	for i := range 6 {
+		a.day(1, addDays("2027-03-01", i), 10000, 7.8)
+	}
+	a.day(1, "2027-03-08", 1000, 60.0) // a drive
+	a.day(1, "2027-03-09", 8000, nil)
+	if got := step(); got != (Step{700, "assumed", true}) {
+		t.Error(got)
+	}
+	a.day(1, "2027-03-07", 20000, 15.6)
+	if got := step(); got != (Step{780, "measured", true}) {
+		t.Error(got)
+	}
+	if got := a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":655}`).Step; got != (Step{655, "typed", true}) {
+		t.Error(got)
+	}
+	if code, _, _ := a.call("anna", "PUT", "1/journeys", `{"on":true,"step_mm":70}`); code != 400 {
+		t.Error("70 mm accepted")
+	}
+}
+
+func TestFollow(t *testing.T) {
+	route := Route{Length: 1000, Stops: []Stop{{At: 0}, {At: 300}, {At: 600}, {At: 1000}}}
+	days := map[int64]map[string]float64{
+		1: {"2027-01-01": 300, "2027-01-02": 100, "2027-01-03": 600, "2027-01-04": 500},
+		2: {"2027-01-01": 900, "2027-01-02": 100, "2027-01-03": 200},
+	}
+	// Person 2 joins on the 2nd. On the 3rd 500 m are left and 800 m are walked.
+	c := follow(route, "2027-01-04", []span{{1, "2027-01-01", ""}, {2, "2027-01-02", ""}}, days)
+	if c.Total != 1000 || c.Finished != "2027-01-03" || c.Today != 0 {
+		t.Errorf("%+v", c)
+	}
+	if !slices.Equal(c.Reached, []string{"2027-01-01", "2027-01-03", "2027-01-03"}) {
+		t.Error(c.Reached)
+	}
+	if math.Abs(c.ByPerson[1]-(400+375)) > 1e-6 || math.Abs(c.ByPerson[2]-(100+125)) > 1e-6 {
+		t.Error(c.ByPerson)
+	}
+	// Someone who left keeps what they walked until then.
+	c = follow(route, "2027-01-02", []span{{1, "2027-01-01", ""}, {2, "2027-01-01", "2027-01-01"}}, map[int64]map[string]float64{
+		1: {"2027-01-01": 100, "2027-01-02": 50}, 2: {"2027-01-01": 200, "2027-01-02": 70},
+	})
+	if c.Total != 350 || c.Today != 50 || c.ByPerson[2] != 200 || c.Finished != "" || len(c.Reached) != 1 {
+		t.Errorf("%+v", c)
+	}
+}
+
+func TestSoloJourney(t *testing.T) {
+	a := newApp(t)
+	if code, _, _ := a.call("anna", "POST", "1/journeys", start); code != 400 {
+		t.Error("started while switched off")
+	}
+	if got := a.ok("anna", "GET", "1/journeys", ""); got.On || len(got.Journeys) != 0 {
+		t.Error("journeys are on without being asked for")
+	}
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	for i := range 28 {
+		a.day(1, addDays("2027-02-10", i), 10000, 10.0)
+	}
+	got := a.ok("anna", "POST", "1/journeys", start)
+	if got.Usual != 10000 || len(got.Journeys) != 1 || got.Journeys[0].Usual != 10000 {
+		t.Fatalf("%+v", got)
+	}
+	// 20 km are walked and today counts as a usual day, so 85.6 km or 9 days are left after today.
+	if j := got.Journeys[0]; j.Arrival == nil || *j.Arrival != "2027-03-19" || j.Metres != 20000 || len(j.Reached) != 1 || j.Reached[0] != "2027-03-09" {
+		t.Errorf("%+v %v", j, *j.Arrival)
+	}
+	if got = a.ok("anna", "POST", "1/journeys", start); len(got.Journeys) != 1 {
+		t.Error("the same form added a second journey")
+	}
+	if code, _, _ := a.call("anna", "POST", "1/journeys", strings.Replace(start, `"a"`, `"b"`, 1)); code != 400 {
+		t.Error("a second journey of the same kind was started")
+	}
+	if code, _, _ := a.call("ben", "DELETE", "1/journeys/1", ""); code != 403 {
+		t.Error("another login could delete")
+	}
+	if got = a.ok("anna", "PUT", "1/journeys", `{"on":false,"step_mm":null}`); len(got.Journeys) != 0 {
+		t.Error("shown while switched off")
+	}
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	a.today = "2027-04-30"
+	for i := range 60 {
+		a.day(1, addDays("2027-03-01", i), 10000, 10.0)
+	}
+	got = a.ok("anna", "GET", "1/journeys", "")
+	if j := got.Journeys[0]; j.State != "finished" || *j.Finished != "2027-03-19" || j.Metres != Routes[0].Length || j.Arrival != nil ||
+		len(j.Reached) != len(Routes[0].Stops)-1 {
+		t.Errorf("%+v", j)
+	}
+	if got = a.ok("anna", "POST", "1/journeys", strings.Replace(start, `"a"`, `"b"`, 1)); len(got.Journeys) != 2 {
+		t.Error("no new journey after the last one ended")
+	}
+	if got = a.ok("anna", "DELETE", "1/journeys/1", ""); len(got.Journeys) != 1 {
+		t.Error("not deleted")
+	}
+}
+
+func TestSharedJourney(t *testing.T) {
+	a := newApp(t)
+	for _, p := range []int{1, 2} {
+		for i := range 15 {
+			a.day(p, addDays("2027-03-01", i), 1000, 1.0*float64(p))
+		}
+	}
+	const shared = `{"key":"s","route":"krakow-zakopane","kind":"household","from":"2027-03-10","people":[2]}`
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	for body, why := range map[string]string{
+		strings.Replace(shared, "[2]", "[3]", 1):              "someone outside the household",
+		strings.Replace(shared, "[2]", "[]", 1):               "nobody",
+		strings.Replace(shared, "03-10", "03-09", 1):          "a start before anyone could agree",
+		strings.Replace(shared, "krakow-zakopane", "../x", 1): "an unknown route",
+	} {
+		if code, _, _ := a.call("anna", "POST", "1/journeys", body); code != 400 {
+			t.Errorf("%s: %d", why, code)
+		}
+	}
+	got := a.ok("anna", "POST", "1/journeys", shared)
+	if j := got.Journeys[0]; j.Metres != 1000 || j.Today != 1000 || len(j.People) != 2 || j.People[1].Status != "invited" {
+		t.Errorf("%+v", j)
+	}
+	// Ben never turned journeys on, but sees the invitation and joins two days later.
+	a.today = "2027-03-12"
+	got = a.ok("ben", "GET", "2/journeys", "")
+	if got.On || len(got.Journeys) != 1 || got.Journeys[0].Status != "invited" {
+		t.Fatalf("%+v", got)
+	}
+	if code, _, _ := a.call("anna", "PUT", "2/journeys/1", `{"accept":true}`); code != 403 {
+		t.Error("Anna could accept for Ben")
+	}
+	got = a.ok("ben", "PUT", "2/journeys/1", `{"accept":true}`)
+	if j := got.Journeys[0]; !got.On || j.Metres != 3000+2000 || j.People[1].Metres != 2000 {
+		t.Errorf("only days from joining count: %+v", j)
+	}
+	// Leaving keeps that day. Coming back on the same day does not count it twice.
+	a.ok("ben", "PUT", "2/journeys/1", `{"accept":false}`)
+	got = a.ok("ben", "PUT", "2/journeys/1", `{"accept":true}`)
+	if j := got.Journeys[0]; j.Metres != 5000 {
+		t.Errorf("after coming back: %+v", j)
+	}
+	a.ok("ben", "PUT", "2/journeys/1", `{"accept":false}`)
+	a.today = "2027-03-14"
+	got = a.ok("anna", "GET", "1/journeys", "")
+	if j := got.Journeys[0]; j.Metres != 5000+2000 || j.People[1].Status != "left" || j.Usual != 1000 {
+		t.Errorf("after leaving: %+v", j)
+	}
+	a.ok("ben", "PUT", "2/journeys/1", `{"accept":true}`)
+	if j := a.ok("anna", "GET", "1/journeys", "").Journeys[0]; j.Metres != 7000+2000 {
+		t.Errorf("the days between count: %+v", j)
+	}
+
+	// Leaving the household ends it as well, and takes the name away but not the distance.
+	tx, err := a.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := LeaveShared(tx, 2, a.today); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(`DELETE FROM household_members WHERE person_id = 2`); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	a.today = "2027-03-15"
+	j := a.ok("anna", "GET", "1/journeys", "").Journeys[0]
+	if j.Metres != 10000 || len(j.People) != 1 || j.Others != 4000 {
+		t.Errorf("after leaving the household: %+v", j)
+	}
+	if got := a.ok("ben", "GET", "2/journeys", ""); len(got.Journeys) != 0 || len(got.Members) != 0 {
+		t.Errorf("Ben still sees it: %+v", got)
+	}
+	if code, _, _ := a.call("ben", "PUT", "2/journeys/1", `{"accept":true}`); code != 404 {
+		t.Error("Ben could come back without the household")
+	}
+}
+
+func TestLeavingBeforeTheStart(t *testing.T) {
+	a := newApp(t)
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	a.ok("anna", "POST", "1/journeys", `{"key":"s","route":"krakow-zakopane","kind":"household","from":"2027-04-01","people":[2]}`)
+	a.ok("ben", "PUT", "2/journeys/1", `{"accept":true}`)
+	a.ok("ben", "PUT", "2/journeys/1", `{"accept":false}`)
+	a.today = "2027-04-02"
+	a.day(2, "2027-04-01", 1000, 1.0)
+	if j := a.ok("anna", "GET", "1/journeys", "").Journeys[0]; j.Metres != 0 {
+		t.Errorf("%+v", j)
+	}
+}
+
+// The length of a route is added up in advance. This adds it up again from the
+// points in the app, on a round earth, and checks that everything fits together.
+func TestRoutes(t *testing.T) {
+	if len(Routes) < 10 {
+		t.Errorf("%d routes", len(Routes))
+	}
+	for _, r := range Routes {
+		file, err := embedded.Open("routes/" + r.ID + "/way.json.gz")
+		if err != nil {
+			t.Fatal(err)
+		}
+		in, err := gzip.NewReader(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var way struct {
+			Points []int64
+			Cells  []string
+			Box    [4]float64
+		}
+		if err := json.NewDecoder(in).Decode(&way); err != nil {
+			t.Fatal(err)
+		}
+		var x, y, at int64
+		var length, longest float64
+		mercator := func(lat float64) float64 {
+			return math.Log(math.Tan(math.Pi/4+lat*math.Pi/360)) * 180 / math.Pi
+		}
+		left, right, bottom, top := 180.0, -180.0, 180.0, -180.0
+		for i := 0; i < len(way.Points); i += 3 {
+			dx, dy, d := way.Points[i], way.Points[i+1], way.Points[i+2]
+			x, y, at = x+dx, y+dy, at+d
+			left, right = min(left, float64(x)/1e5), max(right, float64(x)/1e5)
+			bottom, top = min(bottom, mercator(float64(y)/1e5)), max(top, mercator(float64(y)/1e5))
+			if i == 0 {
+				continue
+			}
+			mid := (float64(y) - float64(dy)/2) / 1e5 * math.Pi / 180
+			step := math.Hypot(float64(dx)*math.Cos(mid), float64(dy)) / 1e5 * math.Pi / 180 * 6_371_009
+			length += step
+			longest = max(longest, step)
+			if d < 0 {
+				t.Fatalf("%s goes back at %d m", r.ID, at)
+			}
+		}
+		if math.Abs(float64(at)-r.Length) > 1 {
+			t.Errorf("%s: %d m on the map, %.0f m in the list", r.ID, at, r.Length)
+		}
+		// Straightened curves make it a little shorter, never longer.
+		if share := length / r.Length; share < 0.96 || share > 1.003 {
+			t.Errorf("%s: the drawn way has %.1f%% of the length", r.ID, share*100)
+		}
+		// The whole way fits on a phone held upright (9:19.5, with room for names) and on a
+		// wide screen (16:9, with room for the buttons), without leaving the map.
+		if high := mercator(way.Box[3]) - mercator(way.Box[1]); high < (right-left)/0.7*19.5/9 {
+			t.Errorf("%s: the map is not high enough for a phone", r.ID)
+		}
+		if wide := way.Box[2] - way.Box[0]; wide < (top-bottom)*1.25*16/9 {
+			t.Errorf("%s: the map is not wide enough for a wide screen", r.ID)
+		}
+		last := -1.0
+		for i, s := range r.Stops {
+			if s.At <= last || s.Name == "" || s.About == "" {
+				t.Errorf("%s: stop %d, %q, is out of order or incomplete", r.ID, i, s.Name)
+			}
+			last = s.At
+		}
+		if r.Stops[0].At != 0 || last != r.Length {
+			t.Errorf("%s does not start at 0 or end at %.0f", r.ID, r.Length)
+		}
+		for _, c := range way.Cells {
+			if _, err := embedded.Open("routes/" + r.ID + "/" + c + ".json.gz"); err != nil {
+				t.Error(err)
+			}
+		}
+		t.Logf("%-26s %5.0f km, longest piece %.1f km, %d map pieces", r.ID, r.Length/1000, longest/1000, len(way.Cells))
+	}
+}
+
+func TestMapFiles(t *testing.T) {
+	a := newApp(t)
+	get := func(path, tag string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", "/api/journey-routes"+path, nil)
+		r.RemoteAddr = "192.0.2.1:1"
+		r.Header.Set("If-None-Match", tag)
+		w := httptest.NewRecorder()
+		a.mux.ServeHTTP(w, r)
+		return w
+	}
+	w := get("/krakow-zakopane/way", "")
+	if w.Code != 200 || !json.Valid(w.Body.Bytes()) {
+		t.Fatal(w.Code)
+	}
+	if again := get("/krakow-zakopane/way", "W/"+w.Header().Get("ETag")); again.Code != 304 || again.Body.Len() != 0 {
+		t.Error(again.Code)
+	}
+	for _, path := range []string{"/krakow-zakopane/route", "/nowhere/way", "/krakow-zakopane/..%2Fwarsaw-krakow%2Fway"} {
+		if w := get(path, ""); w.Code != 404 {
+			t.Errorf("%s: %d", path, w.Code)
+		}
+	}
+}

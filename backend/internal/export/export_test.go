@@ -34,7 +34,9 @@ func TestExport(t *testing.T) {
 			(1, 20, '2027-01-02', 1, 8, 62500, ''), (1, 21, '2027-01-02', NULL, 12400, NULL, ''), (1, 22, '2027-01-02', NULL, 30, NULL, '');
 		INSERT INTO days_off VALUES (1, '2027-01-02', 'sick', '');
 		INSERT INTO runs (person_id, date, distance_m, seconds, note, client_key, created_at) VALUES
-			(1, '2027-01-01', 5250, 1800, 'cold, "icy"', 'a', '')`); err != nil {
+			(1, '2027-01-01', 5250, 1800, 'cold, "icy"', 'a', '');
+		INSERT INTO journeys VALUES (1, 'warsaw-krakow', 'household', '2027-01-01', 2, 'a');
+		INSERT INTO journey_walks VALUES (1, 1, '2027-01-02', NULL), (1, 2, '2027-01-01', NULL)`); err != nil {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
@@ -59,6 +61,7 @@ func TestExport(t *testing.T) {
 		"races.csv":        "date,name,distance_km\n",
 		"step_goals.csv":   "year,target\n2027,3650000\n",
 		"days_off.csv":     "date,reason\n2027-01-02,sick\n",
+		"journeys.csv":     "route,kind,first_day,last_day\nwarsaw-krakow,together,2027-01-02,\n",
 		"weekly_goals.csv": "exercise,unit,target\nPush-ups,reps,200\nBench press,kg lifted,2000\n",
 	}
 	if len(archive.File) != len(want) {

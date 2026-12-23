@@ -1,0 +1,259 @@
+import { api } from '../api'
+
+export type Walker = { person_id: number; status: 'invited' | 'walking' | 'left'; metres: number; today: number }
+export type Journey = {
+  id: number
+  route: string
+  kind: 'solo' | 'household'
+  from: string
+  state: 'upcoming' | 'walking' | 'finished'
+  status: 'invited' | 'walking' | 'left'
+  created_by: number | null
+  metres: number
+  today: number
+  finished: string | null
+  /** The day of each stop passed, without the start. */
+  reached: string[]
+  usual: number
+  arrival: string | null
+  people: Walker[]
+  others: number
+}
+export type Journeys = {
+  today: string
+  on: boolean
+  may_change: boolean
+  step: { mm: number; source: 'typed' | 'measured' | 'assumed' | ''; used: boolean }
+  usual: number
+  members: { id: number; name: string; colour: string }[]
+  journeys: Journey[]
+}
+export type Stop = { name: string; at: number; about: string }
+export type Route = { id: string; name: string; about: string; length: number; shape: [number, number][]; stops: Stop[] }
+
+/** Numbers as the server keeps them: x and y, each as the difference to the point before. */
+type Packed = number[]
+type PackedWay = {
+  points: Packed // x, y and metres from the start
+  cell: [number, number]
+  cells: string[]
+  box: [number, number, number, number]
+  map: { land: Packed[][]; lakes: Packed[][]; rivers: Packed[]; borders: Packed[]; countries: [string, number, number][] }
+  cities: [number, number, string][]
+}
+type PackedPiece = Record<'edge' | 'rivers' | 'main' | 'primary' | 'secondary', Packed[]> &
+  Record<'forest' | 'town' | 'water', Packed[][]> & { places: [number, number, string, number, number][] }
+
+/** A name on the map. The lower the rank, the more important. */
+export type Label = { x: number; y: number; name: string; rank: number }
+export type Way = {
+  x: Float64Array
+  y: Float64Array
+  /** Metres from the start to each point, measured along the real roads. */
+  at: Float64Array
+  cell: [number, number]
+  cells: string[]
+  box: { left: number; right: number; bottom: number; top: number }
+  land: Path2D
+  lakes: Path2D
+  rivers: Path2D
+  borders: Path2D
+  countries: Label[]
+  cities: Label[]
+}
+export type Piece = Record<'edge' | 'forest' | 'town' | 'water' | 'rivers' | 'main' | 'primary' | 'secondary', Path2D> & {
+  places: Label[]
+}
+
+const EARTH = 6_371_009
+const rad = Math.PI / 180
+
+/** The Mercator projection, as most maps on the web use it, in degrees: x is the longitude. */
+export const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * rad) / 2)) / rad
+export const latitude = (y: number) => (2 * Math.atan(Math.exp(y * rad)) - Math.PI / 2) / rad
+/** How many metres one unit on the map is at a height of the map. */
+export const metresPerUnit = (y: number) => EARTH * rad * Math.cos(latitude(y) * rad)
+
+/** Adds up the differences and projects: [x, y, x, y, …]. */
+export function unpack(packed: Packed, scale: number): Float64Array {
+  const out = new Float64Array(packed.length)
+  let x = 0
+  let y = 0
+  for (let i = 0; i < packed.length; i += 2) {
+    out[i] = (x += packed[i]) / scale
+    out[i + 1] = mercator((y += packed[i + 1]) / scale)
+  }
+  return out
+}
+
+function draw(lines: Packed[], scale: number, closed: boolean, path = new Path2D()): Path2D {
+  for (const line of lines) {
+    const p = unpack(line, scale)
+    path.moveTo(p[0], p[1])
+    for (let i = 2; i < p.length; i += 2) path.lineTo(p[i], p[i + 1])
+    if (closed) path.closePath()
+  }
+  return path
+}
+function areas(list: Packed[][], scale: number): Path2D {
+  const path = new Path2D()
+  for (const rings of list) draw(rings, scale, true, path)
+  return path
+}
+
+/** The way itself: where each point is and how far along. */
+export function unpackWay(points: Packed): Pick<Way, 'x' | 'y' | 'at'> {
+  const n = points.length / 3
+  const way = { x: new Float64Array(n), y: new Float64Array(n), at: new Float64Array(n) }
+  let [x, y, at] = [0, 0, 0]
+  for (let i = 0; i < n; i++) {
+    way.x[i] = (x += points[3 * i]) / 1e5
+    way.y[i] = mercator((y += points[3 * i + 1]) / 1e5)
+    way.at[i] = at += points[3 * i + 2]
+  }
+  return way
+}
+
+/** The last point that is at most `metres` from the start. */
+export function pointBefore(at: Float64Array, metres: number): number {
+  let low = 0
+  let high = at.length - 1
+  while (low < high) {
+    const middle = (low + high + 1) >> 1
+    if (at[middle] <= metres) low = middle
+    else high = middle - 1
+  }
+  return low
+}
+
+/** The place on the map after a number of metres along the way. */
+export function place(way: Pick<Way, 'x' | 'y' | 'at'>, metres: number): { x: number; y: number } {
+  const i = pointBefore(way.at, metres)
+  if (i === way.at.length - 1 || metres <= 0) return { x: way.x[i], y: way.y[i] }
+  const share = (metres - way.at[i]) / (way.at[i + 1] - way.at[i])
+  return { x: way.x[i] + (way.x[i + 1] - way.x[i]) * share, y: way.y[i] + (way.y[i + 1] - way.y[i]) * share }
+}
+
+/** The part of the way between two distances. Points closer than `gap` metres are left out. */
+export function stretch(way: Way, from: number, to: number, gap = 0): Path2D {
+  const path = new Path2D()
+  const [a, b] = [place(way, from), place(way, to)]
+  path.moveTo(a.x, a.y)
+  let last = from
+  for (let i = pointBefore(way.at, from) + 1; i < way.at.length && way.at[i] < to; i++) {
+    if (way.at[i] - last < gap) continue
+    path.lineTo(way.x[i], way.y[i])
+    last = way.at[i]
+  }
+  path.lineTo(b.x, b.y)
+  return path
+}
+
+/** Kept until the page is closed. A failed answer is asked for again next time. */
+function once<T>(load: (key: string) => Promise<T>) {
+  const kept = new Map<string, Promise<T>>()
+  return (key: string): Promise<T> => {
+    let answer = kept.get(key)
+    if (!answer) {
+      answer = load(key)
+      kept.set(key, answer)
+      answer.catch(() => kept.delete(key))
+    }
+    return answer
+  }
+}
+
+const all = once(() => api<Route[]>('api/journey-routes'))
+export const loadRoutes = () => all('')
+
+export const loadWay = once(async (route: string): Promise<Way> => {
+  const w = await api<PackedWay>(`api/journey-routes/${route}/way`)
+  const [left, bottom, right, top] = w.box
+  return {
+    ...unpackWay(w.points),
+    cell: w.cell,
+    cells: w.cells,
+    box: { left, right, bottom: mercator(bottom), top: mercator(top) },
+    land: areas(w.map.land, 1000),
+    lakes: areas(w.map.lakes, 1000),
+    rivers: draw(w.map.rivers, 1000, false),
+    borders: draw(w.map.borders, 1000, false),
+    countries: w.map.countries.map(([name, x, y]) => ({ x, y: mercator(y), name, rank: 0 })),
+    cities: w.cities.map(([x, y, name], rank) => ({ x, y: mercator(y), name, rank })),
+  }
+})
+
+/** `key` is a route and the name of a piece, such as "warsaw-lisbon/42_149". */
+export const loadPiece = once(async (key: string): Promise<Piece> => {
+  const p = await api<PackedPiece>(`api/journey-routes/${key}`)
+  const scale = 1e4
+  return {
+    edge: draw(p.edge, scale, true),
+    forest: areas(p.forest, scale),
+    town: areas(p.town, scale),
+    water: areas(p.water, scale),
+    rivers: draw(p.rivers, scale, false),
+    main: draw(p.main, scale, false),
+    primary: draw(p.primary, scale, false),
+    secondary: draw(p.secondary, scale, false),
+    places: p.places.map(([x, y, name, kind, people]) => ({ x, y: mercator(y), name, rank: kind * 100 - Math.log10(people + 1) })),
+  }
+})
+
+export const pieceAt = (way: Pick<Way, 'cell'>, x: number, y: number) =>
+  `${Math.floor(x / way.cell[0])}_${Math.floor(latitude(y) / way.cell[1])}`
+
+/** The nearest city, town or village within 4 km. A town counts from a little further than a village. */
+export function nearby(places: Label[], at: { x: number; y: number }): string | null {
+  const unit = metresPerUnit(at.y)
+  let best = 4000
+  let name = null
+  for (const p of places) {
+    const metres = Math.hypot(p.x - at.x, p.y - at.y) * unit * (p.rank < 100 ? 0.4 : p.rank < 200 ? 0.6 : 1)
+    if (metres < best) {
+      best = metres
+      name = p.name
+    }
+  }
+  return name
+}
+
+/** The stops around a distance. `next` is null at the end. */
+export function between(stops: Stop[], metres: number): { last: Stop; next: Stop | null; index: number } {
+  let index = 0
+  while (index + 1 < stops.length && stops[index + 1].at <= metres) index++
+  return { last: stops[index], next: stops[index + 1] ?? null, index }
+}
+
+/** Never 100% before the end. */
+export const percent = (metres: number, length: number) =>
+  metres >= length ? 100 : Math.min(99, Math.floor((metres / length) * 100))
+
+/** "3 weeks", "5 months" or "1½ years" for a number of days. */
+export function duration(days: number): string {
+  if (days < 14) return `${days} day${days === 1 ? '' : 's'}`
+  if (days < 60) return `${Math.round(days / 7)} weeks`
+  if (days < 548) return `${Math.round(days / 30.4)} months`
+  const halves = Math.round(days / 182.6)
+  return `${Math.floor(halves / 2)}${halves % 2 ? '½' : ''} years`
+}
+
+const seenKey = (id: number) => `fitness-journey-${id}`
+/** How far a journey was when this device last showed it, so that the marker walks on from there. */
+export const seen = {
+  get(id: number): number | null {
+    try {
+      const saved = localStorage.getItem(seenKey(id))
+      return saved === null ? null : Number(saved)
+    } catch {
+      return null // local storage is not available
+    }
+  },
+  set(id: number, metres: number) {
+    try {
+      localStorage.setItem(seenKey(id), String(metres))
+    } catch {
+      // The marker starts at its place next time.
+    }
+  },
+}

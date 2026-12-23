@@ -1,0 +1,196 @@
+{
+ "id": "munich-venice",
+ "name": "Munich to Venice",
+ "about": "Over the Alps and through the Dolomites, down to the sea.",
+ "length": 442904,
+ "shape": [
+  [
+   0.423,
+   0.0
+  ],
+  [
+   0.384,
+   0.082
+  ],
+  [
+   0.407,
+   0.111
+  ],
+  [
+   0.429,
+   0.197
+  ],
+  [
+   0.455,
+   0.224
+  ],
+  [
+   0.459,
+   0.261
+  ],
+  [
+   0.474,
+   0.279
+  ],
+  [
+   0.449,
+   0.307
+  ],
+  [
+   0.406,
+   0.322
+  ],
+  [
+   0.384,
+   0.348
+  ],
+  [
+   0.404,
+   0.43
+  ],
+  [
+   0.386,
+   0.463
+  ],
+  [
+   0.415,
+   0.496
+  ],
+  [
+   0.444,
+   0.513
+  ],
+  [
+   0.438,
+   0.547
+  ],
+  [
+   0.479,
+   0.567
+  ],
+  [
+   0.536,
+   0.647
+  ],
+  [
+   0.549,
+   0.645
+  ],
+  [
+   0.566,
+   0.659
+  ],
+  [
+   0.569,
+   0.684
+  ],
+  [
+   0.586,
+   0.7
+  ],
+  [
+   0.581,
+   0.722
+  ],
+  [
+   0.592,
+   0.772
+  ],
+  [
+   0.604,
+   0.784
+  ],
+  [
+   0.607,
+   0.836
+  ],
+  [
+   0.601,
+   0.859
+  ],
+  [
+   0.589,
+   0.866
+  ],
+  [
+   0.591,
+   0.978
+  ],
+  [
+   0.616,
+   1.0
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Munich",
+   "at": 0,
+   "about": "Start on Marienplatz, where 32 life-size figures move to the bells of the town hall."
+  },
+  {
+   "name": "Bad Tölz",
+   "at": 52486,
+   "about": "A town on the Isar, 670 m above the sea."
+  },
+  {
+   "name": "Lenggries",
+   "at": 62288,
+   "about": "In the Isar valley, below the Brauneck, a mountain known for skiing."
+  },
+  {
+   "name": "Jenbach",
+   "at": 106979,
+   "about": "The Achensee Railway, a steam cog railway, starts here."
+  },
+  {
+   "name": "Hall in Tirol",
+   "at": 133085,
+   "about": "In 1486 its mint struck the first large silver coin in Europe."
+  },
+  {
+   "name": "Sterzing",
+   "at": 192730,
+   "about": "In Italy, near the Brenner Pass. Trade and silver mines made it prosperous."
+  },
+  {
+   "name": "Brixen",
+   "at": 225407,
+   "about": "The oldest town in South Tyrol. Its bishops moved here in 992."
+  },
+  {
+   "name": "Corvara in Badia",
+   "at": 263826,
+   "about": "Surrounded by the Dolomites. Almost nine in ten people here speak Ladin."
+  },
+  {
+   "name": "Alleghe",
+   "at": 288908,
+   "about": "Its lake was made by a landslide in 1771."
+  },
+  {
+   "name": "Belluno",
+   "at": 341208,
+   "about": "A city below the Dolomites, on a cliff above the Piave."
+  },
+  {
+   "name": "Vittorio Veneto",
+   "at": 365774,
+   "about": "The last great battle on the Italian front ended here in 1918."
+  },
+  {
+   "name": "Conegliano",
+   "at": 378856,
+   "about": "The Prosecco hills around it are a World Heritage Site."
+  },
+  {
+   "name": "Treviso",
+   "at": 409384,
+   "about": "Canals cross the centre, and tiramisu is thought to come from here."
+  },
+  {
+   "name": "Venice",
+   "at": 442904,
+   "about": "You made it: across the bridge and into a city without cars."
+  }
+ ]
+}

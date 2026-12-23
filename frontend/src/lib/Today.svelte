@@ -3,6 +3,8 @@
   import DaySwitch from './exercises/DaySwitch.svelte'
   import ExerciseLog from './exercises/ExerciseLog.svelte'
   import Icon from './Icon.svelte'
+  import type { Journeys } from './journey/journey'
+  import JourneyCard from './journey/JourneyCard.svelte'
   import WeekGoals from './goals/WeekGoals.svelte'
   import type { Person } from './people'
   import DayRuns from './running/DayRuns.svelte'
@@ -13,12 +15,14 @@
   import type { Weekly } from './weekly/weekly'
   import WeekReady from './weekly/WeekReady.svelte'
 
-  let { person, progress, refreshes, weekly, onweek, onsaved, onopen, onoff }: {
+  let { person, progress, refreshes, weekly, journeys, onjourney, onweek, onsaved, onopen, onoff }: {
     person: Person
     progress: Progress | null
     /** Goes up with every refresh, also when `progress` stayed the same. */
     refreshes: number
     weekly: Weekly | null
+    journeys: Journeys | null
+    onjourney: () => void
     onweek: () => void
     onsaved: () => void
     /** Opens a past day for correction. */
@@ -96,7 +100,12 @@
       </div>
     {/if}
   {/if}
-  {#if progress}<div class="streaks"><Streaks {progress} onoff={person.days_off ? () => onoff(shown?.date ?? progress!.today) : undefined} /></div>{/if}
+  {#if progress}
+    <div class="streaks">
+      {#if journeys?.on}<JourneyCard data={journeys} onopen={onjourney} />{/if}
+      <Streaks {progress} onoff={person.days_off ? () => onoff(shown?.date ?? progress!.today) : undefined} />
+    </div>
+  {/if}
   <div class="log">
     {#if shown}
       <WeekGoals personId={person.id} date={shown.date} today={shown.today} {refreshes} onopen={(slug) => log?.edit(slug)} />
@@ -148,7 +157,8 @@
     display: grid;
     min-width: 0;
   }
-  .log {
+  .log,
+  .streaks {
     align-content: start;
     gap: 1rem;
   }

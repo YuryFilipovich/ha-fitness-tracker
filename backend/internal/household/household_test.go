@@ -1,6 +1,7 @@
 package household
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -13,11 +14,13 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/journey"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 )
 
 type app struct {
 	t     *testing.T
+	db    *sql.DB
 	mux   http.Handler
 	today string
 	login string
@@ -56,9 +59,13 @@ func newApp(t *testing.T) *app {
 			(2, '2027-03-09', 5500, 1800, 'a', '')`); err != nil {
 		t.Fatal(err)
 	}
-	a := &app{t: t, today: "2027-03-10", login: "anna"}
+	a := &app{t: t, db: db, today: "2027-03-10", login: "anna"}
 	mux := http.NewServeMux()
 	Register(mux, db, func() time.Time {
+		now, _ := time.Parse(time.DateOnly, a.today)
+		return now.Add(8 * time.Hour)
+	})
+	journey.Register(mux, db, func() time.Time {
 		now, _ := time.Parse(time.DateOnly, a.today)
 		return now.Add(8 * time.Hour)
 	})
@@ -109,6 +116,40 @@ func TestNobodyAppearsWithoutJoining(t *testing.T) {
 	}
 	a.as("").call("PUT", "1/household", `{"joined":false}`, 403) // no login at all
 	a.call("PUT", "9/household", `{"joined":true}`, 404)
+}
+
+// Whoever leaves the household must not go on moving a shared journey.
+func TestLeavingEndsSharedJourneys(t *testing.T) {
+	a := newApp(t)
+	a.call("PUT", "1/household", `{"joined":true}`, 200)
+	a.as("ben").call("PUT", "2/household", `{"joined":true}`, 200)
+	a.as("anna").call("PUT", "1/journeys", `{"on":true,"step_mm":1000}`, 200)
+	a.call("POST", "1/journeys", `{"key":"a","route":"krakow-zakopane","kind":"household","from":"2027-03-10","people":[2]}`, 200)
+	a.as("ben").call("PUT", "2/journeys", `{"on":true,"step_mm":1000}`, 200)
+	a.call("PUT", "2/journeys/1", `{"accept":true}`, 200)
+	metres := func() float64 {
+		req := httptest.NewRequest("GET", "/api/people/1/journeys", nil)
+		req.Header.Set("X-Remote-User-Id", "anna")
+		rec := httptest.NewRecorder()
+		a.mux.ServeHTTP(rec, req)
+		var got struct{ Journeys []struct{ Metres float64 } }
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || len(got.Journeys) != 1 {
+			t.Fatal(err, rec.Body)
+		}
+		return got.Journeys[0].Metres
+	}
+	if m := metres(); m != 150 { // 100 steps by Anna, 50 by Ben
+		t.Errorf("together: %v m", m)
+	}
+	a.call("PUT", "2/household", `{"joined":false}`, 200)
+	a.today = "2027-03-11"
+	a.call("PUT", "2/journeys", `{"on":true,"step_mm":1000}`, 200)
+	if _, err := a.db.Exec(`INSERT INTO daily_metrics (person_id, date, steps_auto) VALUES (1, '2027-03-11', 1000), (2, '2027-03-11', 7000)`); err != nil {
+		t.Fatal(err)
+	}
+	if m := metres(); m != 1150 {
+		t.Errorf("after Ben left the household: %v m", m)
+	}
 }
 
 func TestComparison(t *testing.T) {

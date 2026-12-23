@@ -1,0 +1,656 @@
+<script lang="ts">
+  import { untrack } from 'svelte'
+  import { api, explain } from '../api'
+  import { addDays } from '../exercises/log'
+  import Icon from '../Icon.svelte'
+  import { visible, type Person } from '../people'
+  import { longDate, plural, shortDate } from '../progress'
+  import { daysBetween } from '../running/running'
+  import { distance } from '../units.svelte'
+  import { between, duration, loadPiece, loadRoutes, loadWay, nearby, percent, pieceAt, place, seen, type Journey, type Journeys, type Route, type Way } from './journey'
+  import JourneyForm from './JourneyForm.svelte'
+  import JourneyMap from './JourneyMap.svelte'
+  import Shape from './Shape.svelte'
+
+  let { person, data, onchange }: { person: Person; data: Journeys; onchange: (d: Journeys) => void } = $props()
+
+  let routes = $state.raw<Route[]>([])
+  let error = $state('')
+  let busy = $state(false)
+  let creating = $state(false)
+  let sure = $state(false)
+  let chosen = $state<number | null>(null)
+  let picked = $state<number | null>(null)
+  let map = $state<JourneyMap>()
+
+  async function load() {
+    error = ''
+    try {
+      routes = await loadRoutes()
+    } catch (err) {
+      error = explain(err)
+    }
+  }
+  void load()
+
+  const invitations = $derived(data.journeys.filter((j) => j.status === 'invited' && j.state !== 'finished'))
+  const mine = $derived(data.journeys.filter((j) => j.status !== 'invited'))
+  const current = $derived(mine.filter((j) => j.status === 'walking' && j.state !== 'finished'))
+  const past = $derived(mine.filter((j) => !current.includes(j)))
+  /** The journey on the map: the chosen one, or the first that is still going on. */
+  const shown = $derived(mine.find((j) => j.id === chosen) ?? current[0] ?? past[0])
+  const route = $derived(routes.find((r) => r.id === shown?.route))
+  const routeOf = (j: Journey) => routes.find((r) => r.id === j.route)
+  const canSolo = $derived(!current.some((j) => j.kind === 'solo'))
+  const canShare = $derived(data.members.length > 1 && !current.some((j) => j.kind === 'household'))
+  const memberOf = (id: number) => (id === person.id ? person : data.members.find((m) => m.id === id))
+  const nameOf = (id: number | null) => data.members.find((m) => m.id === id)?.name ?? 'Someone'
+
+  const where = $derived(shown && route ? between(route.stops, shown.metres) : null)
+  const starts = $derived(shown?.state === 'upcoming')
+  const walkers = $derived(shown?.people.filter((p) => p.status !== 'invited') ?? [])
+  const waiting = $derived(shown?.people.filter((p) => p.status === 'invited').map((p) => nameOf(p.person_id)) ?? [])
+
+  // The map and the news belong to one journey. Right after another one is chosen they are
+  // still those of the last one, so each says whose it is.
+  let loadedWay = $state.raw<{ key: string; way: Way } | null>(null)
+  let wayError = $state('')
+  /** How far this device saw the journey last time. The marker walks on from there. */
+  let before = $state(0)
+  let latest = $state.raw<{ key: string; stops: number[] }>({ key: '', stops: [] })
+  const key = $derived(shown && route ? `${shown.id} ${route.id}` : '')
+  const way = $derived(loadedWay?.key === key ? loadedWay.way : null)
+  const news = $derived(latest.key === key ? latest.stops : [])
+  $effect(() => {
+    if (!key) return
+    untrack(() => open())
+  })
+  async function open() {
+    const [j, r, k] = [shown!, route!, key]
+    wayError = ''
+    picked = null
+    sure = false
+    const last = seen.get(j.id)
+    // A correction can move the marker back. Then there is nothing to walk again.
+    before = Math.min(last ?? 0, j.metres)
+    let passed = r.stops.flatMap((s, i) => (i > 0 && s.at > before && s.at <= j.metres ? [i] : []))
+    // Of a long way since the last visit, such as an earlier first day, only the end is news.
+    if (last === null) passed = passed.slice(-1)
+    latest = { key: k, stops: passed }
+    try {
+      const got = await loadWay(r.id)
+      if (key === k) loadedWay = { key: k, way: got }
+    } catch (err) {
+      if (key === k) wayError = explain(err)
+    }
+  }
+  $effect(() => {
+    if (shown && way) seen.set(shown.id, shown.metres)
+  })
+
+  /** The village around the marker, from the detailed map. */
+  let near = $state('')
+  $effect(() => {
+    if (!shown || !route || !way || starts || shown.state === 'finished') {
+      near = ''
+      return
+    }
+    const at = place(way, shown.metres)
+    const piece = pieceAt(way, at.x, at.y)
+    let stale = false
+    if (way.cells.includes(piece))
+      loadPiece(`${route.id}/${piece}`).then(
+        (p) => {
+          if (!stale) near = nearby(p.places, at) ?? ''
+        },
+        () => {}, // extra, the numbers are there anyway
+      )
+    return () => (stale = true)
+  })
+
+  async function change(j: Journey, method: 'PUT' | 'DELETE', accept?: boolean) {
+    busy = true
+    error = ''
+    try {
+      onchange(
+        await api<Journeys>(`api/people/${person.id}/journeys/${j.id}`, {
+          method,
+          body: accept === undefined ? undefined : { accept },
+        }),
+      )
+      chosen = accept ? j.id : null
+      sure = false
+    } catch (err) {
+      error = explain(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  /** Opens the list of milestones at the last one reached. */
+  function toPlace(list: HTMLElement) {
+    if (!key) return
+    const item = list.children[untrack(() => where?.index ?? 0)] as HTMLElement | undefined
+    if (item) list.scrollTop = item.offsetTop - list.offsetTop
+  }
+
+  function look(index: number) {
+    picked = index
+    map?.showStop(index)
+    // On a phone the map is above the list.
+    document.querySelector("[data-part='journey-map']")?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
+</script>
+
+<header class="page">
+  <h1>Journey</h1>
+  {#if data.on && data.may_change && routes.length && mine.length && (canSolo || canShare)}
+    <button type="button" class="btn primary" onclick={() => (creating = true)}>New journey</button>
+  {/if}
+</header>
+{#if error}
+  <p class="error" role="alert">
+    {error} {#if !routes.length}<button type="button" class="btn" onclick={load}>Try again</button>{/if}
+  </p>
+{/if}
+
+{#each invitations as j (j.id)}
+  {const r = $derived(routeOf(j))}
+  {#if r}
+    <section class="card invitation" aria-label="Invitation: {r.name}">
+      <Shape shape={r.shape} />
+      <div>
+        <h2>{nameOf(j.created_by)} invites you to walk {r.name} together</h2>
+        <p class="muted">
+          {distance(r.length, 0)}. The distance you walk each day is added from {j.from > data.today ? shortDate(j.from) : 'today'}, and the
+          others see how much it is. You can leave at any time.
+        </p>
+      </div>
+      {#if data.may_change}
+        <div class="buttons">
+          <button type="button" class="btn primary" disabled={busy} onclick={() => change(j, 'PUT', true)}>Take part</button>
+          <button type="button" class="btn" disabled={busy} onclick={() => change(j, 'PUT', false)}>Decline</button>
+        </div>
+      {:else}
+        <p class="muted">This can only be answered from {person.name}’s own login.</p>
+      {/if}
+    </section>
+  {/if}
+{/each}
+
+{#if !mine.length && routes.length && data.on}
+  <section class="card start">
+    <h2>Where do you want to walk?</h2>
+    <p class="muted">
+      Choose a real route. Every kilometre of your day moves you along it, on real roads and paths, past towns and sights.
+    </p>
+    <ul class="shapes" aria-hidden="true">
+      {#each routes.filter((_, i) => i % 2 === 1) as r (r.id)}<li><Shape shape={r.shape} />{r.name}</li>{/each}
+    </ul>
+    {#if data.may_change}
+      <button type="button" class="btn primary" onclick={() => (creating = true)}>Choose a route</button>
+    {:else}
+      <p class="muted">Only {person.name} can start one, from their own login.</p>
+    {/if}
+  </section>
+{/if}
+
+{#if current.length > 1 || (shown && past.includes(shown) && current.length)}
+  <div class="range" role="group" aria-label="Journey">
+    {#each current as j (j.id)}
+      <button type="button" aria-pressed={j.id === shown?.id} onclick={() => (chosen = j.id)}>
+        {routeOf(j)?.name ?? ''}<small>{j.kind === 'solo' ? 'alone' : 'together'}</small>
+      </button>
+    {/each}
+  </div>
+{/if}
+
+{#if shown && route && where}
+  {const j = $derived(shown)}
+  {const r = $derived(route)}
+  <div class="grid">
+    <div class="mapside">
+      {#if way}
+        {#key key}
+          <JourneyMap
+            bind:this={map}
+            bind:picked
+            route={r}
+            {way}
+            metres={j.metres}
+            today={j.today}
+            from={before}
+            colour={j.kind === 'solo' ? visible(person.colour) : 'var(--accent)'}
+            shared={j.kind === 'household'}
+          />
+        {/key}
+        <p class="legend muted"><i class="done"></i>Walked <i class="recent"></i>Today <i></i>Ahead</p>
+      {:else}
+        <div class="card empty">
+          {#if wayError}
+            <p class="error" role="alert">{wayError}</p>
+            <button type="button" class="btn" onclick={open}>Try again</button>
+          {:else}
+            <p class="muted">Loading the map…</p>
+          {/if}
+        </div>
+      {/if}
+    </div>
+
+    <div class="side">
+      {#if news.length}
+        <section class="card news" aria-label="New">
+          <Icon name="flag" size={28} />
+          <div>
+            <h2>
+              {news.length === 1 || news.length > 3
+                ? `You reached ${r.stops[news.at(-1)!].name}`
+                : `You passed ${news.map((i) => r.stops[i].name).join(' and ')}`}
+            </h2>
+            <p>{r.stops[news.at(-1)!].about}</p>
+          </div>
+        </section>
+      {/if}
+
+      <section data-part="journey" class="card progress" aria-label={r.name}>
+        <h2>{r.name}</h2>
+        {#if starts}
+          <p class="figure">{distance(r.length, 0)}</p>
+          <p class="muted">Starts {j.from === addDays(data.today, 1) ? 'tomorrow' : `on ${longDate(j.from)}`}</p>
+        {:else}
+          <p><span class="figure">{distance(j.metres)}</span> <span class="muted">of {distance(r.length, 0)}</span></p>
+          <div class="bar" role="img" aria-label="{percent(j.metres, r.length)}% done">
+            <span style:width="{(j.metres / r.length) * 100}%"></span>
+          </div>
+          {#if j.finished}
+            <p>
+              <strong>Arrived on {longDate(j.finished)}</strong>, after {plural(daysBetween(j.from, j.finished) + 1, 'day')}.
+            </p>
+          {:else if j.status === 'left'}
+            <p class="muted">You left this journey. What you walked still counts for it.</p>
+          {:else}
+            <p class="muted">
+              {percent(j.metres, r.length)}%{near ? ` · near ${near}` : ''}{j.today >= 50 ? ` · ${distance(j.today)} today` : ''}
+            </p>
+          {/if}
+          {#if where.next}
+            <p class="next">
+              <Icon name="flag" />
+              <span><strong>{where.next.name}</strong> in {distance(where.next.at - j.metres)}</span>
+            </p>
+          {/if}
+        {/if}
+        {#if j.arrival && j.status === 'walking'}
+          <p class="muted">
+            At {j.kind === 'solo' ? 'your' : 'the'} usual pace of {distance(j.usual)} a day{j.kind === 'solo' ? '' : ' together'},
+            you arrive around <strong>{longDate(j.arrival)}</strong>{#if daysBetween(data.today, j.arrival) >= 14}, in about {duration(daysBetween(data.today, j.arrival))}{/if}.
+          </p>
+        {/if}
+      </section>
+
+      {#if j.kind === 'household'}
+        <section class="card people" aria-label="Who walks">
+          <h2>Who walks</h2>
+          <ul>
+            {#each walkers.toSorted((a, b) => b.metres - a.metres) as p (p.person_id)}
+              <li>
+                <i style:background={visible(memberOf(p.person_id)?.colour ?? '#808080')}></i>
+                <span>{memberOf(p.person_id)?.name}{p.status === 'left' ? ', left' : ''}</span>
+                <strong>{distance(p.metres)}</strong>
+              </li>
+            {/each}
+            {#if j.others}<li><i class="grey"></i><span class="muted">People who no longer take part</span><strong>{distance(j.others)}</strong></li>{/if}
+          </ul>
+          {#if waiting.length && !j.finished}<p class="muted small">Waiting for an answer from {waiting.join(' and ')}.</p>{/if}
+        </section>
+      {/if}
+
+      <section data-part="journey-stops" class="card" aria-label="Milestones">
+        <h2>Milestones</h2>
+        <ol {@attach toPlace}>
+          {#each r.stops as s, i (i)}
+            {const reached = $derived(i === 0 ? !starts : i <= j.reached.length)}
+            <li>
+              <button type="button" class={{ reached }} aria-pressed={picked === i} onclick={() => look(i)}>
+                <i></i>
+                <span>
+                  <strong>{s.name}</strong>
+                  {#if reached}
+                    <small class="muted">{i === 0 ? longDate(j.from) : `Reached on ${longDate(j.reached[i - 1])}`}</small>
+                    <small>{s.about}</small>
+                  {/if}
+                </span>
+                <small class="muted">{distance(s.at, 0)}</small>
+              </button>
+            </li>
+          {/each}
+        </ol>
+      </section>
+
+      {#if data.may_change && j.status !== 'left'}
+        <div class="buttons end">
+          {#if sure}
+            {#if j.created_by === person.id}
+              <button type="button" class="btn danger" disabled={busy} onclick={() => change(j, 'DELETE')}>
+                {j.kind === 'solo' ? 'Delete this journey' : 'Delete for everyone'}
+              </button>
+            {/if}
+            {#if j.kind === 'household'}
+              <button type="button" class="btn" disabled={busy} onclick={() => change(j, 'PUT', false)}>
+                {j.finished ? 'Leave' : 'Leave, and stop counting'}
+              </button>
+            {/if}
+            <button type="button" class="btn" onclick={() => (sure = false)}>Keep</button>
+          {:else}
+            <button type="button" class="btn" onclick={() => (sure = true)}>
+              {j.kind === 'solo' || j.created_by === person.id ? 'Delete…' : 'Leave…'}
+            </button>
+          {/if}
+        </div>
+      {/if}
+      {#if j.status === 'left' && !j.finished && canShare && data.may_change}
+        <button type="button" class="btn" disabled={busy} onclick={() => change(j, 'PUT', true)}>Take part again</button>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+{#if past.length && routes.length && (past.length > 1 || past[0] !== shown)}
+  <h2 class="title">Earlier journeys</h2>
+  <div class="cards">
+    {#each past.filter((j) => j !== shown) as j (j.id)}
+      {const r = $derived(routeOf(j))}
+      {#if r}
+        <button
+          type="button"
+          class="card earlier"
+          onclick={() => {
+            chosen = j.id
+            window.scrollTo(0, 0)
+          }}
+        >
+          <Shape shape={r.shape} share={j.metres / r.length} />
+          <span>
+            <strong>{r.name}</strong>
+            <small class="muted">
+              {j.finished ? `Arrived on ${longDate(j.finished)}` : `Left after ${distance(j.metres)}`} · {j.kind === 'solo' ? 'alone' : 'together'}
+            </small>
+          </span>
+        </button>
+      {/if}
+    {/each}
+  </div>
+{/if}
+
+{#if creating}
+  <JourneyForm
+    {person}
+    {data}
+    {routes}
+    {canSolo}
+    {canShare}
+    onsaved={(d) => {
+      const old = new Set(data.journeys.map((j) => j.id))
+      creating = false
+      chosen = d.journeys.find((j) => !old.has(j.id))?.id ?? null
+      onchange(d)
+    }}
+    onclose={() => (creating = false)}
+  />
+{/if}
+
+<style>
+  .page {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .grid,
+  .side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1rem;
+  }
+  .side section {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.25rem 0;
+    font-size: 0.875rem;
+  }
+  .legend i {
+    width: 18px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--muted);
+  }
+  .legend i:not(:first-child) {
+    margin-left: 0.75rem;
+  }
+  .legend .done {
+    background: var(--steps);
+  }
+  .legend .recent {
+    background: var(--good);
+  }
+  .empty {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1rem;
+    height: clamp(340px, 62vh, 720px);
+  }
+  .side .news {
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .news div {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .bar {
+    height: 14px;
+    overflow: hidden;
+    border-radius: 7px;
+    background: var(--surface-2);
+  }
+  .bar span {
+    display: block;
+    min-width: 4px;
+    height: 100%;
+    background: var(--steps);
+    transition: width 0.6s ease-out;
+  }
+  .next {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .next :global(svg) {
+    flex: none;
+    color: var(--accent);
+  }
+  ul,
+  ol {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .people li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 36px;
+  }
+  .people li span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .people i {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+  .grey {
+    background: var(--muted);
+  }
+  .small {
+    font-size: 0.875rem;
+  }
+  ol {
+    max-height: 26rem;
+    margin: 0 -0.6rem;
+    overflow-y: auto;
+  }
+  ol button {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    text-align: start;
+  }
+  ol button[aria-pressed='true'] {
+    background: var(--surface-2);
+  }
+  @media (hover: hover) {
+    ol button:hover {
+      background: var(--surface-2);
+    }
+  }
+  ol i {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--muted);
+    border-radius: 50%;
+  }
+  .reached i {
+    border-color: var(--steps);
+    background: var(--steps);
+  }
+  ol span {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  ol button:not(.reached) strong {
+    font-weight: 400;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .end {
+    justify-content: end;
+  }
+  .danger {
+    color: var(--danger);
+  }
+  .invitation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    border: 2px solid var(--accent);
+  }
+  .invitation > div:nth-of-type(1) {
+    display: grid;
+    flex: 1 1 260px;
+    gap: 0.25rem;
+  }
+  .start {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    max-width: 720px;
+  }
+  .shapes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+  }
+  .shapes li {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+  .range {
+    display: flex;
+    gap: 4px;
+    justify-self: start;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .range button {
+    display: grid;
+    min-height: 48px;
+    padding: 0.3rem 0.9rem;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--muted);
+    text-align: start;
+  }
+  .range button[aria-pressed='true'] {
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .range small {
+    font-weight: 400;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 1rem;
+  }
+  .earlier {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border: 0;
+    text-align: start;
+  }
+  .earlier span {
+    display: grid;
+    min-width: 0;
+  }
+  @media (min-width: 900px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr) 380px;
+      align-items: start;
+    }
+    .mapside {
+      position: sticky;
+      top: 80px;
+    }
+    /* The large map covers the menu and the list, which it cannot do from inside this column. */
+    .mapside:has(:global(.map.large)) {
+      z-index: 20;
+    }
+  }
+</style>

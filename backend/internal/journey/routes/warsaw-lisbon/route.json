@@ -1,0 +1,281 @@
+{
+ "id": "warsaw-lisbon",
+ "name": "Warsaw to Lisbon",
+ "about": "Across Europe, from the Vistula to the Atlantic.",
+ "length": 3462958,
+ "shape": [
+  [
+   1.0,
+   0.179
+  ],
+  [
+   0.977,
+   0.177
+  ],
+  [
+   0.945,
+   0.205
+  ],
+  [
+   0.903,
+   0.204
+  ],
+  [
+   0.868,
+   0.239
+  ],
+  [
+   0.823,
+   0.232
+  ],
+  [
+   0.753,
+   0.243
+  ],
+  [
+   0.718,
+   0.264
+  ],
+  [
+   0.67,
+   0.325
+  ],
+  [
+   0.592,
+   0.327
+  ],
+  [
+   0.541,
+   0.408
+  ],
+  [
+   0.503,
+   0.435
+  ],
+  [
+   0.462,
+   0.446
+  ],
+  [
+   0.454,
+   0.479
+  ],
+  [
+   0.424,
+   0.499
+  ],
+  [
+   0.388,
+   0.507
+  ],
+  [
+   0.343,
+   0.548
+  ],
+  [
+   0.319,
+   0.549
+  ],
+  [
+   0.288,
+   0.593
+  ],
+  [
+   0.226,
+   0.627
+  ],
+  [
+   0.103,
+   0.735
+  ],
+  [
+   0.024,
+   0.758
+  ],
+  [
+   0.025,
+   0.784
+  ],
+  [
+   0.0,
+   0.823
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Warsaw",
+   "at": 0,
+   "about": "Start in the Old Town, rebuilt after the Second World War. Lisbon is a continent away."
+  },
+  {
+   "name": "Żelazowa Wola",
+   "at": 53055,
+   "about": "Frédéric Chopin was born in this village."
+  },
+  {
+   "name": "Łowicz",
+   "at": 87276,
+   "about": "Known for its rainbow-coloured cloth, folk costumes and paper cut-outs."
+  },
+  {
+   "name": "Łódź",
+   "at": 145507,
+   "about": "A medieval village that grew quickly with textile mills from about 1850."
+  },
+  {
+   "name": "Kalisz",
+   "at": 252393,
+   "about": "Its Latin motto calls it the oldest city of Poland."
+  },
+  {
+   "name": "Wrocław",
+   "at": 368277,
+   "about": "More than 800 small bronze dwarfs are hidden across the city."
+  },
+  {
+   "name": "Legnica",
+   "at": 435031,
+   "about": "A Mongol army won a battle near here in 1241."
+  },
+  {
+   "name": "Görlitz",
+   "at": 528169,
+   "about": "In Germany, on the Neisse. Its well-kept old town is often used in films."
+  },
+  {
+   "name": "Dresden",
+   "at": 628918,
+   "about": "The Frauenkirche, destroyed in 1945, was rebuilt by 2005 with some 3,800 of its old stones."
+  },
+  {
+   "name": "Freiberg",
+   "at": 664729,
+   "about": "Founded after silver was found around 1168. Its mining university is the oldest in the world."
+  },
+  {
+   "name": "Bayreuth",
+   "at": 861110,
+   "about": "Wagner built an opera house here for his own works."
+  },
+  {
+   "name": "Nuremberg",
+   "at": 938339,
+   "about": "The home of Albrecht Dürer, and of one of the most famous Christmas markets in the world."
+  },
+  {
+   "name": "Rothenburg ob der Tauber",
+   "at": 1011781,
+   "about": "One of only four towns in Germany with completely intact city walls."
+  },
+  {
+   "name": "Heidelberg",
+   "at": 1140231,
+   "about": "Home of the oldest university in Germany, founded in 1386."
+  },
+  {
+   "name": "Strasbourg",
+   "at": 1271505,
+   "about": "Over the Rhine and into France. Its cathedral was the tallest building in the world from 1647 to 1874."
+  },
+  {
+   "name": "Colmar",
+   "at": 1342102,
+   "about": "Bartholdi, who made the Statue of Liberty, was born here."
+  },
+  {
+   "name": "Besançon",
+   "at": 1507229,
+   "about": "The historical capital of French watchmaking, in a loop of the Doubs."
+  },
+  {
+   "name": "Beaune",
+   "at": 1615499,
+   "about": "The wine capital of Burgundy."
+  },
+  {
+   "name": "Cluny",
+   "at": 1694287,
+   "about": "Its abbey church was the largest in the world until St Peter’s in Rome."
+  },
+  {
+   "name": "Clermont-Ferrand",
+   "at": 1864181,
+   "about": "A cathedral of black lava stone, beside a chain of volcanoes."
+  },
+  {
+   "name": "Brive-la-Gaillarde",
+   "at": 2042212,
+   "about": "A regional capital of the French Resistance in the Second World War."
+  },
+  {
+   "name": "Sarlat-la-Canéda",
+   "at": 2088344,
+   "about": "A well-preserved medieval town that grew around an abbey."
+  },
+  {
+   "name": "Bergerac",
+   "at": 2158142,
+   "about": "Known for wine and tobacco, with a statue of Cyrano de Bergerac."
+  },
+  {
+   "name": "Bayonne",
+   "at": 2420058,
+   "about": "Into the French Basque Country, to a city known for ham and chocolate."
+  },
+  {
+   "name": "San Sebastián",
+   "at": 2476044,
+   "about": "Into Spain, along the crescent-shaped beach of La Concha."
+  },
+  {
+   "name": "Vitoria-Gasteiz",
+   "at": 2576019,
+   "about": "The seat of the Basque government, and European Green Capital in 2012."
+  },
+  {
+   "name": "Burgos",
+   "at": 2694580,
+   "about": "The way to Santiago runs through here. Its Gothic cathedral was begun in 1221."
+  },
+  {
+   "name": "Valladolid",
+   "at": 2823322,
+   "about": "Columbus died here in 1506."
+  },
+  {
+   "name": "Salamanca",
+   "at": 2941583,
+   "about": "The oldest university in Spain, founded in 1218."
+  },
+  {
+   "name": "Ciudad Rodrigo",
+   "at": 3033424,
+   "about": "A walled town and old border fortress, 25 km from Portugal."
+  },
+  {
+   "name": "Guarda",
+   "at": 3110833,
+   "about": "Into Portugal, and up to its highest city, at 1,056 m."
+  },
+  {
+   "name": "Coimbra",
+   "at": 3247421,
+   "about": "Its university was founded in 1290. Bats protect the books in the old library from insects."
+  },
+  {
+   "name": "Tomar",
+   "at": 3326421,
+   "about": "The Knights Templar had their seat here, in the castle on the hill."
+  },
+  {
+   "name": "Santarém",
+   "at": 3380837,
+   "about": "On a plateau above the right bank of the Tagus."
+  },
+  {
+   "name": "Lisbon",
+   "at": 3462958,
+   "about": "You made it: the estuary of the Tagus, close to the Atlantic."
+  }
+ ]
+}

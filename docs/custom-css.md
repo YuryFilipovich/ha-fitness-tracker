@@ -29,6 +29,12 @@ Most changes need only these. Set them on `:root`. A value set there applies to 
 | `--sleep` | Sleep in graphs |
 | `--run` | Runs in graphs |
 | `--body` | Weight and waist in graphs |
+| `--map-land` | Journey map: land |
+| `--map-near` | Journey map: land along the way |
+| `--map-water` | Journey map: sea, lakes and rivers |
+| `--map-forest` | Journey map: forests |
+| `--map-town` | Journey map: towns |
+| `--map-road` | Journey map: roads |
 | `--radius` | Rounded corners of cards |
 | `--font` | Typeface, as a `font-family` list |
 
@@ -50,11 +56,13 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `body` | Weight and waist on Progress |
 | `race`, `run-totals`, `pace`, `runs`, `run-records` | Running |
 | `challenge`, `comparison` | Together |
+| `journey`, `journey-map`, `journey-stops` | Journey |
+| `journey-card` | The journey on Today |
 | `past-day` | Days |
-| `person`, `running-switch`, `days-off-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `goal-settings`, `body-switch`, `exercise-list`, `own-css`, `export`, `import`, `login`, `units` | Settings |
+| `person`, `running-switch`, `days-off-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `goal-settings`, `body-switch`, `journey-switch`, `exercise-list`, `own-css`, `export`, `import`, `login`, `units` | Settings |
 | `wrapped` | Wrapped, around the cards |
 
-The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The tabs are `today`, `progress`, `running`, `together`, `wrapped`, `days` and `settings`.
+The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The tabs are `today`, `progress`, `running`, `together`, `journey`, `wrapped`, `days` and `settings`.
 
 ## Classes
 

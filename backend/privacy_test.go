@@ -22,6 +22,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/imports"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/journey"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
@@ -53,6 +54,7 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	badges.Register(mux, db, now)
 	export.Register(mux, db, now)
 	goals.Register(mux, db, now)
+	journey.Register(mux, db, now)
 	body.Register(mux, db, now)
 	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)
@@ -136,7 +138,7 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 				"people/1/days-off", "me", "people", "people/1/progress", "people/1/wrapped?year=2027", "people/1/household", "people/2/household",
 				"people/1/badges", "people/1/running", "people/1/export", "people/1/weekly-goals", "people/1/imports",
 				"people/1/exercises", "people/1/exercise-days/2027-12-19", "people/1/days", "people/1/sensor-status",
-				"people/1/home", "people/1/weekly", "people/1/weeks/2027-12-13",
+				"people/1/home", "people/1/weekly", "people/1/journeys", "people/2/journeys", "people/1/weeks/2027-12-13",
 			} {
 				if code, out := call(user, "GET", path, ""); code != 200 || holds(out) || reasons(out) {
 					t.Errorf("%s: %q at %s got %d %s", when, user, path, code, out)

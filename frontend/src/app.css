@@ -20,6 +20,13 @@
   --sleep: #338ced;
   --run: #c23f9a;
   --body: #8f79ee;
+  /* The map under a journey. */
+  --map-land: #1a1e24;
+  --map-near: #22272e;
+  --map-water: #2a4d6e;
+  --map-forest: #24372c;
+  --map-town: #3a3a40;
+  --map-road: #56606c;
   --radius: 20px;
   --font: 'Onest Variable', system-ui, sans-serif;
 }
@@ -42,6 +49,12 @@
     --sleep: #257de0;
     --run: #b8338f;
     --body: #6f57d8;
+    --map-land: #eceae4;
+    --map-near: #f7f5ef;
+    --map-water: #a5cbe6;
+    --map-forest: #cde2c0;
+    --map-town: #e0d8ce;
+    --map-road: #c3b9aa;
   }
 }
 

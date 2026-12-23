@@ -1,0 +1,253 @@
+{
+ "id": "route-66",
+ "name": "Route 66",
+ "about": "From Chicago to the Pacific, close to the old Route 66.",
+ "length": 3921374,
+ "shape": [
+  [
+   1.0,
+   0.338
+  ],
+  [
+   0.974,
+   0.361
+  ],
+  [
+   0.936,
+   0.424
+  ],
+  [
+   0.931,
+   0.466
+  ],
+  [
+   0.834,
+   0.516
+  ],
+  [
+   0.819,
+   0.534
+  ],
+  [
+   0.777,
+   0.54
+  ],
+  [
+   0.71,
+   0.595
+  ],
+  [
+   0.594,
+   0.615
+  ],
+  [
+   0.508,
+   0.61
+  ],
+  [
+   0.445,
+   0.626
+  ],
+  [
+   0.407,
+   0.596
+  ],
+  [
+   0.374,
+   0.622
+  ],
+  [
+   0.348,
+   0.621
+  ],
+  [
+   0.318,
+   0.601
+  ],
+  [
+   0.27,
+   0.627
+  ],
+  [
+   0.197,
+   0.607
+  ],
+  [
+   0.144,
+   0.616
+  ],
+  [
+   0.097,
+   0.64
+  ],
+  [
+   0.048,
+   0.628
+  ],
+  [
+   0.032,
+   0.653
+  ],
+  [
+   0.0,
+   0.662
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Chicago",
+   "at": 0,
+   "about": "Start where Route 66 started, on the way to California."
+  },
+  {
+   "name": "Joliet",
+   "at": 64306,
+   "about": "Its old prison appears at the start of The Blues Brothers."
+  },
+  {
+   "name": "Pontiac",
+   "at": 171171,
+   "about": "Home of the Route 66 Hall of Fame and Museum of Illinois."
+  },
+  {
+   "name": "Springfield",
+   "at": 348972,
+   "about": "Abraham Lincoln lived here until he became president, and is buried here."
+  },
+  {
+   "name": "St. Louis",
+   "at": 519370,
+   "about": "The Gateway Arch, 192 m high, is the tallest arch in the world."
+  },
+  {
+   "name": "Cuba",
+   "at": 666309,
+   "about": "Twelve outdoor murals line Route 66 through the town."
+  },
+  {
+   "name": "Springfield",
+   "at": 903859,
+   "about": "It calls itself the birthplace of Route 66."
+  },
+  {
+   "name": "Joplin",
+   "at": 1028203,
+   "about": "Bonnie and Clyde spent some weeks here in 1933, until the police came to their door."
+  },
+  {
+   "name": "Miami",
+   "at": 1081916,
+   "about": "In Oklahoma, not Florida. Its Coleman Theatre was built in 1929."
+  },
+  {
+   "name": "Tulsa",
+   "at": 1255937,
+   "about": "Known as the oil capital of the world for most of the 20th century, with Art Deco buildings from that time."
+  },
+  {
+   "name": "Oklahoma City",
+   "at": 1458819,
+   "about": "The only state capitol in the country with working oil rigs on its grounds."
+  },
+  {
+   "name": "Clinton",
+   "at": 1606156,
+   "about": "Home of the Oklahoma Route 66 Museum. Elvis Presley stayed in a motel here now and then."
+  },
+  {
+   "name": "Shamrock",
+   "at": 1746879,
+   "about": "The U-Drop Inn, an Art Deco petrol station and café, inspired a building in the film Cars."
+  },
+  {
+   "name": "Amarillo",
+   "at": 1919083,
+   "about": "At Cadillac Ranch, ten Cadillacs stand buried nose-first in the ground."
+  },
+  {
+   "name": "Adrian",
+   "at": 1997867,
+   "about": "A small place in Texas, notable as the midpoint of Route 66."
+  },
+  {
+   "name": "Tucumcari",
+   "at": 2119320,
+   "about": "“Tucumcari Tonite!” say the signs along the road. Many of its old motels are still open."
+  },
+  {
+   "name": "Santa Fe",
+   "at": 2410686,
+   "about": "The oldest and highest state capital in the United States, at 2,133 m."
+  },
+  {
+   "name": "Albuquerque",
+   "at": 2518539,
+   "about": "Each October more than 500 hot-air balloons gather here."
+  },
+  {
+   "name": "Gallup",
+   "at": 2756656,
+   "about": "Film stars slept at the El Rancho hotel while shooting westerns."
+  },
+  {
+   "name": "Holbrook",
+   "at": 2934483,
+   "about": "Home of the Wigwam Motel, built in 1950, where the rooms are wigwams."
+  },
+  {
+   "name": "Winslow",
+   "at": 2991565,
+   "about": "The town from the Eagles’ song “Take It Easy”. A park in the centre shows its lyrics."
+  },
+  {
+   "name": "Flagstaff",
+   "at": 3098421,
+   "about": "Pluto was discovered here in 1930."
+  },
+  {
+   "name": "Williams",
+   "at": 3154798,
+   "about": "A heritage railway runs from here to the Grand Canyon."
+  },
+  {
+   "name": "Seligman",
+   "at": 3237418,
+   "about": "Home of the barber Angel Delgadillo, called the “guardian angel” of Route 66."
+  },
+  {
+   "name": "Kingman",
+   "at": 3369166,
+   "about": "The original Route 66 ran from here through Oatman to the Colorado River."
+  },
+  {
+   "name": "Oatman",
+   "at": 3416068,
+   "about": "Wild donkeys wander the streets of this old mining town."
+  },
+  {
+   "name": "Needles",
+   "at": 3451689,
+   "about": "In California, and known for extreme heat in summer."
+  },
+  {
+   "name": "Amboy",
+   "at": 3571250,
+   "about": "The sign of Roy’s Motel, put up in 1959, stands in the Mojave Desert."
+  },
+  {
+   "name": "Barstow",
+   "at": 3699242,
+   "about": "Its railway station of 1911 houses a Route 66 museum."
+  },
+  {
+   "name": "Pasadena",
+   "at": 3882137,
+   "about": "For a few years around 1940, Route 66 crossed the 45 m high Colorado Street Bridge here."
+  },
+  {
+   "name": "Santa Monica",
+   "at": 3921374,
+   "about": "You made it: the Pacific, and a Route 66 sign on the pier."
+  }
+ ]
+}

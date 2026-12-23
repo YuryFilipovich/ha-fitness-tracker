@@ -1,0 +1,164 @@
+{
+ "id": "krakow-zakopane",
+ "name": "Kraków to Zakopane",
+ "about": "From the Main Square to the foot of the Tatra mountains. A good first journey.",
+ "length": 115610,
+ "shape": [
+  [
+   0.427,
+   0.0
+  ],
+  [
+   0.464,
+   0.051
+  ],
+  [
+   0.532,
+   0.104
+  ],
+  [
+   0.504,
+   0.191
+  ],
+  [
+   0.466,
+   0.235
+  ],
+  [
+   0.472,
+   0.255
+  ],
+  [
+   0.451,
+   0.284
+  ],
+  [
+   0.428,
+   0.298
+  ],
+  [
+   0.438,
+   0.365
+  ],
+  [
+   0.463,
+   0.44
+  ],
+  [
+   0.444,
+   0.483
+  ],
+  [
+   0.447,
+   0.525
+  ],
+  [
+   0.436,
+   0.534
+  ],
+  [
+   0.429,
+   0.567
+  ],
+  [
+   0.438,
+   0.59
+  ],
+  [
+   0.449,
+   0.595
+  ],
+  [
+   0.454,
+   0.635
+  ],
+  [
+   0.446,
+   0.653
+  ],
+  [
+   0.47,
+   0.72
+  ],
+  [
+   0.496,
+   0.752
+  ],
+  [
+   0.526,
+   0.769
+  ],
+  [
+   0.561,
+   0.844
+  ],
+  [
+   0.573,
+   0.851
+  ],
+  [
+   0.569,
+   0.873
+  ],
+  [
+   0.546,
+   0.879
+  ],
+  [
+   0.545,
+   0.922
+  ],
+  [
+   0.526,
+   0.924
+  ],
+  [
+   0.528,
+   0.931
+  ],
+  [
+   0.501,
+   0.948
+  ],
+  [
+   0.483,
+   0.946
+  ],
+  [
+   0.44,
+   1.0
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Kraków",
+   "at": 0,
+   "about": "Start on the Main Square, often called one of the largest medieval squares in Europe."
+  },
+  {
+   "name": "Wieliczka",
+   "at": 13233,
+   "about": "Salt was mined here from the 13th century until 1996. The miners carved chapels out of it."
+  },
+  {
+   "name": "Myślenice",
+   "at": 34446,
+   "about": "On the Raba, between the foothills and the Beskids."
+  },
+  {
+   "name": "Rabka-Zdrój",
+   "at": 64691,
+   "about": "A spa town since 1864, known for treating children."
+  },
+  {
+   "name": "Nowy Targ",
+   "at": 82151,
+   "about": "The old capital of the Podhale region. Its name simply means “new market”."
+  },
+  {
+   "name": "Zakopane",
+   "at": 115610,
+   "about": "You made it: the winter capital of Poland, below the Tatra peaks."
+  }
+ ]
+}

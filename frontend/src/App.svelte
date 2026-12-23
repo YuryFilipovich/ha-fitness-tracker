@@ -1,6 +1,8 @@
 <script lang="ts">
   import { api, apiIfChanged, explain } from './lib/api'
   import type { Household } from './lib/household/household'
+  import Journey from './lib/journey/Journey.svelte'
+  import type { Journeys } from './lib/journey/journey'
   import Together from './lib/household/Together.svelte'
   import { ownCss } from './lib/customcss/own-css.svelte'
   import DaysOffDialog from './lib/daysoff/DaysOffDialog.svelte'
@@ -28,6 +30,7 @@
     { id: 'progress', name: 'Progress' },
     { id: 'running', name: 'Running' },
     { id: 'together', name: 'Together' },
+    { id: 'journey', name: 'Journey' },
     { id: 'wrapped', name: 'Wrapped' },
     { id: 'days', name: 'Days' },
     { id: 'settings', name: 'Settings' },
@@ -103,6 +106,9 @@
   let household = $state.raw<Household | null>(null)
   let weekly = $state.raw<Weekly | null>(null)
   let weekOpen = $state(false)
+  /** Virtual journeys. The tab appears once they are turned on, or with an invitation. */
+  let journeys = $state.raw<Journeys | null>(null)
+  const journeyInvitations = $derived(journeys?.journeys.filter((j) => j.status === 'invited' && j.state !== 'finished').length ?? 0)
   /** The date that the days off were opened for, or "" while they are closed. */
   let offFor = $state('')
   const off = $derived(new Set(progress?.days.filter((d) => d.off).map((d) => d.date)))
@@ -111,9 +117,13 @@
       (c) => c.state !== 'finished' && c.people.some((p) => p.person_id === personId && p.status === 'invited'),
     ).length ?? 0,
   )
+  const shownTabs = $derived(
+    tabs.filter((t) =>
+        (t.id !== 'wrapped' || wrappedOpen) && (t.id !== 'together' || household?.joined) && (t.id !== 'journey' || journeys?.on || journeyInvitations) && (t.id !== 'running' || person?.running)),
+  )
   let latest = 0
-  /** Belong to `progress`, `household` and `weekly`, so that an unchanged answer is not sent and drawn again. */
-  let tags = { progress: '', household: '', weekly: '' }
+  /** Belong to `progress`, `household`, `weekly` and `journeys`, so that an unchanged answer is not sent and drawn again. */
+  let tags = { progress: '', household: '', weekly: '', journeys: '' }
   /** Counts the successful refreshes, also those without a change. */
   let refreshes = $state(0)
 
@@ -122,10 +132,11 @@
     if (!id) return
     const request = ++latest
     try {
-      const [got, home, week] = await Promise.all([
+      const [got, home, week, walks] = await Promise.all([
         apiIfChanged<ProgressData>(`api/people/${id}/progress`, tags.progress),
         apiIfChanged<Household>(`api/people/${id}/household`, tags.household),
         apiIfChanged<Weekly>(`api/people/${id}/weekly`, tags.weekly),
+        apiIfChanged<Journeys>(`api/people/${id}/journeys`, tags.journeys),
       ])
       if (request !== latest) return
       if (home) {
@@ -135,6 +146,10 @@
       if (week) {
         weekly = week.data
         tags.weekly = week.tag
+      }
+      if (walks) {
+        journeys = walks.data
+        tags.journeys = walks.tag
       }
       if (got) {
         progress = got.data
@@ -155,9 +170,10 @@
     progress = null
     household = null
     weekly = null
+    journeys = null
     weekOpen = false
     offFor = ''
-    tags = { progress: '', household: '', weekly: '' }
+    tags = { progress: '', household: '', weekly: '', journeys: '' }
     if (!id) return
     refresh(id)
     const timer = setInterval(() => document.visibilityState === 'visible' && refresh(id), 60_000)
@@ -168,6 +184,12 @@
   function changed(next: Household) {
     household = next
     tags.household = ''
+    refresh()
+  }
+
+  function journeysChanged(next: Journeys) {
+    journeys = next
+    tags.journeys = ''
     refresh()
   }
 
@@ -244,7 +266,7 @@
       {#if progressError && view !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
       {#key person.id}
         {#if view === 'today'}
-          <Today {person} {progress} {refreshes} {weekly} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} onoff={(date) => (offFor = date)} />
+          <Today {person} {progress} {refreshes} {weekly} {journeys} onjourney={() => go('journey')} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} onoff={(date) => (offFor = date)} />
         {:else if view === 'progress'}
           {#if progress}
             <Progress personId={person.id} own={me.user !== null && me.person_id === person.id} {progress} onweek={weekly?.ready ? () => (weekOpen = true) : undefined} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} onoff={person.days_off ? () => (offFor = progress!.today) : undefined} />
@@ -259,20 +281,26 @@
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}
+        {:else if view === 'journey'}
+          {#if journeys}
+            <Journey {person} data={journeys} onchange={journeysChanged} />
+          {:else if !progressError}
+            <p class="muted">Loading…</p>
+          {/if}
         {:else if view === 'wrapped'}
           <Wrapped {person} />
         {:else if view === 'days'}
           <div class="narrow"><PastDays personId={person.id} {openDate} now={progress?.today} sleep={person.sleep_sensor !== ''} {off} onoff={person.days_off ? (date) => (offFor = date) : undefined} /></div>
         {:else}
-          <div class="narrow"><Settings {people} {me} {person} {household} {weekly} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} ondaysoff={saved} onsaved={saved} onlink={link} /></div>
+          <div class="narrow"><Settings {people} {me} {person} {household} {weekly} {journeys} onjourneys={journeysChanged} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} ondaysoff={saved} onsaved={saved} onlink={link} /></div>
         {/if}
       {/key}
     {/if}
   </main>
 
   {#if ready && person}
-    <nav data-part="nav" aria-label="Main">
-      {#each tabs.filter((t) => (t.id !== 'wrapped' || wrappedOpen) && (t.id !== 'together' || household?.joined) && (t.id !== 'running' || person.running)) as t (t.id)}
+    <nav data-part="nav" aria-label="Main" style:--tabs={shownTabs.length}>
+      {#each shownTabs as t (t.id)}
         <button
           data-tab={t.id}
           data-needed={t.id === 'settings' ? '' : undefined}
@@ -281,6 +309,7 @@
         >
           <Icon name={t.id} />{t.name}
           {#if t.id === 'together' && invitations}<span class="count" aria-label="{invitations} new">{invitations}</span>{/if}
+          {#if t.id === 'journey' && journeyInvitations}<span class="count" aria-label="{journeyInvitations} new">{journeyInvitations}</span>{/if}
         </button>
       {/each}
     </nav>
@@ -392,7 +421,8 @@
     border: 0;
     background: none;
     color: var(--muted);
-    font-size: 0.75rem;
+    /* Smaller where many tabs share a narrow phone, so that no name runs into the next. */
+    font-size: min(0.75rem, 100vw / var(--tabs) / 4.6);
   }
   .count {
     position: absolute;

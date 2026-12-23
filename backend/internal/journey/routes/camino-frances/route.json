@@ -1,0 +1,213 @@
+{
+ "id": "camino-frances",
+ "name": "Camino de Santiago",
+ "about": "The French Way, an ancient pilgrim route over the Pyrenees to Galicia.",
+ "length": 756911,
+ "shape": [
+  [
+   1.0,
+   0.416
+  ],
+  [
+   0.996,
+   0.438
+  ],
+  [
+   0.964,
+   0.459
+  ],
+  [
+   0.926,
+   0.506
+  ],
+  [
+   0.891,
+   0.508
+  ],
+  [
+   0.874,
+   0.525
+  ],
+  [
+   0.81,
+   0.557
+  ],
+  [
+   0.757,
+   0.548
+  ],
+  [
+   0.71,
+   0.564
+  ],
+  [
+   0.652,
+   0.565
+  ],
+  [
+   0.575,
+   0.584
+  ],
+  [
+   0.539,
+   0.569
+  ],
+  [
+   0.465,
+   0.56
+  ],
+  [
+   0.407,
+   0.521
+  ],
+  [
+   0.362,
+   0.548
+  ],
+  [
+   0.327,
+   0.548
+  ],
+  [
+   0.286,
+   0.54
+  ],
+  [
+   0.176,
+   0.489
+  ],
+  [
+   0.132,
+   0.485
+  ],
+  [
+   0.073,
+   0.462
+  ],
+  [
+   0.039,
+   0.459
+  ],
+  [
+   0.0,
+   0.469
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Saint-Jean-Pied-de-Port",
+   "at": 0,
+   "about": "Start at the foot of the Roncevaux Pass, the way across the Pyrenees."
+  },
+  {
+   "name": "Roncesvalles",
+   "at": 24249,
+   "about": "Over the mountains and in Spain. Legend remembers the death of Roland here in 778."
+  },
+  {
+   "name": "Pamplona",
+   "at": 66224,
+   "about": "The capital of Navarre, where the bulls run in July."
+  },
+  {
+   "name": "Puente la Reina",
+   "at": 90035,
+   "about": "Its bridge over the Arga was built for pilgrims in the 11th century."
+  },
+  {
+   "name": "Estella",
+   "at": 110303,
+   "about": "About 2 km after the town, a fountain gives wine to pilgrims."
+  },
+  {
+   "name": "Logroño",
+   "at": 157452,
+   "about": "The capital of La Rioja, the land of wine."
+  },
+  {
+   "name": "Nájera",
+   "at": 187191,
+   "about": "Kings of Navarre are buried in its monastery."
+  },
+  {
+   "name": "Santo Domingo de la Calzada",
+   "at": 208147,
+   "about": "A cock and a hen live in the cathedral, in memory of a miracle."
+  },
+  {
+   "name": "Burgos",
+   "at": 277418,
+   "about": "Its Gothic cathedral holds the tomb of El Cid."
+  },
+  {
+   "name": "Castrojeriz",
+   "at": 318502,
+   "about": "The way runs through the village for more than 1.5 km. Its castle is a ruin."
+  },
+  {
+   "name": "Frómista",
+   "at": 343426,
+   "about": "San Martín is a Romanesque church of the 11th century."
+  },
+  {
+   "name": "Carrión de los Condes",
+   "at": 362649,
+   "about": "The next stage, to Calzadilla de la Cueza, is 17 km long."
+  },
+  {
+   "name": "Sahagún",
+   "at": 401422,
+   "about": "A little past halfway. It has some of the earliest Mudéjar architecture."
+  },
+  {
+   "name": "León",
+   "at": 456327,
+   "about": "The cathedral has some 1,800 square metres of stained glass."
+  },
+  {
+   "name": "Astorga",
+   "at": 503732,
+   "about": "A palace by Gaudí, designed to go with the cathedral."
+  },
+  {
+   "name": "Ponferrada",
+   "at": 555628,
+   "about": "A castle of the Knights Templar covers about 16,000 square metres."
+  },
+  {
+   "name": "Villafranca del Bierzo",
+   "at": 576474,
+   "about": "Pilgrims too ill to go on can receive their pardon at its church of Santiago."
+  },
+  {
+   "name": "O Cebreiro",
+   "at": 604318,
+   "about": "Into Galicia. Some pallozas survive here, old stone houses with roofs of straw."
+  },
+  {
+   "name": "Sarria",
+   "at": 642879,
+   "about": "Most pilgrims on this way start here: it is far enough for the certificate."
+  },
+  {
+   "name": "Portomarín",
+   "at": 664325,
+   "about": "When a reservoir covered the old village in the 1960s, its historic buildings were moved brick by brick."
+  },
+  {
+   "name": "Palas de Rei",
+   "at": 690103,
+   "about": "By tradition, its name comes from the palace of a Visigothic king."
+  },
+  {
+   "name": "Melide",
+   "at": 704642,
+   "about": "The place to try octopus the Galician way."
+  },
+  {
+   "name": "Santiago de Compostela",
+   "at": 756911,
+   "about": "You made it: the cathedral where, by tradition, the apostle James is buried."
+  }
+ ]
+}

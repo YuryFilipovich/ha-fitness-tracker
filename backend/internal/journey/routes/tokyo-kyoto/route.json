@@ -1,0 +1,193 @@
+{
+ "id": "tokyo-kyoto",
+ "name": "Tokyo to Kyoto",
+ "about": "Close to the Tōkaidō, the old coast road between the shogun and the emperor.",
+ "length": 524166,
+ "shape": [
+  [
+   1.0,
+   0.348
+  ],
+  [
+   0.985,
+   0.394
+  ],
+  [
+   0.937,
+   0.452
+  ],
+  [
+   0.847,
+   0.475
+  ],
+  [
+   0.791,
+   0.52
+  ],
+  [
+   0.769,
+   0.522
+  ],
+  [
+   0.728,
+   0.506
+  ],
+  [
+   0.654,
+   0.564
+  ],
+  [
+   0.624,
+   0.6
+  ],
+  [
+   0.472,
+   0.652
+  ],
+  [
+   0.417,
+   0.639
+  ],
+  [
+   0.386,
+   0.599
+  ],
+  [
+   0.3,
+   0.53
+  ],
+  [
+   0.283,
+   0.499
+  ],
+  [
+   0.233,
+   0.526
+  ],
+  [
+   0.206,
+   0.586
+  ],
+  [
+   0.181,
+   0.597
+  ],
+  [
+   0.143,
+   0.589
+  ],
+  [
+   0.068,
+   0.549
+  ],
+  [
+   0.035,
+   0.557
+  ],
+  [
+   0.019,
+   0.547
+  ],
+  [
+   0.0,
+   0.552
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Tokyo",
+   "at": 0,
+   "about": "Start near Nihonbashi, the bridge from which distances to Tokyo are measured."
+  },
+  {
+   "name": "Kawasaki",
+   "at": 18539,
+   "about": "Once the second post station of the Tōkaidō, today a city of 1.5 million."
+  },
+  {
+   "name": "Yokohama",
+   "at": 31449,
+   "about": "A small fishing village until its port opened in 1859."
+  },
+  {
+   "name": "Fujisawa",
+   "at": 51952,
+   "about": "A post town that grew around a temple. The island of Enoshima lies just off its coast."
+  },
+  {
+   "name": "Odawara",
+   "at": 87894,
+   "about": "Its castle was hard to take: on a hill, with moats around it."
+  },
+  {
+   "name": "Hakone",
+   "at": 94551,
+   "about": "The highest post station of the old road, at 725 m, beside a checkpoint for travellers."
+  },
+  {
+   "name": "Mishima",
+   "at": 120741,
+   "about": "A city in the foothills of Mount Fuji."
+  },
+  {
+   "name": "Fuji",
+   "at": 146114,
+   "about": "Mount Fuji stands to the north: 3,776 m, the highest mountain in Japan."
+  },
+  {
+   "name": "Shizuoka",
+   "at": 184319,
+   "about": "The shogun Tokugawa Ieyasu retired here in 1606. Tea grows all over the city."
+  },
+  {
+   "name": "Kakegawa",
+   "at": 235058,
+   "about": "Its castle tower was the first in post-war Japan to be rebuilt in wood, in 1994."
+  },
+  {
+   "name": "Hamamatsu",
+   "at": 263275,
+   "about": "Yamaha began here in 1887 with reed organs, and in 1900 made the first piano built in Japan."
+  },
+  {
+   "name": "Toyohashi",
+   "at": 300806,
+   "about": "Its tram line opened in 1925."
+  },
+  {
+   "name": "Okazaki",
+   "at": 333437,
+   "about": "Tokugawa Ieyasu was born in its castle in 1543."
+  },
+  {
+   "name": "Nagoya",
+   "at": 375350,
+   "about": "On the roof of its castle sit shachi, tiger-headed sea creatures said to control the rain."
+  },
+  {
+   "name": "Kuwana",
+   "at": 405055,
+   "about": "Travellers crossed the bay to the next station by boat, about 28 km. Known for grilled clams."
+  },
+  {
+   "name": "Kameyama",
+   "at": 443833,
+   "about": "Seki, another post town of the Tōkaidō, lies within the city."
+  },
+  {
+   "name": "Kusatsu",
+   "at": 500808,
+   "about": "Two great roads from Tokyo met here: the Tōkaidō and the mountain road, the Nakasendō."
+  },
+  {
+   "name": "Otsu",
+   "at": 512961,
+   "about": "The capital of Japan from 667 to 672, on Lake Biwa, the largest lake in the country."
+  },
+  {
+   "name": "Kyoto",
+   "at": 524166,
+   "about": "You made it: the home of the emperors for more than a thousand years."
+  }
+ ]
+}

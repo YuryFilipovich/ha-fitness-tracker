@@ -33,6 +33,7 @@ On an iPhone, Apple Health sensors are off until you turn them on in the Home As
 - **Progress** shows your goal, streaks, graphs, records and badges. A day is active when you reach the daily step target, or log an exercise or a run. **Weight and waist** are here too once you turn them on: the dots are your entries, the line is the average of seven days.
 - **Running** shows your pace, your records and a countdown to your race. Runs are typed in, because Home Assistant does not receive workouts from the phone.
 - **Together** shows everyone who takes part side by side, and lets them start challenges. It appears once you turn on the comparison in Settings.
+- **Journey** moves you along a real route by the distance you walk. It appears once you turn on virtual journeys in Settings, see below.
 - **Wrapped** shows your year as cards that you can save as images. It appears on 15 December 2027 and opens on 15 December of each later year.
 - **Days** lists past days, to correct steps, distance and sleep.
 
@@ -86,6 +87,17 @@ Choose your phone under **Reminders on your phone** in Settings. It appears ther
 
 A reminder disappears from the phone once it is done. If Home Assistant or the app is off at the chosen time, it is sent up to an hour later and otherwise left out.
 
+## Virtual journeys
+
+Turn on **Virtual journeys** in Settings, open **Journey** and choose one of ten routes, from 116 km (Kraków to Zakopane) to 3,921 km (Route 66).
+
+- **How the distance is counted:** each day counts with its distance from your distance sensor. On a day without one, your steps count, multiplied by the length of your step. The app works that length out from your own days that have both, or you can type it in Settings. Runs are already part of both, so they are not added again; a typed run counts only when it is longer than the whole day, for example because the phone stayed at home.
+- **How long a route is:** it follows real roads and paths of OpenStreetMap, and all their short pieces are added up. It is one good way on foot, not an official trail, so the length can differ from what a guidebook says.
+- **Corrections count too:** when you correct a past day, the marker moves.
+- **Alone or together:** you can be on one journey of your own and one shared journey at the same time, and the same steps move both. For a shared one, everyone turns on **Compare with the household** and accepts the invitation. The others see how far you walked for it, from the day you join until you leave.
+
+The routes are for fun and not checked for walking them in real life.
+
 ## Settings for each person
 
 - **Running** can be switched off. Saved runs are kept and still count for streaks.
@@ -116,5 +128,7 @@ Settings, **Your records**, **Import past days** reads steps, distance and sleep
 - Everyone who can open the app sees and can edit every profile. Weight and waist are the exception: only the login they belong to sees them, also in the download. The same goes for the reason of a day off. Anyone who uses that same login, or can open a Home Assistant backup, can read them too.
 - All data stays in the app's own storage and is part of Home Assistant backups. The app stops for a moment during a backup so that the file is copied cleanly.
 - Uninstalling the app deletes its data.
+
+The journey maps use data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License, and [Natural Earth](https://www.naturalearthdata.com). [Details](https://github.com/YuryFilipovich/ha-fitness-tracker/blob/main/backend/internal/journey/routes/LICENSE.md).
 
 The screens use the Onest typeface, licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).

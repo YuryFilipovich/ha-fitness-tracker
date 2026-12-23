@@ -7,6 +7,8 @@
   import type { Household } from './household/household'
   import HomeSettings from './home/HomeSettings.svelte'
   import OwnCss from './customcss/OwnCss.svelte'
+  import type { Journeys } from './journey/journey'
+  import JourneySwitch from './journey/JourneySwitch.svelte'
   import JoinSwitch from './household/JoinSwitch.svelte'
   import ImportCard from './importer/ImportCard.svelte'
   import { visible, type Me, type Person } from './people'
@@ -20,8 +22,10 @@
     person,
     household,
     weekly,
+    journeys,
     onhousehold,
     onweekly,
+    onjourneys,
     onexercises,
     onrunning,
     ondaysoff,
@@ -34,8 +38,10 @@
     person: Person
     household: Household | null
     weekly: Weekly | null
+    journeys: Journeys | null
     onhousehold: (h: Household) => void
     onweekly: (w: Weekly) => void
+    onjourneys: (j: Journeys) => void
     /** The person's list of exercises changed. */
     onexercises: () => void
     /** Running was switched on or off for the person. */
@@ -64,6 +70,7 @@
 {/key}
 <RunningSwitch {person} onchange={onrunning} />
 <DaysOffSwitch {person} onchange={ondaysoff} />
+{#if journeys}{#key person.id}<JourneySwitch {person} data={journeys} onchange={onjourneys} />{/key}{/if}
 
 {#if weekly}{#key person.id}<HomeSettings {person} {weekly} {onweekly} />{/key}{/if}
 

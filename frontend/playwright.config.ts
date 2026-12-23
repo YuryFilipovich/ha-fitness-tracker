@@ -21,12 +21,14 @@ export default defineConfig({
     { name: 'settings', testMatch: 'settings.spec.ts', dependencies: ['exercises', 'today', 'progress', 'pc'] },
     { name: 'look', testMatch: 'look.spec.ts', dependencies: ['people'], timeout: 60_000 },
     // It adds an exercise and people to compare with, which others would see.
-    { name: 'width', testMatch: 'width.spec.ts', dependencies: ['settings', 'together'], timeout: 60_000 },
+    { name: 'width', testMatch: 'width.spec.ts', dependencies: ['settings', 'together', 'journey'], timeout: 60_000 },
     { name: 'home', testMatch: 'home.spec.ts', dependencies: ['people'] },
     { name: 'extras', testMatch: 'extras.spec.ts', dependencies: ['settings', 'together'] },
     // It adds exercises too, and looks at a run of the running tests.
     { name: 'units', testMatch: 'units.spec.ts', dependencies: ['width', 'extras', 'running', 'home', 'look', 'refresh'], timeout: 60_000 },
     { name: 'daysoff', testMatch: 'daysoff.spec.ts', dependencies: ['settings', 'together'] },
+    // Its people take part in the household, so it goes after the test that wants nobody there.
+    { name: 'journey', testMatch: 'journey.spec.ts', dependencies: ['settings', 'together', 'extras'] },
     { name: 'refresh', testMatch: 'refresh.spec.ts', dependencies: ['people'] },
     {
       name: 'pc',

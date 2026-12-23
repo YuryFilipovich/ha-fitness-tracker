@@ -27,6 +27,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/imports"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/journey"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
@@ -79,6 +80,7 @@ func run() error {
 	badges.Register(mux, db, time.Now)
 	export.Register(mux, db, time.Now)
 	goals.Register(mux, db, time.Now)
+	journey.Register(mux, db, time.Now)
 	body.Register(mux, db, time.Now)
 	daysoff.Register(mux, db, time.Now)
 	imports.Register(mux, db, time.Now)

@@ -1,0 +1,583 @@
+package journey
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"math"
+	"net/http"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
+)
+
+type member struct {
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Colour string `json:"colour"`
+}
+
+type walker struct {
+	PersonID int64   `json:"person_id"`
+	Status   string  `json:"status"` // invited, walking or left
+	Metres   float64 `json:"metres"`
+	Today    float64 `json:"today"`
+}
+
+type journey struct {
+	ID        int64    `json:"id"`
+	Route     string   `json:"route"`
+	Kind      string   `json:"kind"` // solo or household
+	From      string   `json:"from"`
+	State     string   `json:"state"`  // upcoming, walking or finished
+	Status    string   `json:"status"` // the person's own: invited, walking or left
+	CreatedBy *int64   `json:"created_by"`
+	Metres    float64  `json:"metres"`
+	Today     float64  `json:"today"`
+	Finished  *string  `json:"finished"`
+	Reached   []string `json:"reached"` // the day of each stop passed, without the start
+	Usual     float64  `json:"usual"`   // metres a day of everyone who takes part
+	Arrival   *string  `json:"arrival"` // at the usual pace
+	People    []walker `json:"people"`
+	// Others is what people walked who no longer take part in the household.
+	Others float64 `json:"others"`
+}
+
+type answer struct {
+	Today     string `json:"today"`
+	On        bool   `json:"on"`
+	MayChange bool   `json:"may_change"` // false for a profile that belongs to another login
+	Step      Step   `json:"step"`
+	// Usual is how many metres a day the person walks, to plan a journey.
+	Usual float64 `json:"usual"`
+	// Members are the people who can be invited or are named here. Empty for
+	// someone who does not take part in the household.
+	Members  []member  `json:"members"`
+	Journeys []journey `json:"journeys"`
+}
+
+type handler struct {
+	db  *sql.DB
+	now func() time.Time
+}
+
+// Register adds the journey routes.
+//
+//	GET    /api/journey-routes
+//	GET    /api/journey-routes/{route}/{file}
+//	GET    /api/people/{person}/journeys
+//	PUT    /api/people/{person}/journeys        {"on": true, "step_mm": 720}, null: measured or assumed
+//	POST   /api/people/{person}/journeys
+//	PUT    /api/people/{person}/journeys/{id}   {"accept": true}, or false to decline or leave
+//	DELETE /api/people/{person}/journeys/{id}   only by whoever created it
+func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
+	h := handler{db, now}
+	mux.HandleFunc("GET /api/journey-routes", func(w http.ResponseWriter, r *http.Request) {
+		web.JSONIfChanged(w, r, Routes)
+	})
+	mux.HandleFunc("GET /api/journey-routes/{route}/{file}", serveFile)
+	mux.HandleFunc("GET /api/people/{person}/journeys", h.get)
+	mux.HandleFunc("PUT /api/people/{person}/journeys", h.set)
+	mux.HandleFunc("POST /api/people/{person}/journeys", h.create)
+	mux.HandleFunc("PUT /api/people/{person}/journeys/{id}", h.reply)
+	mux.HandleFunc("DELETE /api/people/{person}/journeys/{id}", h.remove)
+}
+
+func (h handler) get(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.FromPath(w, r, h.db)
+	if !ok {
+		return
+	}
+	a, err := h.build(r, person)
+	if err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	web.JSONIfChanged(w, r, a)
+}
+
+func (h handler) build(r *http.Request, person int64) (*answer, error) {
+	ctx, today := r.Context(), day.Of(h.now())
+	a := &answer{Today: today, Members: []member{}, Journeys: []journey{}}
+	var err error
+	if a.MayChange, err = people.MayDecide(r, h.db, person); err != nil {
+		return nil, err
+	}
+	if err = h.db.QueryRowContext(ctx, `SELECT ifnull((SELECT wanted FROM journey_settings WHERE person_id = ?), 0)`,
+		person).Scan(&a.On); err != nil {
+		return nil, err
+	}
+	members, err := h.members(ctx)
+	if err != nil {
+		return nil, err
+	}
+	joined := slices.ContainsFunc(members, func(m member) bool { return m.ID == person })
+	if joined {
+		a.Members = members
+	}
+	if a.Journeys, err = h.journeys(ctx, person, joined, a.On); err != nil {
+		return nil, err
+	}
+	if !a.On && len(a.Journeys) == 0 {
+		return a, nil // most people, every minute: nothing more to work out
+	}
+	if a.Step, err = stepOf(ctx, h.db, person, today); err != nil {
+		return nil, err
+	}
+
+	spans, err := h.spans(ctx, a.Journeys)
+	if err != nil {
+		return nil, err
+	}
+	// Everyone's days are read once, from the earliest day any journey needs.
+	since := map[int64]string{person: addDays(today, -usualDays)}
+	for _, list := range spans {
+		for _, s := range list {
+			from := min(s.From, addDays(today, -usualDays))
+			if old, ok := since[s.Person]; !ok || from < old {
+				since[s.Person] = from
+			}
+		}
+	}
+	days := map[int64]map[string]float64{}
+	for id, from := range since {
+		step, err := stepOf(ctx, h.db, id, today)
+		if err != nil {
+			return nil, err
+		}
+		if days[id], err = walked(ctx, h.db, id, step, from, today); err != nil {
+			return nil, err
+		}
+	}
+	a.Usual = metres(usual(days[person], today))
+	for i := range a.Journeys {
+		j := &a.Journeys[i]
+		route, _ := find(j.Route)
+		c := follow(route, today, spans[j.ID], days)
+		j.State = "walking"
+		if today < j.From {
+			j.State = "upcoming"
+		}
+		j.Metres, j.Today, j.Reached = metres(c.Total), metres(c.Today), c.Reached
+		if j.Reached == nil {
+			j.Reached = []string{}
+		}
+		if c.Finished != "" {
+			j.State, j.Finished = "finished", &c.Finished
+		}
+		j.Others = j.Metres
+		for k := range j.People {
+			p := &j.People[k]
+			p.Metres, p.Today = metres(c.ByPerson[p.PersonID]), metres(c.OfToday[p.PersonID])
+			j.Others -= p.Metres
+			if p.Status == "walking" {
+				j.Usual += usual(days[p.PersonID], today)
+			}
+		}
+		// Rounding leaves a metre or two, which is nobody.
+		if j.Others = math.Max(0, j.Others); j.Others < 10 {
+			j.Others = 0
+		}
+		j.Usual = metres(j.Usual)
+		if j.State != "finished" && j.Usual >= 100 {
+			start := max(today, j.From)
+			left := route.Length - c.Total
+			if start == today {
+				// Today is still going on, so it counts as a whole usual day.
+				left = route.Length - (c.Total - c.Today)
+				left = math.Max(left-math.Max(j.Usual, c.Today), 0)
+			}
+			arrival := addDays(start, int(math.Ceil(left/j.Usual)))
+			j.Arrival = &arrival
+		}
+	}
+	return a, nil
+}
+
+func metres(m float64) float64 { return math.Round(m) }
+
+func (h handler) members(ctx context.Context) ([]member, error) {
+	rows, err := h.db.QueryContext(ctx, `SELECT p.id, p.name, p.colour
+		FROM people p JOIN household_members m ON m.person_id = p.id ORDER BY p.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []member{}
+	for rows.Next() {
+		var m member
+		if err := rows.Scan(&m.ID, &m.Name, &m.Colour); err != nil {
+			return nil, err
+		}
+		list = append(list, m)
+	}
+	return list, rows.Err()
+}
+
+// journeys returns the person's journeys without distances, the newest first.
+// Invitations are shown even to someone who has not turned journeys on, because
+// otherwise nobody could answer them. Household journeys need the household, and
+// name only people who still take part in it.
+func (h handler) journeys(ctx context.Context, person int64, joined, on bool) ([]journey, error) {
+	rows, err := h.db.QueryContext(ctx, `
+		SELECT j.id, j.route, j.kind, j.first_day, j.created_by, me.status, p.person_id, p.status
+		  FROM journeys j
+		  JOIN journey_people me ON me.journey_id = j.id AND me.person_id = ?1 AND me.status <> 'declined'
+		  JOIN journey_people p ON p.journey_id = j.id AND p.status <> 'declined'
+		       AND (p.person_id = ?1 OR p.person_id IN (SELECT person_id FROM household_members))
+		 WHERE (j.kind = 'solo' OR ?2) AND (?3 OR me.status = 'invited')
+		 ORDER BY j.first_day DESC, j.id DESC, p.person_id`, person, joined, on)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []journey{}
+	for rows.Next() {
+		var j journey
+		var p walker
+		if err := rows.Scan(&j.ID, &j.Route, &j.Kind, &j.From, &j.CreatedBy, &j.Status, &p.PersonID, &p.Status); err != nil {
+			return nil, err
+		}
+		if _, known := find(j.Route); !known {
+			continue
+		}
+		if len(list) == 0 || list[len(list)-1].ID != j.ID {
+			list = append(list, j)
+		}
+		last := &list[len(list)-1]
+		last.People = append(last.People, p)
+	}
+	return list, rows.Err()
+}
+
+func (h handler) spans(ctx context.Context, list []journey) (map[int64][]span, error) {
+	spans := map[int64][]span{}
+	for _, j := range list {
+		rows, err := h.db.QueryContext(ctx, `SELECT person_id, first_day, ifnull(last_day, '')
+			FROM journey_walks WHERE journey_id = ?`, j.ID)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var s span
+			if err := rows.Scan(&s.Person, &s.From, &s.To); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			spans[j.ID] = append(spans[j.ID], s)
+		}
+		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+			return nil, err
+		}
+	}
+	return spans, nil
+}
+
+func (h handler) set(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.Decider(w, r, h.db)
+	if !ok {
+		return
+	}
+	var in struct {
+		On     *bool  `json:"on"`
+		StepMM *int64 `json:"step_mm"` // null: measured or assumed
+	}
+	if !web.Decode(w, r, &in) {
+		return
+	}
+	if in.On == nil {
+		web.Error(w, http.StatusBadRequest, "The request must hold on.")
+		return
+	}
+	if in.StepMM != nil && (*in.StepMM < 200 || *in.StepMM > 1500) {
+		web.Error(w, http.StatusBadRequest, "Enter a step length between 20 and 150 cm (8 and 59 in), or leave it empty.")
+		return
+	}
+	if _, err := h.db.ExecContext(r.Context(), `INSERT INTO journey_settings (person_id, wanted, step_mm) VALUES (?, ?, ?)
+		ON CONFLICT (person_id) DO UPDATE SET wanted = excluded.wanted, step_mm = excluded.step_mm`, person, *in.On, in.StepMM); err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	h.get(w, r)
+}
+
+func (h handler) create(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.Decider(w, r, h.db)
+	if !ok {
+		return
+	}
+	var in struct {
+		Key    string  `json:"key"`
+		Route  string  `json:"route"`
+		Kind   string  `json:"kind"`
+		From   string  `json:"from"`
+		People []int64 `json:"people"` // whom to invite, without the creator
+	}
+	if !web.Decode(w, r, &in) {
+		return
+	}
+	// A repeated request must not be refused because the first one worked.
+	var done bool
+	if err := h.db.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM journeys WHERE client_key = ?)`, in.Key).Scan(&done); err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	if done {
+		h.get(w, r)
+		return
+	}
+	a, err := h.build(r, person)
+	if err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	_, known := find(in.Route)
+	slices.Sort(in.People)
+	in.People = slices.Compact(in.People)
+	stranger := func(id int64) bool {
+		return id == person || !slices.ContainsFunc(a.Members, func(m member) bool { return m.ID == id })
+	}
+	problem := ""
+	switch {
+	case in.Key == "" || len(in.Key) > 64:
+		problem = "The request must hold a key."
+	case !a.On:
+		problem = "Turn on virtual journeys in Settings first."
+	case !known:
+		problem = "Choose a route."
+	case in.Kind != "solo" && in.Kind != "household":
+		problem = "Choose whether you walk alone or together."
+	case !day.Valid(in.From):
+		problem = "Choose the first day."
+	case in.From > addDays(a.Today, 366):
+		problem = "A journey can start up to a year from now."
+	case in.Kind == "solo" && len(in.People) > 0:
+		problem = "Only a shared journey has other people."
+	case in.Kind == "household" && len(a.Members) == 0:
+		problem = "Turn on comparing in Settings first."
+	case in.Kind == "household" && in.From < a.Today:
+		problem = "A shared journey can start today at the earliest."
+	case in.Kind == "household" && len(in.People) == 0:
+		problem = "Choose at least one other person."
+	case slices.ContainsFunc(in.People, stranger):
+		problem = "Someone you chose no longer takes part. Open the form again."
+	case busy(a.Journeys, in.Kind):
+		problem = another[in.Kind]
+	}
+	if problem != "" {
+		web.Error(w, http.StatusBadRequest, problem)
+		return
+	}
+	err = h.change(r.Context(), func(tx *sql.Tx) error {
+		res, err := tx.Exec(`INSERT INTO journeys (route, kind, first_day, created_by, client_key) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT (client_key) DO NOTHING`, in.Route, in.Kind, in.From, person, in.Key)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n == 0 {
+			return err // 0: the same form was sent twice
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`INSERT INTO journey_people VALUES (?, ?, 'walking')`, id, person); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`INSERT INTO journey_walks VALUES (?, ?, ?, NULL)`, id, person, in.From); err != nil {
+			return err
+		}
+		for _, p := range in.People {
+			if _, err := tx.Exec(`INSERT INTO journey_people VALUES (?, ?, 'invited')`, id, p); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	h.get(w, r)
+}
+
+var another = map[string]string{
+	"solo":      "You are already on a journey of your own. Finish or delete it first.",
+	"household": "You are already on a shared journey. Finish or leave it first.",
+}
+
+// busy reports whether someone is on an unfinished journey of a kind. One of each
+// is allowed: both move with the same steps.
+func busy(list []journey, kind string) bool {
+	return slices.ContainsFunc(list, func(j journey) bool {
+		return j.Kind == kind && j.Status == "walking" && j.State != "finished"
+	})
+}
+
+var errGone = errors.New("no such journey")
+
+func (h handler) reply(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.Decider(w, r, h.db)
+	if !ok {
+		return
+	}
+	var in struct {
+		Accept *bool `json:"accept"`
+	}
+	if !web.Decode(w, r, &in) {
+		return
+	}
+	if in.Accept == nil {
+		web.Error(w, http.StatusBadRequest, "The request must hold accept.")
+		return
+	}
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	today := day.Of(h.now())
+	// Someone who turned journeys off sees only invitations, but still walks on others.
+	list, err := h.journeysOf(r, person)
+	if err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	i := slices.IndexFunc(list, func(j journey) bool { return j.ID == id && j.Kind == "household" })
+	switch {
+	case i < 0:
+		web.Error(w, http.StatusNotFound, "This journey no longer exists.")
+		return
+	case *in.Accept && list[i].Status != "walking" && list[i].State == "finished":
+		web.Error(w, http.StatusConflict, "This journey has already reached its end.")
+		return
+	case *in.Accept && list[i].Status != "walking" && busy(list, "household"):
+		web.Error(w, http.StatusConflict, another["household"])
+		return
+	}
+	err = h.change(r.Context(), func(tx *sql.Tx) error {
+		if !*in.Accept {
+			return leave(tx, person, today, id)
+		}
+		res, err := tx.Exec(`UPDATE journey_people SET status = 'walking'
+			WHERE journey_id = ? AND person_id = ? AND status <> 'walking'`, id, person)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n == 0 {
+			return err
+		}
+		if _, err := tx.Exec(`INSERT INTO journey_settings (person_id, wanted) VALUES (?, 1)
+			ON CONFLICT (person_id) DO UPDATE SET wanted = 1`, person); err != nil {
+			return err
+		}
+		// Back on the day of leaving: that day must not count twice.
+		if res, err = tx.Exec(`UPDATE journey_walks SET last_day = NULL
+			WHERE journey_id = ? AND person_id = ? AND last_day >= ?`, id, person, today); err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n > 0 {
+			return err
+		}
+		_, err = tx.Exec(`INSERT INTO journey_walks VALUES (?, ?, ?, NULL)`, id, person, max(today, list[i].From))
+		return err
+	})
+	if err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	h.get(w, r)
+}
+
+// journeysOf returns all journeys of a person, whether or not they are shown.
+func (h handler) journeysOf(r *http.Request, person int64) ([]journey, error) {
+	a, err := h.build(r, person)
+	if err != nil || a.On {
+		return a.journeys(), err
+	}
+	all, err := h.journeys(r.Context(), person, len(a.Members) > 0, true)
+	if err != nil {
+		return nil, err
+	}
+	// Only the invitations were worked out. The rest is taken as unfinished.
+	for i, j := range all {
+		if k := slices.IndexFunc(a.Journeys, func(x journey) bool { return x.ID == j.ID }); k >= 0 {
+			all[i] = a.Journeys[k]
+		}
+	}
+	return all, nil
+}
+
+func (a *answer) journeys() []journey {
+	if a == nil {
+		return nil
+	}
+	return a.Journeys
+}
+
+// leave ends someone's part in one shared journey. The day itself still counts.
+func leave(tx *sql.Tx, person int64, today string, id int64) error {
+	if _, err := tx.Exec(`UPDATE journey_people SET status = CASE status WHEN 'invited' THEN 'declined' ELSE 'left' END
+		WHERE journey_id = ? AND person_id = ? AND status IN ('invited', 'walking')`, id, person); err != nil {
+		return err
+	}
+	return endWalks(tx, `journey_id = ? AND person_id = ?`, today, id, person)
+}
+
+func endWalks(tx *sql.Tx, where, today string, args ...any) error {
+	// Someone who leaves before the first day has walked nothing.
+	if _, err := tx.Exec(`DELETE FROM journey_walks WHERE last_day IS NULL AND first_day > ? AND `+where,
+		append([]any{today}, args...)...); err != nil {
+		return err
+	}
+	_, err := tx.Exec(`UPDATE journey_walks SET last_day = ? WHERE last_day IS NULL AND `+where,
+		append([]any{today}, args...)...)
+	return err
+}
+
+// LeaveShared takes a person out of all shared journeys. Leaving the household
+// calls it, so that nothing they walk afterwards reaches the others.
+func LeaveShared(tx *sql.Tx, person int64, today string) error {
+	const shared = `person_id = ? AND journey_id IN (SELECT id FROM journeys WHERE kind = 'household')`
+	if err := endWalks(tx, shared, today, person); err != nil {
+		return err
+	}
+	_, err := tx.Exec(`UPDATE journey_people SET status = CASE status WHEN 'invited' THEN 'declined' ELSE 'left' END
+		WHERE status IN ('invited', 'walking') AND `+shared, person)
+	return err
+}
+
+func (h handler) remove(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.Decider(w, r, h.db)
+	if !ok {
+		return
+	}
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	res, err := h.db.ExecContext(r.Context(), `DELETE FROM journeys WHERE id = ? AND created_by = ?`, id, person)
+	if err == nil {
+		var n int64
+		if n, err = res.RowsAffected(); err == nil && n == 0 {
+			err = errGone
+		}
+	}
+	switch {
+	case errors.Is(err, errGone):
+		web.Error(w, http.StatusNotFound, "This journey no longer exists.")
+	case err != nil:
+		web.ServerError(w, err)
+	default:
+		h.get(w, r)
+	}
+}
+
+func (h handler) change(ctx context.Context, work func(*sql.Tx) error) error {
+	tx, err := h.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := work(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}

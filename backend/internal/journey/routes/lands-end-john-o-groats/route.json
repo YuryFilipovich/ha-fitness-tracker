@@ -1,0 +1,260 @@
+{
+ "id": "lands-end-john-o-groats",
+ "name": "Land’s End to John o’ Groats",
+ "about": "All of Great Britain, from the far south-west to the far north-east.",
+ "length": 1471881,
+ "shape": [
+  [
+   0.395,
+   1.0
+  ],
+  [
+   0.478,
+   0.954
+  ],
+  [
+   0.514,
+   0.921
+  ],
+  [
+   0.567,
+   0.903
+  ],
+  [
+   0.602,
+   0.875
+  ],
+  [
+   0.592,
+   0.701
+  ],
+  [
+   0.605,
+   0.637
+  ],
+  [
+   0.591,
+   0.561
+  ],
+  [
+   0.594,
+   0.49
+  ],
+  [
+   0.572,
+   0.444
+  ],
+  [
+   0.531,
+   0.394
+  ],
+  [
+   0.521,
+   0.362
+  ],
+  [
+   0.524,
+   0.328
+  ],
+  [
+   0.491,
+   0.3
+  ],
+  [
+   0.488,
+   0.273
+  ],
+  [
+   0.474,
+   0.265
+  ],
+  [
+   0.461,
+   0.272
+  ],
+  [
+   0.434,
+   0.235
+  ],
+  [
+   0.493,
+   0.157
+  ],
+  [
+   0.496,
+   0.147
+  ],
+  [
+   0.481,
+   0.136
+  ],
+  [
+   0.506,
+   0.106
+  ],
+  [
+   0.505,
+   0.089
+  ],
+  [
+   0.56,
+   0.043
+  ],
+  [
+   0.573,
+   0.0
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Land's End",
+   "at": 0,
+   "about": "Start at the most westerly point of mainland England."
+  },
+  {
+   "name": "Penzance",
+   "at": 17002,
+   "about": "In the shelter of Mount’s Bay. The railway runs above the beach, in view of St Michael’s Mount."
+  },
+  {
+   "name": "Truro",
+   "at": 60686,
+   "about": "The only city in Cornwall. The highest spire of its cathedral reaches 76 m."
+  },
+  {
+   "name": "Launceston",
+   "at": 142633,
+   "about": "The county town of Cornwall until 1838, with a Norman castle on the hill."
+  },
+  {
+   "name": "Okehampton",
+   "at": 173748,
+   "about": "On the northern edge of Dartmoor."
+  },
+  {
+   "name": "Taunton",
+   "at": 254577,
+   "about": "The county town of Somerset, in cider country."
+  },
+  {
+   "name": "Glastonbury",
+   "at": 293825,
+   "about": "In 1191, monks claimed to have found King Arthur’s grave here."
+  },
+  {
+   "name": "Bristol",
+   "at": 334728,
+   "about": "The Clifton Suspension Bridge, based on a design by Brunel, crosses the Avon Gorge."
+  },
+  {
+   "name": "Chepstow",
+   "at": 362121,
+   "about": "Into Wales, past the oldest surviving stone castle in Britain built after the Romans."
+  },
+  {
+   "name": "Hereford",
+   "at": 417883,
+   "about": "The cathedral keeps the largest medieval map of the world known to exist."
+  },
+  {
+   "name": "Ludlow",
+   "at": 460345,
+   "about": "Nearly 500 listed buildings around one castle."
+  },
+  {
+   "name": "Shrewsbury",
+   "at": 504697,
+   "about": "Birthplace of Charles Darwin, in a loop of the Severn."
+  },
+  {
+   "name": "Warrington",
+   "at": 597755,
+   "about": "Between Liverpool and Manchester, on the Mersey."
+  },
+  {
+   "name": "Preston",
+   "at": 648661,
+   "about": "The first motorway in the United Kingdom, the Preston Bypass, opened here in 1958."
+  },
+  {
+   "name": "Lancaster",
+   "at": 687527,
+   "about": "Its castle served as a prison until 2011."
+  },
+  {
+   "name": "Kendal",
+   "at": 722841,
+   "about": "Just outside the Lake District, and the home of mint cake."
+  },
+  {
+   "name": "Penrith",
+   "at": 768461,
+   "about": "A town of red sandstone, just outside the Lake District."
+  },
+  {
+   "name": "Carlisle",
+   "at": 798679,
+   "about": "The largest fort on Hadrian’s Wall stood here, north of the river."
+  },
+  {
+   "name": "Gretna Green",
+   "at": 815132,
+   "about": "Into Scotland. Couples eloped here to be married by blacksmiths, the “anvil priests”."
+  },
+  {
+   "name": "Lanark",
+   "at": 921164,
+   "about": "Close to the town is New Lanark, a village planned for mill workers and founded in 1785."
+  },
+  {
+   "name": "Falkirk",
+   "at": 967419,
+   "about": "A rotating wheel lifts boats from one canal to another."
+  },
+  {
+   "name": "Stirling",
+   "at": 986487,
+   "about": "“He who holds Stirling, holds Scotland”, says an old phrase."
+  },
+  {
+   "name": "Callander",
+   "at": 1014133,
+   "about": "Often called the gateway to the Highlands."
+  },
+  {
+   "name": "Killin",
+   "at": 1048502,
+   "about": "The Falls of Dochart are right by the village, near the end of Loch Tay."
+  },
+  {
+   "name": "Fort William",
+   "at": 1146264,
+   "about": "Below Ben Nevis, the highest mountain in Britain at 1,345 m."
+  },
+  {
+   "name": "Fort Augustus",
+   "at": 1197716,
+   "about": "A series of locks takes the Caledonian Canal down to Loch Ness."
+  },
+  {
+   "name": "Inverness",
+   "at": 1251358,
+   "about": "Long seen as the capital of the Highlands, at the mouth of the River Ness."
+  },
+  {
+   "name": "Dornoch",
+   "at": 1323225,
+   "about": "A seaside town with a cathedral of the 13th century and a golf club from 1877."
+  },
+  {
+   "name": "Wick",
+   "at": 1440653,
+   "about": "In the 1840s, more than 1,000 herring boats were reported in its harbour."
+  },
+  {
+   "name": "John o' Groats",
+   "at": 1471881,
+   "about": "You made it: the other end of the famous route from Land’s End. Orkney lies 10 km across the water."
+  }
+ ]
+}

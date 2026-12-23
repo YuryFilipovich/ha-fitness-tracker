@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/journey"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
@@ -251,16 +252,32 @@ func (h handler) join(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusBadRequest, "The request must hold joined.")
 		return
 	}
-	query, args := `DELETE FROM household_members WHERE person_id = ?`, []any{person}
-	if *in.Joined {
-		query = `INSERT INTO household_members (person_id, joined_at) VALUES (?, ?) ON CONFLICT DO NOTHING`
-		args = append(args, h.now().UTC().Format(time.RFC3339))
-	}
-	if _, err := h.db.ExecContext(r.Context(), query, args...); err != nil {
+	if err := h.setJoined(r.Context(), person, *in.Joined); err != nil {
 		web.ServerError(w, err)
 		return
 	}
 	h.get(w, r)
+}
+
+func (h handler) setJoined(ctx context.Context, person int64, joined bool) error {
+	tx, err := h.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if joined {
+		_, err = tx.Exec(`INSERT INTO household_members (person_id, joined_at) VALUES (?, ?) ON CONFLICT DO NOTHING`,
+			person, h.now().UTC().Format(time.RFC3339))
+	} else {
+		_, err = tx.Exec(`DELETE FROM household_members WHERE person_id = ?`, person)
+		if err == nil {
+			err = journey.LeaveShared(tx, person, day.Of(h.now()))
+		}
+	}
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (h handler) create(w http.ResponseWriter, r *http.Request) {

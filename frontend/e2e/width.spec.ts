@@ -50,6 +50,10 @@ for (const width of [320, 390, 430, 720, 1000, 1280]) {
       people: [other],
     })
 
+    await send('put', `api/people/${id}/journeys`, { on: true, step_mm: null })
+    await send('post', `api/people/${id}/journeys`, { key: long('solo'), route: 'lands-end-john-o-groats', kind: 'solo', from: '2020-01-01', people: [] })
+    await send('post', `api/people/${id}/journeys`, { key: long('shared'), route: 'warsaw-lisbon', kind: 'household', from: today, people: [other] })
+
     await page.setViewportSize({ width, height: 800 })
     await page.addInitScript((id) => localStorage.setItem('fitness-person', String(id)), id)
     await page.goto('')
