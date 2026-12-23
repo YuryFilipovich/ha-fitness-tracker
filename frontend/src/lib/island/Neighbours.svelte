@@ -2,7 +2,7 @@
   import { api } from '../api'
   import type { Member } from '../household/household'
   import { visible, type Person } from '../people'
-  import { plan, titleOf, type Island } from './island'
+  import { known, plan, titleOf, type Island } from './island'
   import IslandScene from './IslandScene.svelte'
 
   /** The islands of the others who compare themselves with the household. */
@@ -14,7 +14,7 @@
     const ids = others.split(',').filter(Boolean).map(Number)
     let gone = false
     // They are an extra: without an answer the row is simply shorter.
-    Promise.all(ids.map((id) => api<Island>(`api/people/${id}/island`).then((island) => ({ id, island }), () => null))).then((all) => {
+    Promise.all(ids.map((id) => api<Island>(`api/people/${id}/island`).then((island) => ({ id, island: known(island) }), () => null))).then((all) => {
       if (!gone) islands = all.filter((n) => n !== null).filter((n) => n.island.on && n.island.days.length > 0)
     })
     return () => (gone = true)

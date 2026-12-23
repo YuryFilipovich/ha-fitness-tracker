@@ -26,7 +26,7 @@
     colour: string
     format: (n: number) => string
     axis?: (n: number) => string
-    kind?: 'number' | 'seconds' | 'minutes'
+    kind?: Parameters<typeof ticks>[1]
     target?: { value: number; name: string }
     /** Shown instead of the graph while nothing is recorded. */
     empty: string

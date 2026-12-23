@@ -1,5 +1,5 @@
-import { formatTotal } from '../exercises/log'
-import { longDate, plural, shortDate, whole } from '../progress'
+import { duration, formatTotal } from '../exercises/log'
+import { longDate, plural, shortDate } from '../progress'
 import { distance } from '../units.svelte'
 import { finds, levelOn, looks, plantNames, plantOf, plantSteps, type Building, type Island, type Plan, type Tower } from './island'
 import type { Spot } from './scene'
@@ -26,10 +26,10 @@ export function aboutSpot(of: Spot['of'], plan: Plan, day: number): About {
     case 'plant': {
       const plant = plantOf(made)!
       const did =
-        made.kind === 'run' ? `You ran ${distance(made.run)}.`
-        : made.kind === 'strength' ? 'You exercised.'
+        made.kind === 'run' ? `A run of ${distance(made.run)}.`
+        : made.kind === 'strength' ? 'Exercises.'
         : made.kind === 'rest' ? 'A day off.'
-        : made.steps ? `You walked ${whole(made.steps)} steps.` : 'You were active.'
+        : made.steps ? `${plural(made.steps, 'step')}.` : 'An active day.'
       return { title: plant.name, lines: [longDate(date), did], date }
     }
     case 'building': {
@@ -39,14 +39,14 @@ export function aboutSpot(of: Spot['of'], plan: Plan, day: number): About {
     case 'tower':
       return towerText(of.tower)
     case 'ship':
-      return { title: 'A ship comes in', lines: [`You finished ${of.voyage.name} on ${longDate(of.voyage.date)}.`], date: of.voyage.date }
+      return { title: 'A ship comes in', lines: [`${of.voyage.name}, finished on ${longDate(of.voyage.date)}.`], date: of.voyage.date }
     case 'find': {
       const { name, how } = finds[of.find.id]
       const dates = of.find.dates.filter((d) => d <= plan.date(Math.floor(day)))
       return { title: name, lines: [`${how}.`, `Found on ${longDate(date)}${dates.length > 1 ? `, and ${plural(dates.length - 1, 'more time')} since` : ''}.`], date }
     }
     case 'flag':
-      return { title: 'Your flag', lines: ['The island starts here.'], date: '' }
+      return { title: 'The flag', lines: ['The island starts here.'], date: '' }
   }
 }
 
@@ -54,7 +54,7 @@ function towerText(t: Tower): About {
   const floors = Math.floor(t.days / 7)
   if (!t.standing) return { title: 'An old lighthouse', lines: [`A streak of ${plural(t.days, 'day')}, from ${shortDate(t.from)} to ${shortDate(t.to)}.`, 'It stays here for good.'], date: '' }
   return {
-    title: 'Your lighthouse',
+    title: 'The lighthouse',
     lines: [`A streak of ${plural(t.days, 'day')} this year, ${floors ? plural(floors, 'floor') + ' high' : 'just started'}.`, `${plural(7 - (t.days % 7), 'more active day')} for the next floor.`],
     date: '',
   }
@@ -65,7 +65,11 @@ export function buildingText(b: Building, date: string): string {
   const level = levelOn(b, date)
   if (b.levels[level]?.date) return `Size ${level} of ${b.levels.length} on that day.`
   const next = b.levels.find((l) => l.date === null)
-  return next ? `Size ${level} of ${b.levels.length}. ${formatTotal(next.at - b.amount, b)} more for the next.` : `Size ${level} of ${b.levels.length}, as big as it gets.`
+  if (!next) return `Size ${level} of ${b.levels.length}, as big as it gets.`
+  const left = next.at - b.amount
+  // From ten minutes on in whole minutes, rounded up, so that they are enough.
+  const more = b.unit === 'seconds' ? duration(left < 600 ? left : Math.ceil(left / 60) * 60) : formatTotal(left, b)
+  return `Size ${level} of ${b.levels.length}. ${more} more for the next.`
 }
 
 /** What today has added, and what a little more would do. */

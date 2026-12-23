@@ -65,6 +65,8 @@ export const shortDate = dateFormat({ day: 'numeric', month: 'short' })
 export const dayName = dateFormat({ weekday: 'long', day: 'numeric', month: 'long' })
 export const longDate = dateFormat({ day: 'numeric', month: 'short', year: 'numeric' })
 const dayTitle = dateFormat({ weekday: 'short', day: 'numeric', month: 'short' })
+/** With the year unless it is the one of today, for dates that can be long ago. */
+export const dateIn = (date: string, today: string) => (date.slice(0, 4) === today.slice(0, 4) ? shortDate(date) : longDate(date))
 export const monthName = dateFormat({ month: 'short' })
 export const monthTitle = dateFormat({ month: 'long', year: 'numeric' })
 
@@ -121,14 +123,14 @@ export function summarise(
   return { value: how === 'sum' ? sum : sum / recorded.length, count: recorded.length }
 }
 
-/** Round axis values from 0 to at least max. */
-export function ticks(max: number, kind: 'number' | 'seconds' | 'minutes' = 'number'): number[] {
+/** Round axis values from 0 to at least max. `whole` is for what cannot be halved, such as repetitions. */
+export function ticks(max: number, kind: 'number' | 'whole' | 'seconds' | 'minutes' = 'number'): number[] {
   if (!(max > 0)) return [0]
   const steps =
-    kind === 'number'
+    kind === 'number' || kind === 'whole'
       ? [1, 2, 5].map((n) => n * 10 ** Math.floor(Math.log10(max / 3))).concat(10 ** Math.ceil(Math.log10(max / 3)))
       : [15, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 3600, 7200, 14400, 36000]
-  const step = steps.find((s) => max / s <= 4) ?? Math.ceil(max / 4)
+  const step = steps.find((s) => max / s <= 4 && (kind !== 'whole' || s >= 1)) ?? Math.ceil(max / 4)
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step)
 }
 

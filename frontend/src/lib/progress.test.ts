@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { buckets, compact, percent, summarise, ticks, weekday, type ProgressDay } from './progress'
+import { buckets, compact, dateIn, percent, summarise, ticks, weekday, type ProgressDay } from './progress'
 
 const day = (date: string, steps: number | null): ProgressDay => ({
   date, steps, distance_km: null, sleep_min: null, step_target: 0, target_met: false, exercised: false, off: false,
@@ -49,10 +49,17 @@ test('months stop at the current one and include their last day', () => {
   expect(summarise(months[0], [day('2027-01-31', 5), day('2027-02-01', 7)], steps, 'sum', '2027-02-10').value).toBe(5)
 })
 
+test('dates of another year say so', () => {
+  expect(dateIn('2027-01-02', '2027-01-05')).toBe('2 Jan')
+  expect(dateIn('2026-12-30', '2027-01-05')).toBe('30 Dec 2026')
+})
+
 test('axis values are round and reach the highest bar', () => {
   expect(ticks(17_300)).toEqual([0, 5_000, 10_000, 15_000, 20_000])
   expect(ticks(200, 'seconds')).toEqual([0, 60, 120, 180, 240])
   expect(ticks(0)).toEqual([0])
+  // Half a repetition would be written as a second 1.
+  expect([1, 2, 5].map((n) => ticks(n, 'whole'))).toEqual([[0, 1], [0, 1, 2], [0, 2, 4, 6]])
   for (const max of [1, 3, 7, 42, 99, 101, 999, 12_345, 5_000_000]) {
     const t = ticks(max)
     expect(t.at(-1)).toBeGreaterThanOrEqual(max)

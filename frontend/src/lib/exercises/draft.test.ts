@@ -80,4 +80,6 @@ test('every measure is written with its unit', () => {
   expect(formatAmount(1_240_500, 'weight')).toBe('1,241 kg')
   expect(formatTotal(30, { unit: 'reps', count_name: 'laps' })).toBe('30 laps')
   expect(formatTotal(30, { unit: 'reps', count_name: '' })).toBe('30')
+  expect(formatTotal(754, { unit: 'seconds', count_name: '' })).toBe('12:34')
+  expect(formatTotal(7622, { unit: 'seconds', count_name: '' })).toBe('2 h 7 min')
 })

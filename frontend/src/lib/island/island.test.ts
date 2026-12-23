@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
-import { corners, plan, plantOf, titleOf, type Island, type IslandDay, type Kind, type Trait, type Land, random } from './island'
+import { corners, known, plan, plantOf, titleOf, type Island, type IslandDay, type Kind, type Trait, type Land, random } from './island'
 import { daylight, isSouth } from './scene'
 import { season } from './nature'
+import { buildingText } from './words'
 
 const kinds: Kind[] = ['walk', 'walk', 'run', 'strength', 'rest', '']
 /** A year of invented days. The first ones are the same, however many are asked for. */
@@ -39,6 +40,47 @@ test('what is there keeps its place while days, buildings and finds are added', 
   expect(place(early, 40).length).toBeGreaterThan(20)
   expect(place(later, 40)).toEqual(place(early, 40))
   expect(later.riders.filter((r) => r.type === 'plant' && r.day < 40)).toEqual(early.riders.filter((r) => r.type === 'plant'))
+})
+
+test('a find on land or in the sea changes nothing else, whenever it is earned', () => {
+  const [building1, voyages] = [building(7, '2027-01-03'), Array.from({ length: 12 }, (_, i) => ({ date: '2027-02-10', name: String(i) }))]
+  for (const seed of [77, 5, 1234]) {
+    const without = plan(island(300, { seed, buildings: [building1], voyages }))
+    for (const date of ['2027-01-01', '2027-03-10', '2027-10-20']) {
+      const finds = (['deer', 'stones', 'statue', 'whale', 'dolphins', 'volcano'] as const).map((id) => ({ id, dates: [date] }))
+      const found = plan(island(300, { seed, buildings: [building1], voyages, finds }))
+      expect(found.things.filter((t) => t.type !== 'find')).toEqual(without.things)
+      expect(found.riders.filter((t) => t.type !== 'find')).toEqual(without.riders)
+    }
+  }
+})
+
+test('finds stand on the land also on the first day', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    const p = plan(island(1, { seed, finds: (['deer', 'stones', 'statue'] as const).map((id) => ({ id, dates: ['2027-01-01'] })) }))
+    const { edge, beach } = p.coast(0)
+    for (const t of p.things.filter((t) => t.type === 'find')) {
+      const i = Math.floor(((Math.atan2(t.y, t.x) / (Math.PI * 2) + 1) % 1) * corners)
+      expect(Math.hypot(t.x, t.y) * p.size(0)).toBeLessThan(edge[i] - beach[i])
+    }
+  }
+})
+
+test('a page from before an update leaves out what it does not know', () => {
+  const newer = island(3, {
+    finds: [{ id: 'phoenix', dates: ['2027-01-02'] }, { id: 'deer', dates: ['2027-01-02'] }] as unknown as Island['finds'],
+    possible: ['phoenix', 'deer'] as unknown as Island['possible'],
+    buildings: [{ ...building(1, '2027-01-01'), look: 'pagoda' }, building(2, '2027-01-01')] as unknown as Island['buildings'],
+    titles: [{ month: '2027-01', trait: 'golden', land: 'walk' }] as unknown as Island['titles'],
+  })
+  const shown = known(newer)
+  expect([shown.finds.length, shown.possible.length, shown.buildings.length, shown.titles.length]).toEqual([1, 1, 1, 0])
+})
+
+test('what a building still needs is told in words that fit its measure', () => {
+  const plank = (amount: number) => buildingText({ ...building(3, '2027-01-01'), unit: 'seconds', amount, levels: [{ at: 1, date: '2027-01-01' }, { at: 14_400, date: null }] }, '2027-01-02')
+  expect(plank(14_400 - 186)).toBe('Size 1 of 2. 3 min 6 s more for the next.')
+  expect(plank(14_400 - 7622)).toBe('Size 1 of 2. 2 h 8 min more for the next.')
 })
 
 test('the land only grows, also on quiet days', () => {

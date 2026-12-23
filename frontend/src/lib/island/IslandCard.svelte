@@ -1,17 +1,18 @@
 <script lang="ts">
   import { plural } from '../progress'
   import { visible, type Person } from '../people'
-  import { plan, titleOf, type Island } from './island'
+  import { known, plan, titleOf, type Island } from './island'
   import IslandScene from './IslandScene.svelte'
   import { daysUntil, todayText } from './words'
 
   /** The island on Today, with what today has added. */
-  let { person, island, onopen }: { person: Person; island: Island; onopen: () => void } = $props()
+  let { person, island: given, onopen }: { person: Person; island: Island; onopen: () => void } = $props()
 
+  const island = $derived(known(given))
   const made = $derived(plan(island))
   const waiting = $derived(island.state === 'waiting')
   const text = $derived(todayText(island))
-  const title = $derived(island.titles.length ? titleOf(island.titles[island.titles.length - 1], island.seed).name : `Your ${island.year} island`)
+  const title = $derived(island.titles.length ? titleOf(island.titles[island.titles.length - 1], island.seed).name : `${island.may_change ? 'Your' : `${person.name}’s`} ${island.year} island`)
 </script>
 
 <button type="button" data-part="island-card" class="card" onclick={onopen}>

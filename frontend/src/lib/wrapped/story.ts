@@ -1,4 +1,4 @@
-import { dateFormat, formatTotal, type Measure } from '../exercises/log'
+import { dateFormat, duration, formatTotal, type Measure } from '../exercises/log'
 import { dayName, monthTitle, whole as count, type Best } from '../progress'
 import { distance as distanceText, distanceNumber, distanceWord, inDistance, units } from '../units.svelte'
 import { clockTime, paceOf } from '../running/running'
@@ -73,16 +73,7 @@ export type Card = {
 
 const MARATHON_KM = 42.195
 
-export { count }
-
-/** 5400 seconds are "1 h 30 min"; below a minute it stays "45 s". */
-export function duration(seconds: number): string {
-  if (seconds < 60) return `${seconds} s`
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 10 && seconds % 60) return `${minutes} min ${seconds % 60} s`
-  if (minutes < 60) return `${minutes} min`
-  return minutes % 60 ? `${count(Math.floor(minutes / 60))} h ${minutes % 60} min` : `${count(minutes / 60)} h`
-}
+export { count, duration }
 
 export const amount = (n: number, x: Measure) =>
   x.unit === 'seconds' ? duration(n) : x.unit === 'reps' && !x.count_name ? plural(n, 'rep') : formatTotal(n, x)

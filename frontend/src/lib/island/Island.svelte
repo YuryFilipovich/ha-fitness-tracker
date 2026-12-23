@@ -8,7 +8,7 @@
   import { givePicture } from '../picture'
   import { dayName, longDate, plural, shortDate } from '../progress'
   import Drawing from './Drawing.svelte'
-  import { finds, levelOn, looks, plan, titleOf, type Building, type Island, type Look } from './island'
+  import { finds, known, levelOn, looks, plan, titleOf, type Building, type Island, type Look } from './island'
   import IslandScene from './IslandScene.svelte'
   import Neighbours from './Neighbours.svelte'
   import { islandPicture } from './picture'
@@ -29,7 +29,7 @@
   /** An earlier year, if one is chosen. */
   let older = $state.raw<Island | null>(null)
   let error = $state('')
-  const island = $derived(older ?? newest)
+  const island = $derived(known(older ?? newest))
   const made = $derived(plan(island))
   const colour = $derived(visible(person.colour))
   const last = $derived(island.days.length - 1)

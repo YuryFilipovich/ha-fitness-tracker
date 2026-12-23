@@ -10,10 +10,10 @@
     amount,
     buckets,
     compact,
+    dateIn,
     hours,
     longDate,
     plural,
-    shortDate,
     summarise,
     whole,
     type ExerciseHistory,
@@ -22,7 +22,7 @@
     type ProgressDay,
     type Range,
   } from './progress'
-  import { barUnit, formatAmount } from './exercises/log'
+  import { barUnit, formatAmount, formatTotal } from './exercises/log'
   import { MediaQuery } from 'svelte/reactivity'
   import { decimals, distance as distanceText, inDistance, units } from './units.svelte'
   import Streaks from './Streaks.svelte'
@@ -108,17 +108,17 @@
 
   const records = $derived([
     ...(progress.records.steps
-      ? [{ name: 'Most steps in a day', value: whole(progress.records.steps.value), date: shortDate(progress.records.steps.date), colour: 'var(--steps)' }]
+      ? [{ name: 'Most steps in a day', value: whole(progress.records.steps.value), date: dateIn(progress.records.steps.date, progress.today), colour: 'var(--steps)' }]
       : []),
     ...(progress.records.distance
-      ? [{ name: 'Longest distance in a day', value: distanceText(progress.records.distance.value * 1000), date: shortDate(progress.records.distance.date), colour: 'var(--steps)' }]
+      ? [{ name: 'Longest distance in a day', value: distanceText(progress.records.distance.value * 1000), date: dateIn(progress.records.distance.date, progress.today), colour: 'var(--steps)' }]
       : []),
     ...progress.exercises.flatMap((x) => [
       ...(x.best_set
-        ? [{ name: `${x.name}, ${x.unit === 'weight' ? 'heaviest' : 'best'} set`, value: amount(x.best_set.value, x), date: shortDate(x.best_set.date), colour: 'var(--exercise)' }]
+        ? [{ name: `${x.name}, ${x.unit === 'weight' ? 'heaviest' : 'best'} set`, value: amount(x.best_set.value, x), date: dateIn(x.best_set.date, progress.today), colour: 'var(--exercise)' }]
         : []),
       ...(x.best_day
-        ? [{ name: `${x.name}, best day`, value: amount(x.best_day.value, x), date: shortDate(x.best_day.date), colour: 'var(--exercise)' }]
+        ? [{ name: `${x.name}, best day`, value: amount(x.best_day.value, x), date: dateIn(x.best_day.date, progress.today), colour: 'var(--exercise)' }]
         : []),
     ]),
   ])
@@ -241,12 +241,12 @@
       <Bars
         title={exercise.name}
         figure={amount(total(of(exercise), 'sum'), exercise) + (exercise.unit === 'reps' && !exercise.count_name ? ' reps' : '')}
-        caption={`${exercise.unit === 'seconds' ? 'minutes ' : exercise.unit === 'weight' ? 'lifted ' : ''}${span}`}
+        caption={`${exercise.unit === 'seconds' && total(of(exercise), 'sum') < 3600 ? 'minutes ' : exercise.unit === 'weight' ? 'lifted ' : ''}${span}`}
         bars={bars(ofShown(exercise), 'sum')}
         colour="var(--exercise)"
         format={(n) => amount(n * barUnit(exercise.unit), exercise)}
-        axis={(n) => formatAmount(n * barUnit(exercise.unit), exercise.unit)}
-        kind={exercise.unit === 'seconds' ? 'seconds' : 'number'}
+        axis={(n) => (exercise.unit === 'seconds' ? formatTotal(n, exercise) : formatAmount(n * barUnit(exercise.unit), exercise.unit))}
+        kind={exercise.unit === 'seconds' ? 'seconds' : exercise.unit === 'reps' || exercise.unit === 'metres' ? 'whole' : 'number'}
         empty="Nothing logged {span}. Log it on Today and it appears here."
         height={wide.current ? 380 : 220}
       />

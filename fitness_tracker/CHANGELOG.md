@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.4
+
+A check of Progress, Journey and Island as they are shown, from the last days of 2026 to January 2028, against a separate calculation. The results of the server were right. No saved record changes.
+
+- Long times are written as hours and minutes, such as 2 h 7 min instead of 127:02.
+- Fixed: the graph of an exercise with only one or two repetitions a day had the same number twice on its axis.
+- Records from another year say which year.
+- The island keeps places free for rare finds that come in later versions, so that a new one moves nothing you already have. Some trees therefore stand elsewhere than on a preview of the island.
+- An open page no longer stops working when an update brings finds or buildings that it does not know yet.
+- On someone else's island, the descriptions no longer say that you did it.
+- Fixed: the hot-air balloon was cut off at the top in the list of rare finds.
+
 ## 0.11.3
 
 A check of the whole server and its database for logic, speed and security. No saved record changes.

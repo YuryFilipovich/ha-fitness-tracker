@@ -64,6 +64,13 @@ export const looks = {
 } as const
 export type Look = keyof typeof looks
 
+/**
+ * To add a find: a line here, its drawing in wonders.ts, and its rule in findAll and possible
+ * of the server. On land it takes the next free one of `sites` in plan, in the sea a place in
+ * `sea`; at the coast and in the sky there is always room. The order of what is already there
+ * must stay, so that no island changes except for the new find. Like everything else it
+ * follows from the days, so whoever earned it earlier gets it with that day's date.
+ */
 export const finds = {
   rainbow: { name: 'Rainbow', how: 'Be active again after three or more quiet days' },
   turtle: { name: 'Sea turtle', how: 'Be active every day from a Monday to a Sunday' },
@@ -112,6 +119,18 @@ export function titleOf(t: Title, seed: number): { name: string; why: string } {
 /** The steps at which the plant of a walked day gets bigger. */
 export const plantSteps = [0, 3000, 7000, 12_000, 20_000]
 export const plantNames = ['Flowers', 'A bush', 'A tree', 'A tall tree', 'A small wood'] as const
+
+/**
+ * An island without what this page cannot draw: a page that stays open during an update can
+ * get finds, buildings or names that only the next version knows.
+ */
+export const known = (i: Island): Island => ({
+  ...i,
+  finds: i.finds.filter((f) => f.id in finds),
+  possible: i.possible.filter((id) => id in finds),
+  buildings: i.buildings.filter((b) => b.look in looks),
+  titles: i.titles.filter((t) => t.trait in traits && t.land in lands),
+})
 
 /** What a day planted, and how big from 0 to 4. */
 export function plantOf(d: IslandDay): { sort: 'flowers' | 'leafy' | 'palm' | 'pine'; size: number; name: string } | null {
@@ -181,6 +200,10 @@ export type Plan = {
 const plots: [number, number][] = [
   [0.02, 0.4], [-0.36, 0.3], [0.38, 0.26], [-0.62, 0.02], [0.63, -0.02], [-0.2, 0.68],
   [0.24, 0.7], [-0.6, 0.45], [0.62, 0.47], [-0.72, -0.34], [0.72, -0.36],
+]
+/** Places for finds on land, all kept free from the first day. Nothing stands on the last five yet: they are for finds that come later. */
+const sites: [number, number][] = [
+  [-0.3, -0.07], [0.33, -0.09], [-0.17, 0.15], [0.02, 0.61], [-0.4, 0.51], [0.41, 0.48], [-0.46, -0.32], [0.46, -0.36],
 ]
 /** Where the mountains stand, and how far others keep away. */
 export const range = { x: 0, y: -0.3, wide: 0.42, deep: 0.26 }
@@ -262,19 +285,23 @@ export function plan(island: Island): Plan {
     const aside = Math.cos(angle(day)) < 0 ? 16 : -16
     riders.push({ type: 'tower', day, angle: angle(day + aside), off: 0, tower, end: index(tower.to) })
   })
-  // Sea creatures and ships keep to the front and the sides, where they are seen.
+  // Sea creatures and ships keep to the front and the sides, where they are seen. First come
+  // three finds, then the ships, and the last two are free for finds that come later.
   const sea = [48, 128, 152, 12, 88, 196, 344, 28, 108, 172, 68, 358, 186].map((d) => ((d + (rnd() - 0.5) * 14) / 360) * turn)
+  const volcano = ((236 + rnd() * 20) / 360) * turn
+  const berths = 8
   const inSea: Partial<Record<FindId, number>> = { whale: 0, dolphins: 1, serpent: 2, volcano: 2 }
-  const onLand: FindId[] = ['deer', 'stones', 'statue']
+  const onLand: Partial<Record<FindId, number>> = { deer: 0, stones: 1, statue: 2 }
+  const site = (i: number) => ({ x: sites[i][0] + (own[i * 17 + 5] - 1) * 0.12, y: sites[i][1] + (own[i * 19 + 5] - 1) * 0.12 })
   for (const find of island.finds) {
     const day = index(find.dates[0])
     const place = inSea[find.id]
-    if (place !== undefined) riders.push({ type: 'find', day, angle: find.id === 'volcano' ? ((236 + rnd() * 20) / 360) * turn : sea[place], off: find.id === 'volcano' ? 78 : 72, find })
+    if (place !== undefined) riders.push({ type: 'find', day, angle: find.id === 'volcano' ? volcano : sea[place], off: find.id === 'volcano' ? 78 : 72, find })
     else if (find.id === 'turtle' || find.id === 'chest') riders.push({ type: 'find', day, angle: angle(day + 2), off: -13, find })
-    else if (!onLand.includes(find.id)) things.push({ type: 'find', day, x: 0, y: 0, find })
+    else things.push({ type: 'find', day, ...(find.id in onLand ? site(onLand[find.id]!) : { x: 0, y: 0 }), find })
   }
   island.voyages.forEach((voyage, i) =>
-    riders.push({ type: 'ship', day: Math.max(0, index(voyage.date)), angle: sea[3 + (i % (sea.length - 3))], off: 58 + 34 * Math.floor(i / (sea.length - 3)), voyage }),
+    riders.push({ type: 'ship', day: Math.max(0, index(voyage.date)), angle: sea[3 + (i % berths)], off: 58 + 34 * Math.floor(i / berths), voyage }),
   )
 
   // While there are hardly any mountains, their place is a meadow like the rest.
@@ -283,11 +310,12 @@ export function plan(island: Island): Plan {
 
   // The rest grows day by day. Each thing looks for a free place on the land that is
   // there on its day, near the piece of coast that the same day made.
-  // Every plot is kept free from the start, so that a building that comes later moves
-  // nothing that is already there.
+  // Every plot and site is kept free from the start, so that a building or a find that comes
+  // later moves nothing that is already there.
   const placed: { x: number; y: number; room: number; front?: boolean }[] = [
     { x: things[0].x, y: things[0].y, room: 10 },
     ...plots.map((_, i) => ({ ...plot(i), room: 27, front: true })),
+    ...sites.map((_, i) => ({ ...site(i), room: 20, front: true })),
   ]
   const settle = (day: number, seed: number, needs: number, wish: (r: () => number, edge: Float64Array, middle: number) => [number, number]) => {
     const rnd = random(seed)
@@ -318,18 +346,11 @@ export function plan(island: Island): Plan {
     const [a, d] = [r() * turn, Math.sqrt(r()) * 0.8]
     return [Math.cos(a) * d, Math.abs(Math.sin(a)) * d] // not behind the mountains
   }
-  const later = [
-    ...extra.map((building) => ({ day: index(building.since), building })),
-    ...island.finds.filter((f) => onLand.includes(f.id)).map((find) => ({ day: index(find.dates[0]), find })),
-  ]
   const mix = (n: number) => Math.imul(seed + n * 2654435761, 1597334677) >>> 0
   let grove = { week: -1, x: 0, y: 0, trees: 0, turned: 0 }
   days.forEach((d, day) => {
-    for (const item of later) {
-      if (item.day !== day) continue
-      const at = settle(day, mix(day + 1000), 'building' in item ? 27 : 24, anywhere)
-      things.push('building' in item ? { type: 'building', day, ...at, building: item.building } : { type: 'find', day, ...at, find: item.find })
-    }
+    for (const building of extra)
+      if (index(building.since) === day) things.push({ type: 'building', day, ...settle(day, mix(day + 1000), 27, anywhere), building })
     const plant = plantOf(d)
     if (!plant) return
     const look = random(mix(day + 500))()

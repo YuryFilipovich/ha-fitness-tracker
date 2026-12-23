@@ -73,9 +73,18 @@ export const barUnit = (unit: Unit) => {
   return shown ? factorOf(shown) : 1
 }
 
-/** The same for reading by itself: own counts are named, such as 30 laps. */
+/** 5400 seconds are "1 h 30 min"; below a minute it stays "45 s". */
+export function duration(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 10 && seconds % 60) return `${minutes} min ${seconds % 60} s`
+  if (minutes < 60) return `${minutes} min`
+  return minutes % 60 ? `${integer.format(Math.floor(minutes / 60))} h ${minutes % 60} min` : `${integer.format(minutes / 60)} h`
+}
+
+/** The same for reading by itself: own counts are named, such as 30 laps, and 127:02 is 2 h 7 min. */
 export const formatTotal = (amount: number, x: Measure) =>
-  x.unit === 'reps' && x.count_name ? `${formatAmount(amount, x.unit)} ${x.count_name}` : formatAmount(amount, x.unit)
+  x.unit === 'seconds' && amount >= 3600 ? duration(amount) : x.unit === 'reps' && x.count_name ? `${formatAmount(amount, x.unit)} ${x.count_name}` : formatAmount(amount, x.unit)
 
 /** The sets one by one, such as "12 · 12 · 10" or "8 × 60 kg · 5 × 65 kg", or the total. */
 export function describe(log: Log, unit: Unit): string {

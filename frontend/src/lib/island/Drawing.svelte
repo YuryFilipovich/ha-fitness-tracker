@@ -14,7 +14,7 @@
     hidden?: boolean
   } = $props()
 
-  const wide: Partial<Record<Look | FindId | 'ship', number>> = { volcano: 112, serpent: 104, whale: 90, balloon: 96, train: 130, rainbow: 96, roses: 92, bridge: 96, fortress: 104 }
+  const wide: Partial<Record<Look | FindId | 'ship', number>> = { volcano: 112, serpent: 104, whale: 90, balloon: 108, train: 130, rainbow: 96, roses: 92, bridge: 96, fortress: 104 }
 
   let canvas: HTMLCanvasElement
   $effect(() => {
