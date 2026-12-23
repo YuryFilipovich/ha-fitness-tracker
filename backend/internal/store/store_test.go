@@ -119,3 +119,51 @@ func TestExerciseMeasuresKeepOldRecords(t *testing.T) {
 		t.Errorf("%d broken references, %v", broken, err)
 	}
 }
+
+// Everyone from before the island gets one, with a coast of their own.
+func TestIslandForOldPeople(t *testing.T) {
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "old.db")+"?_pragma=foreign_keys(ON)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	all, err := fs.Sub(embedded, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := fstest.MapFS{}
+	names, _ := fs.Glob(all, "*.sql")
+	for _, name := range names {
+		if name < "0060" {
+			body, err := fs.ReadFile(all, name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			old[name] = &fstest.MapFile{Data: body}
+		}
+	}
+	if err := migrate(db, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO people (id, name, colour) VALUES (1, 'Ann', '#ff7a1a'), (2, 'Bob', '#ff7a1a');
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES (1, 1, '2026-12-22', 1, 12, 'x')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate(db, all); err != nil {
+		t.Fatal(err)
+	}
+	var on, seeds, entries int
+	if err := db.QueryRow(`SELECT sum(island), count(DISTINCT nullif(island_seed, 0)), (SELECT sum(amount) FROM exercise_entries) FROM people`).Scan(&on, &seeds, &entries); err != nil {
+		t.Fatal(err)
+	}
+	if on != 2 || seeds != 2 || entries != 12 {
+		t.Errorf("%d islands, %d different seeds, %d repetitions", on, seeds, entries)
+	}
+	if _, err := db.Exec(`INSERT INTO island_buildings VALUES (1, 1, 'windmill'); DELETE FROM exercise_entries; DELETE FROM people WHERE id = 1`); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	if err := db.QueryRow(`SELECT count(*) FROM island_buildings`).Scan(&left); err != nil || left != 0 {
+		t.Errorf("%d buildings of nobody, %v", left, err)
+	}
+}

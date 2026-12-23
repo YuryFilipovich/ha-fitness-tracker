@@ -18,6 +18,7 @@
   import type { Household } from './household/household'
   import HomeSettings from './home/HomeSettings.svelte'
   import OwnCss from './customcss/OwnCss.svelte'
+  import IslandSwitch from './island/IslandSwitch.svelte'
   import type { Journeys } from './journey/journey'
   import JourneySwitch from './journey/JourneySwitch.svelte'
   import JoinSwitch from './household/JoinSwitch.svelte'
@@ -42,6 +43,7 @@
     onexercises,
     onrunning,
     ondaysoff,
+    onisland,
     onsaved,
     onlink,
   }: {
@@ -63,6 +65,8 @@
     onrunning: (p: Person) => void
     /** The buttons for days off were switched on or off for the person. */
     ondaysoff: (p: Person) => void
+    /** The island was switched on or off for the person. */
+    onisland: (p: Person) => void
     onsaved: (p: Person) => void
     onlink: (id: number) => void
   } = $props()
@@ -87,6 +91,7 @@
     <div class="group">
       <RunningSwitch {person} onchange={onrunning} />
       {#if journeys}<JourneySwitch {person} data={journeys} onchange={onjourneys} />{/if}
+      <IslandSwitch {person} may={household?.may_change ?? true} onchange={onisland} />
       {#if household}<JoinSwitch {person} {household} onchange={onhousehold} />{/if}
       <DaysOffSwitch {person} onchange={ondaysoff} />
       <BodySwitch {person} {me} />

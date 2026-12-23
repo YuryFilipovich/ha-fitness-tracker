@@ -34,6 +34,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/imports"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/island"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/journey"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
@@ -48,8 +49,13 @@ import (
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8090", "address to listen on")
 	date := flag.String("date", "2027-09-02", "the day the demo takes place")
+	islands := flag.Bool("islands", false, "three people with very different islands instead")
 	flag.Parse()
-	if err := run(*addr, *date); err != nil {
+	people := fill
+	if *islands {
+		people = fillIslands
+	}
+	if err := run(*addr, *date, people); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -70,7 +76,7 @@ func (noHome) Phones(context.Context) ([]string, error) {
 func (noHome) Notify(context.Context, string, ha.Notification) error { return nil }
 func (noHome) Clear(context.Context, string, string) error           { return nil }
 
-func run(addr, date string) error {
+func run(addr, date string, fill func(*sql.DB, time.Time) error) error {
 	start, err := time.ParseInLocation(time.DateOnly, date, day.Location)
 	if err != nil {
 		return err
@@ -103,6 +109,7 @@ func run(addr, date string) error {
 	export.Register(mux, db, now)
 	goals.Register(mux, db, now)
 	journey.Register(mux, db, now, journey.NewServices("", ""))
+	island.Register(mux, db, now)
 	body.Register(mux, db, now)
 	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)

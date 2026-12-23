@@ -4,6 +4,8 @@
   import ExerciseLog from './exercises/ExerciseLog.svelte'
   import { addDays } from './exercises/log'
   import Icon from './Icon.svelte'
+  import type { Island } from './island/island'
+  import IslandCard from './island/IslandCard.svelte'
   import ReadyCard from './ReadyCard.svelte'
   import type { Journeys } from './journey/journey'
   import JourneyCard from './journey/JourneyCard.svelte'
@@ -16,14 +18,17 @@
   import Streaks from './Streaks.svelte'
   import type { Weekly } from './weekly/weekly'
 
-  let { person, progress, refreshes, weekly, journeys, onjourney, onweek, onwrapped, onsaved, onopen, onoff }: {
+  let { person, progress, refreshes, weekly, journeys, island, onjourney, onisland, onweek, onwrapped, onsaved, onopen, onoff }: {
     person: Person
     progress: Progress | null
     /** Goes up with every refresh, also when `progress` stayed the same. */
     refreshes: number
     weekly: Weekly | null
     journeys: Journeys | null
+    /** Null for someone who does not want one. */
+    island: Island | null
     onjourney: () => void
+    onisland: () => void
     onweek: () => void
     /** Opens Wrapped, once there is one. */
     onwrapped?: () => void
@@ -113,6 +118,7 @@
   {/if}
   {#if progress}
     <div class="streaks">
+      {#if island}<IslandCard {person} {island} onopen={onisland} />{/if}
       {#if journeys?.on}<JourneyCard person={person.id} data={journeys} onopen={onjourney} />{/if}
       <Streaks {progress} onoff={person.days_off ? () => onoff(shown?.date ?? progress!.today) : undefined} />
     </div>

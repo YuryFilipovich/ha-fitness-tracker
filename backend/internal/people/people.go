@@ -44,6 +44,8 @@ type Person struct {
 	Units
 	// DaysOff is whether this person wants to mark rest, sick and holiday days.
 	DaysOff bool `json:"days_off"`
+	// Island is whether this person wants an island that grows with the year.
+	Island bool `json:"island"`
 }
 
 type input struct {
@@ -82,7 +84,7 @@ func (a *api) goalYear() int {
 func (a *api) list(w http.ResponseWriter, r *http.Request) {
 	year := a.goalYear()
 	rows, err := a.db.QueryContext(r.Context(), `
-		SELECT p.id, p.name, p.colour, p.step_sensor, p.distance_sensor, p.sleep_sensor, p.running, p.days_off, p.distance_unit, p.weight_unit, g.target
+		SELECT p.id, p.name, p.colour, p.step_sensor, p.distance_sensor, p.sleep_sensor, p.running, p.days_off, p.island, p.distance_unit, p.weight_unit, g.target
 		FROM people p LEFT JOIN step_goals g ON g.person_id = p.id AND g.year = ?
 		ORDER BY p.id`, year)
 	if err != nil {
@@ -93,7 +95,7 @@ func (a *api) list(w http.ResponseWriter, r *http.Request) {
 	people := []Person{}
 	for rows.Next() {
 		p := Person{GoalYear: year}
-		if err := rows.Scan(&p.ID, &p.Name, &p.Colour, &p.StepSensor, &p.DistanceSensor, &p.SleepSensor, &p.Running, &p.DaysOff, &p.Units.Distance, &p.Units.Weight, &p.StepGoal); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Colour, &p.StepSensor, &p.DistanceSensor, &p.SleepSensor, &p.Running, &p.DaysOff, &p.Island, &p.Units.Distance, &p.Units.Weight, &p.StepGoal); err != nil {
 			web.ServerError(w, err)
 			return
 		}
@@ -147,7 +149,8 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, id int64) {
 	var res sql.Result
 	if id == 0 {
 		status = http.StatusCreated
-		res, err = tx.Exec(`INSERT INTO people (name, colour, step_sensor, distance_sensor, sleep_sensor) VALUES (?, ?, ?, ?, ?)`,
+		res, err = tx.Exec(`INSERT INTO people (name, colour, step_sensor, distance_sensor, sleep_sensor, island_seed)
+			VALUES (?, ?, ?, ?, ?, abs(random() % 2147483647))`,
 			in.Name, in.Colour, in.StepSensor, in.DistanceSensor, in.SleepSensor)
 		if err == nil {
 			id, err = res.LastInsertId()
@@ -175,8 +178,8 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, id int64) {
 	}
 	saved := Person{ID: id, input: in, GoalYear: year}
 	if err == nil {
-		err = tx.QueryRow(`SELECT running, days_off, distance_unit, weight_unit FROM people WHERE id = ?`, id).
-			Scan(&saved.Running, &saved.DaysOff, &saved.Units.Distance, &saved.Units.Weight)
+		err = tx.QueryRow(`SELECT running, days_off, island, distance_unit, weight_unit FROM people WHERE id = ?`, id).
+			Scan(&saved.Running, &saved.DaysOff, &saved.Island, &saved.Units.Distance, &saved.Units.Weight)
 	}
 	if err == nil {
 		err = tx.Commit()

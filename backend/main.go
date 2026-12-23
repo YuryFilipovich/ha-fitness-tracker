@@ -27,6 +27,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/household"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/imports"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/island"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/journey"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
@@ -82,6 +83,7 @@ func run() error {
 	goals.Register(mux, db, time.Now)
 	options := env("FITNESS_OPTIONS", "/data/options.json")
 	journey.Register(mux, db, time.Now, journey.ServicesFromOptions(options))
+	island.Register(mux, db, time.Now)
 	body.Register(mux, db, time.Now)
 	daysoff.Register(mux, db, time.Now)
 	imports.Register(mux, db, time.Now)

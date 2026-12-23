@@ -1,0 +1,118 @@
+import { expect, test } from 'vitest'
+import { corners, plan, plantOf, titleOf, type Island, type IslandDay, type Kind, type Trait, type Land, random } from './island'
+import { daylight, isSouth } from './scene'
+import { season } from './nature'
+
+const kinds: Kind[] = ['walk', 'walk', 'run', 'strength', 'rest', '']
+/** A year of invented days. The first ones are the same, however many are asked for. */
+function days(count: number, seed = 1): IslandDay[] {
+  const rnd = random(seed)
+  return Array.from({ length: count }, () => {
+    const kind = kinds[Math.floor(rnd() * kinds.length)]
+    const [a, b, c] = [rnd(), rnd(), rnd()]
+    return {
+      kind,
+      steps: kind === '' ? 0 : Math.round(a * 22_000),
+      run: kind === 'run' ? Math.round(3000 + b * 12_000) : 0,
+      strength: kind === 'strength' ? Math.round(20 + c * 400) : 0,
+      active: kind !== '' && kind !== 'rest',
+    }
+  })
+}
+const building = (exercise: number, since: string) => ({
+  exercise, since, name: 'Squats', unit: 'reps' as const, count_name: '', look: 'temple' as const, chosen: false, amount: 10,
+  levels: [{ at: 1, date: since }, { at: 250, date: null }],
+})
+const island = (count: number, more: Partial<Island> = {}): Island => ({
+  on: true, may_change: true, today: '2027-06-01', year: 2027, years: [2027], state: 'growing', seed: 77, days: days(count),
+  buildings: [], towers: [], finds: [], voyages: [], titles: [], possible: [], ...more,
+})
+const place = (p: ReturnType<typeof plan>, before: number) => p.things.filter((t) => t.day < before).map((t) => [t.type, t.day, t.x, t.y, ...(t.type === 'plant' ? [t.dx, t.dy] : [])])
+
+test('what is there keeps its place while days, buildings and finds are added', () => {
+  const early = plan(island(40, { buildings: [building(7, '2027-01-03')] }))
+  const later = plan(island(200, {
+    buildings: [building(7, '2027-01-03'), building(1, '2027-02-20'), building(3, '2027-04-01')],
+    finds: [{ id: 'deer', dates: ['2027-03-10'] }, { id: 'volcano', dates: ['2027-04-10'] }],
+    towers: [{ from: '2027-02-01', to: '2027-02-20', days: 20, standing: false }],
+  }))
+  expect(place(early, 40).length).toBeGreaterThan(20)
+  expect(place(later, 40)).toEqual(place(early, 40))
+  expect(later.riders.filter((r) => r.type === 'plant' && r.day < 40)).toEqual(early.riders.filter((r) => r.type === 'plant'))
+})
+
+test('the land only grows, also on quiet days', () => {
+  const p = plan(island(120))
+  let before = p.coast(-1).edge
+  for (let day = 0; day < 120; day += 0.5) {
+    const now = p.coast(day).edge
+    for (let i = 0; i < corners; i++) expect(now[i]).toBeGreaterThanOrEqual(before[i] - 1e-9)
+    before = now
+  }
+})
+
+test('everything stands on the land of its own day', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const p = plan(island(365, { seed: seed * 999, days: days(365, seed) }))
+    for (const t of p.things) {
+      for (const day of [t.day, 364]) {
+        const [dx, dy] = t.type === 'plant' ? [t.dx * 1.45, t.dy * 1.45] : [0, 0]
+        const [x, y] = [t.x * p.size(day) + dx, t.y * p.size(day) + dy]
+        const i = Math.floor(((Math.atan2(y, x) / (Math.PI * 2) + 1) % 1) * corners)
+        expect(Math.hypot(x, y)).toBeLessThan(p.coast(day).edge[i])
+      }
+    }
+  }
+})
+
+test('every day with a record plants exactly one thing', () => {
+  const p = plan(island(365))
+  const planted = [...p.things, ...p.riders].filter((t) => t.type === 'plant').map((t) => t.day).sort((a, b) => a - b)
+  expect(planted).toEqual(p.island.days.flatMap((d, i) => (d.kind ? [i] : [])))
+})
+
+test('two people with the same days get different islands', () => {
+  const [a, b] = [plan(island(60)), plan(island(60, { seed: 78 }))]
+  expect([...a.coast(59).edge]).not.toEqual([...b.coast(59).edge])
+  // The same days on another person's island are not a copy, but the size is the same.
+  expect(a.size(59)).toBe(b.size(59))
+})
+
+test('an island without any day yet can be drawn', () => {
+  const p = plan(island(0, { state: 'waiting' }))
+  expect([...p.coast(-1).edge].every((r) => r > 50)).toBe(true)
+})
+
+test('more exercises than plots all get a place', () => {
+  const p = plan(island(30, { buildings: Array.from({ length: 16 }, (_, i) => building(i + 1, '2027-01-02')) }))
+  expect(p.things.filter((t) => t.type === 'building')).toHaveLength(16)
+})
+
+test('plants follow the steps, runs and exercises of a day', () => {
+  const day = (d: Partial<IslandDay>): IslandDay => ({ steps: 0, run: 0, strength: 0, kind: '', active: false, ...d })
+  expect(plantOf(day({}))).toBeNull()
+  expect(plantOf(day({ kind: 'walk', steps: 2999 }))).toMatchObject({ sort: 'flowers', size: 0 })
+  expect(plantOf(day({ kind: 'walk', steps: 3000 }))).toMatchObject({ sort: 'leafy', size: 1 })
+  expect(plantOf(day({ kind: 'walk', steps: 20_000 }))).toMatchObject({ sort: 'leafy', size: 4 })
+  expect(plantOf(day({ kind: 'run', run: 10_000 }))).toMatchObject({ sort: 'palm', size: 3 })
+  expect(plantOf(day({ kind: 'strength', strength: 100 }))).toMatchObject({ sort: 'pine', size: 2 })
+  expect(plantOf(day({ kind: 'rest' }))).toMatchObject({ sort: 'flowers' })
+})
+
+test('titles have a name for every trait, land and month', () => {
+  for (const trait of ['unbroken', 'record', 'rising', 'weekend', 'steady', 'stormy', 'quiet', 'calm', 'bright'] as Trait[])
+    for (const land of ['walk', 'run', 'strength', 'mixed'] as Land[])
+      for (const month of ['2027-01', '2027-12']) expect(titleOf({ month, trait, land }).name).toMatch(/^The \w+ \w/)
+})
+
+test('seasons and daylight follow the hemisphere', () => {
+  expect(season(15, false).snow).toBeGreaterThan(0.9)
+  expect(season(15, true).snow).toBe(0)
+  expect(season(197, true).snow).toBeGreaterThan(0.9)
+  for (let day = 0; day < 366; day++) expect(season(day, false).grass).toMatch(/^#[0-9a-f]{6}$/)
+  expect(daylight(171, 20, false)).toBeGreaterThan(0.5)
+  expect(daylight(355, 17.5, false)).toBe(0)
+  expect(daylight(355, 12, false)).toBe(1)
+  expect(isSouth('Europe/Warsaw')).toBe(false)
+  expect(isSouth('Australia/Sydney')).toBe(true)
+})

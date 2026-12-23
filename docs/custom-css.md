@@ -60,11 +60,13 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `challenge`, `comparison` | Together |
 | `journey`, `journey-map`, `journey-stops` | Journey |
 | `journey-card` | The journey on Today |
+| `island`, `island-scene`, `island-today`, `island-buildings`, `island-finds`, `island-names`, `island-neighbours` | Island. The drawing itself keeps its own colours |
+| `island-card` | The island on Today |
 | `past-day` | Days |
-| `person`, `running-switch`, `days-off-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `goal-settings`, `body-switch`, `journey-switch`, `exercise-list`, `own-css`, `export`, `import`, `login`, `units` | Settings |
+| `person`, `running-switch`, `days-off-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `goal-settings`, `body-switch`, `journey-switch`, `island-switch`, `exercise-list`, `own-css`, `export`, `import`, `login`, `units` | Settings |
 | `wrapped` | Wrapped, around the cards |
 
-The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The names are `today`, `progress`, `together`, `journey` and `settings`, and `running`, `days` and `wrapped` for the pages of Progress.
+The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The names are `today`, `progress`, `together`, `journey` and `settings`, and `island`, `running`, `days` and `wrapped` for the pages of Progress.
 
 ## Classes
 

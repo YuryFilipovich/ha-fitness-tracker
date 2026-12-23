@@ -69,9 +69,9 @@ for (const width of [320, 390, 430, 720, 1000, 1280]) {
     const tooWide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     // The many long names in the bar at the top can cover what is below it, so no real taps.
     const press = (button: Locator) => button.evaluate((el: HTMLElement) => el.click())
-    const names = ['Today', 'Progress', 'Running', 'Days', 'Together', 'Journey', 'Settings', 'Exercises', 'Reminders', 'People', 'App']
+    const names = ['Today', 'Progress', 'Island', 'Running', 'Days', 'Together', 'Journey', 'Settings', 'Exercises', 'Reminders', 'People', 'App']
     for (const name of names) {
-      if (name === 'Running') await press(tabs.filter({ hasText: 'Progress' }))
+      if (name === 'Island' || name === 'Running') await press(tabs.filter({ hasText: 'Progress' }))
       await press(name === 'Settings' ? gear(page) : tabs.filter({ hasText: name }))
       await expect(page.locator('main .card, main .item').first()).toBeVisible()
       await page.waitForLoadState('networkidle')

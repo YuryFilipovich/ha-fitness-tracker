@@ -31,6 +31,7 @@ On an iPhone, Apple Health sensors are off until you turn them on in the Home As
 
 - **Today** shows your steps, last night's sleep, your exercises and your runs. Log an exercise as sets or as one total, and use the timer for holds such as a plank. **Yesterday** and **Other day** change earlier days. With weekly goals, each one has a ring that fills from Monday to Sunday; choose it to log that exercise.
 - **Progress** shows your goal, streaks, graphs, records and badges. A day is active when you reach the daily step target, or log an exercise or a run. **Weight and waist** are here too once you turn them on: the dots are your entries, the line is the average of seven days.
+- **Island**, a page of Progress, is a drawing that grows with what you do, see below.
 - **Running**, a page of Progress, shows your pace, your records and a countdown to your race. Runs are typed in, because Home Assistant does not receive workouts from the phone.
 - **Together** shows everyone who takes part side by side, and lets them start challenges. It appears once you turn on the comparison in Settings.
 - **Journey** moves you along a real route by the distance you walk. It appears once you turn on virtual journeys in Settings, see below.
@@ -88,6 +89,18 @@ Choose your phone in Settings, under **Reminders**. It appears there once you ar
 A reminder disappears from the phone once it is done. If Home Assistant or the app is off at the chosen time, it is sent up to an hour later and otherwise left out.
 
 Reminders use the notifications of the Home Assistant app. Their text, such as the steps that are left, can pass through [Google's notification service](https://companion.home-assistant.io/docs/notifications/notification-details), also on an iPhone.
+
+## Your island
+
+The island is a page of Progress, with a small view on Today. It starts on 1 January 2027, and every year after that brings a new one. Earlier islands stay: choose the year at the top. Everything on it is worked out from your records, so correcting a past day corrects the island too.
+
+- **Each day** adds a piece of coast and one plant. The plants of a week stand together. A day counts for whatever you did most: 8,000 steps, a run of 4 km and 100 repetitions weigh the same, and so do two seconds of a hold and one repetition, or 20 kg lifted once. Steps of a run are not counted as walking again.
+- **Land, beaches and mountains:** more activity makes more land. Runs widen the beaches and build a coastal road, which closes around the island at 300 km. Exercises raise the mountains.
+- **Buildings:** every exercise has one, in five sizes. For repetitions the sizes come at 1, 250, 1,000, 3,000 and 8,000. Tap a building and choose **Change the building** for another look.
+- **Lighthouse:** each seven active days of a streak add a floor. Only days from 1 January count for it, and days off pause it. A streak of a week or more leaves its lighthouse behind.
+- **Rare finds:** the page shows what there is to discover and how. Records are compared with everything you have saved, also from before the first island.
+- **Names:** each finished month gives the island a name that fits that month.
+- **Household:** with **Compare with the household** you see the islands of the others who take part under yours. As everywhere in the app, anyone who opens a person can see their pages. An island never shows weight, waist or the reason for a day off.
 
 ## Virtual journeys
 

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { api, apiIfChanged, explain } from './lib/api'
   import type { Household } from './lib/household/household'
+  import Island from './lib/island/Island.svelte'
+  import type { Island as IslandData } from './lib/island/island'
   import Journey from './lib/journey/Journey.svelte'
   import type { Journeys } from './lib/journey/journey'
   import Together from './lib/household/Together.svelte'
@@ -36,6 +38,7 @@
   /** The pages of Progress. */
   const pages = [
     { id: 'progress', name: 'Overview' },
+    { id: 'island', name: 'Island' },
     { id: 'running', name: 'Running' },
     { id: 'days', name: 'Days' },
     { id: 'wrapped', name: 'Wrapped' },
@@ -55,8 +58,8 @@
     units.distance = user?.distance_unit ?? 'km'
     units.weight = user?.weight_unit ?? 'kg'
   })
-  /** The tab that is shown. Someone without running sees the overview instead. */
-  const view = $derived(tab === 'running' && person && !person.running ? 'progress' : tab)
+  /** The tab that is shown. Someone without running or an island sees the overview instead. */
+  const view = $derived((tab === 'running' && person && !person.running) || (tab === 'island' && person && !person.island) ? 'progress' : tab)
   async function load() {
     error = ''
     try {
@@ -114,6 +117,8 @@
   let weekOpen = $state(false)
   /** Virtual journeys. The tab appears once they are turned on, or with an invitation. */
   let journeys = $state.raw<Journeys | null>(null)
+  /** The island of the year, for someone who wants it. */
+  let island = $state.raw<IslandData | null>(null)
   const journeyInvitations = $derived(journeys?.journeys.filter((j) => j.status === 'invited' && j.state !== 'finished').length ?? 0)
   /** The date that the days off were opened for, or "" while they are closed. */
   let offFor = $state('')
@@ -126,12 +131,12 @@
   const shownTabs = $derived(
     tabs.filter((t) => (t.id !== 'together' || household?.joined) && (t.id !== 'journey' || journeys?.on || journeyInvitations)),
   )
-  const shownPages = $derived(pages.filter((p) => (p.id !== 'wrapped' || wrappedOpen) && (p.id !== 'running' || person?.running)))
+  const shownPages = $derived(pages.filter((p) => (p.id !== 'wrapped' || wrappedOpen) && (p.id !== 'running' || person?.running) && (p.id !== 'island' || person?.island)))
   /** The page of Progress that is open, if any. */
   const page = $derived(pages.find((p) => p.id === view)?.id)
   let latest = 0
-  /** Belong to `progress`, `household`, `weekly` and `journeys`, so that an unchanged answer is not sent and drawn again. */
-  let tags = { progress: '', household: '', weekly: '', journeys: '' }
+  /** Belong to `progress`, `household`, `weekly`, `journeys` and `island`, so that an unchanged answer is not sent and drawn again. */
+  let tags = { progress: '', household: '', weekly: '', journeys: '', island: '' }
   /** Counts the successful refreshes, also those without a change. */
   let refreshes = $state(0)
 
@@ -140,11 +145,12 @@
     if (!id) return
     const request = ++latest
     try {
-      const [got, home, week, walks] = await Promise.all([
+      const [got, home, week, walks, land] = await Promise.all([
         apiIfChanged<ProgressData>(`api/people/${id}/progress`, tags.progress),
         apiIfChanged<Household>(`api/people/${id}/household`, tags.household),
         apiIfChanged<Weekly>(`api/people/${id}/weekly`, tags.weekly),
         apiIfChanged<Journeys>(`api/people/${id}/journeys`, tags.journeys),
+        people.find((p) => p.id === id)?.island ? apiIfChanged<IslandData>(`api/people/${id}/island`, tags.island) : null,
       ])
       if (request !== latest) return
       if (home) {
@@ -158,6 +164,10 @@
       if (walks) {
         journeys = walks.data
         tags.journeys = walks.tag
+      }
+      if (land) {
+        island = land.data
+        tags.island = land.tag
       }
       if (got) {
         progress = got.data
@@ -179,9 +189,10 @@
     household = null
     weekly = null
     journeys = null
+    island = null
     weekOpen = false
     offFor = ''
-    tags = { progress: '', household: '', weekly: '', journeys: '' }
+    tags = { progress: '', household: '', weekly: '', journeys: '', island: '' }
     if (!id) return
     refresh(id)
     const timer = setInterval(() => document.visibilityState === 'visible' && refresh(id), 60_000)
@@ -198,6 +209,12 @@
   function journeysChanged(next: Journeys) {
     journeys = next
     tags.journeys = ''
+    refresh()
+  }
+
+  function islandChanged(next: IslandData) {
+    island = next
+    tags.island = ''
     refresh()
   }
 
@@ -278,7 +295,7 @@
       {#if page}<Tabs label="Pages of Progress" tabs={shownPages} open={page} onopen={(id) => go(id)} />{/if}
       {#key person.id}
         {#if view === 'today'}
-          <Today {person} {progress} {refreshes} {weekly} {journeys} onjourney={() => go('journey')} onwrapped={wrappedOpen ? () => go('wrapped') : undefined} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} onoff={(date) => (offFor = date)} />
+          <Today {person} {progress} {refreshes} {weekly} {journeys} island={person.island ? island : null} onjourney={() => go('journey')} onisland={() => go('island')} onwrapped={wrappedOpen ? () => go('wrapped') : undefined} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} onoff={(date) => (offFor = date)} />
         {:else if view === 'progress'}
           {#if progress}
             <Progress personId={person.id} own={me.user !== null && me.person_id === person.id} {progress} onweek={weekly?.ready ? () => (weekOpen = true) : undefined} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} onoff={person.days_off ? () => (offFor = progress!.today) : undefined} />
@@ -287,6 +304,12 @@
           {/if}
         {:else if view === 'running'}
           <Running personId={person.id} today={progress?.today} onsaved={() => refresh()} />
+        {:else if view === 'island'}
+          {#if island}
+            <Island {person} {island} {household} onchange={islandChanged} onopen={(date) => (date === progress?.today ? go('today') : go('days', date))} onperson={(id) => (personId = id)} />
+          {:else if !progressError}
+            <p class="muted">Loading…</p>
+          {/if}
         {:else if view === 'together'}
           {#if household}
             <Together {person} {household} onchange={changed} />
@@ -304,7 +327,7 @@
         {:else if view === 'days'}
           <div class="narrow"><PastDays personId={person.id} {openDate} now={progress?.today} sleep={person.sleep_sensor !== ''} {off} onoff={person.days_off ? (date) => (offFor = date) : undefined} /></div>
         {:else}
-          <div class="narrow"><Settings bind:section {people} {me} {person} {household} {weekly} {journeys} onjourneys={journeysChanged} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} ondaysoff={saved} onsaved={saved} onlink={link} /></div>
+          <div class="narrow"><Settings bind:section {people} {me} {person} {household} {weekly} {journeys} onjourneys={journeysChanged} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} ondaysoff={saved} onisland={(p) => { saved(p); refresh() }} onsaved={saved} onlink={link} /></div>
         {/if}
       {/key}
     {/if}

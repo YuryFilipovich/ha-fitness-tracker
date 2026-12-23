@@ -25,6 +25,7 @@ The people and numbers in the pictures are invented.
 - **Weight and waist** get a trend line, visible only to the Home Assistant login they belong to.
 - **Together** puts the household side by side. Challenge each other, or work towards one shared target. A fair measure compares everyone with their own usual steps, so different goals do not matter.
 - **Virtual journeys** turn the distance you walk into progress along a real route on a map, such as Warsaw to Lisbon, the Camino de Santiago or Route 66, alone or added up as a household. Race the others in your household, walk around the world, or make your own route between any two places or from a GPX file. Milestones wait on the way. The maps are part of the app.
+- **Your island** grows out of the sea from 1 January, drawn from what you do. Walking plants forests, runs make beaches and a coastal road, exercises raise mountains and buildings of their own, and each week of a streak adds a floor to a lighthouse. Rare finds such as a whale or a volcano mark records and other special days. No two islands are alike, the household can visit each other's, and a new one starts every year. The first year is 2027.
 - **Import** brings in past steps, distance and sleep from Apple Health, Samsung Health, Garmin, Fitbit, Google Fit or a CSV file. It shows what would change first, and can be undone.
 - **Weekly summary** shows your week at a glance every Sunday evening, compared with the week before.
 - **Home Assistant** gets sensors for your day, such as steps left and your streak, for dashboards and automations. Reminders go to your own phone, and only when there is something left to do.
@@ -38,6 +39,8 @@ It works on a phone and on a PC, in a dark and a light look that follows your de
 | --- | --- |
 | ![Progress: the step goal against an even pace, the streak and a calendar of active days](docs/images/pc-progress.png) | ![Together: an invitation, a shared target and a challenge between two people](docs/images/pc-together.png) |
 
+![An island in March: a snowy mountain, forests, a fortress, a temple and other buildings, with a volcano and a whale in the sea](docs/images/pc-island.png)
+
 ### Make it yours
 
 Each person decides what the app shows them, in **Settings**, behind the gear at the top:
@@ -50,6 +53,7 @@ Each person decides what the app shows them, in **Settings**, behind the gear at
 - **Rest, sick and holiday days:** can be switched off. Marked days are kept.
 - **Comparison and challenges:** off until you turn them on. Each challenge has to be accepted.
 - **Virtual journeys:** off until you turn them on. A journey together counts your distance only from the day you join until you leave, and a race from its first day. The search for own routes asks two public OpenStreetMap servers, only when you press its buttons, and can be switched off in the app’s configuration.
+- **Island:** on from the start, and can be switched off. It is worked out from your records, so nothing is lost.
 - **Weekly summary, sensors and reminders:** off until you turn them on. Choose your own phone, the times and which reminders you want. Reminders use the notifications of the Home Assistant app, which can reach the phone through Google's servers.
 - **Units:** kilometres or miles, and kilograms or pounds. Switching changes no record.
 - **Look:** change it with [your own CSS](docs/custom-css.md), just for you.

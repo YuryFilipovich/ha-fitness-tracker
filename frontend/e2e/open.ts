@@ -7,7 +7,7 @@ export const gear = (page: Page) => page.getByRole('button', { name: 'Settings',
 
 /** Opens a tab, or a page of Progress. */
 export async function open(page: Page, name: string) {
-  if (['Running', 'Days', 'Wrapped'].includes(name)) await tab(page, 'Progress').first().click()
+  if (['Island', 'Running', 'Days', 'Wrapped'].includes(name)) await tab(page, 'Progress').first().click()
   await tab(page, name).first().click()
 }
 

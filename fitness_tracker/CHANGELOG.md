@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.10.0
+
+New: your island. From 1 January 2027, every day adds something to an island that nobody else has. Until then you can see how many days are left and what there will be to discover.
+
+- It is a page of Progress, with a small view on Today.
+- Walking grows meadows and forests, running makes beaches and a coastal road, and exercises raise mountains. A day counts for whatever you did most.
+- Every exercise builds something of its own, in five sizes. Tap a building to choose another look for it.
+- Every week of a streak adds a floor to your lighthouse. A day off pauses it. A streak of a week or more leaves its lighthouse standing when it ends, and nothing else is taken away on quiet days.
+- Rare finds such as a rainbow, a whale or a volcano mark records, comebacks and other special days, and each finished month gives the island a new name.
+- Watch the island grow day by day, zoom in, tap things to see how they came about, and save a picture.
+- It follows the seasons and the time of day at home. A new island starts every year, and the old ones stay.
+- If you take part in **Compare with the household**, you can visit each other's islands. They show no weight or waist and no reasons for days off.
+- Don't want it? Switch it off in **Settings > Features**. No record is changed.
+
 ## 0.9.5
 
 A check of Today, Progress and Together. A separate program calculated the streaks, goals, records, badges, weeks and challenges of invented people again. Nothing you saved changes.

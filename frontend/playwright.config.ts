@@ -37,7 +37,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     // The demo with an invented year, on the day after it ended.
-    ...(external ? [] : [{ name: 'wrapped', testMatch: 'wrapped.spec.ts', use: { baseURL: 'http://127.0.0.1:8092/' } }]),
+    ...(external ? [] : [
+          { name: 'wrapped', testMatch: 'wrapped.spec.ts', use: { baseURL: 'http://127.0.0.1:8092/' } },
+          // The demo again, on a day in March and on one before the first island.
+          { name: 'island', testMatch: 'island.spec.ts', use: { baseURL: 'http://127.0.0.1:8093/' } },
+        ]),
   ],
   use: {
     ...devices['iPhone 13'],
@@ -65,6 +69,8 @@ export default defineConfig({
           },
         },
         { command: 'go run ./cmd/demo -date 2028-01-01 -addr 127.0.0.1:8092', cwd: '../backend', port: 8092 },
+        { command: 'go run ./cmd/demo -islands -date 2027-03-20 -addr 127.0.0.1:8093', cwd: '../backend', port: 8093 },
+        { command: 'go run ./cmd/demo -islands -date 2026-12-30 -addr 127.0.0.1:8094', cwd: '../backend', port: 8094 },
         { command: 'node e2e/fake-home-assistant.mjs', url: 'http://127.0.0.1:8123/ready' },
       ],
 })

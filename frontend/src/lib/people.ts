@@ -15,6 +15,8 @@ export type Person = {
   weight_unit: Units['weight']
   /** Whether this person wants to mark rest, sick and holiday days. */
   days_off: boolean
+  /** Whether this person wants an island that grows with the year. */
+  island: boolean
 }
 
 export type Me = {

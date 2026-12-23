@@ -347,6 +347,65 @@ func TestSharedJourney(t *testing.T) {
 	}
 }
 
+// The list for the island agrees with what the Journey tab says.
+func TestCompletedBy(t *testing.T) {
+	a := newApp(t)
+	by := func(person int64, from, to string) []Completed {
+		t.Helper()
+		list, err := CompletedBy(t.Context(), a.db, person, true, a.today, from, to)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	a.ok("ben", "PUT", "2/journeys", `{"on":true,"step_mm":null}`)
+	a.ok("anna", "POST", "1/journeys", start)
+	a.ok("anna", "POST", "1/journeys", `{"key":"r","route":"krakow-zakopane","kind":"race","from":"2027-03-10","people":[2]}`)
+	a.ok("ben", "PUT", "2/journeys/2", `{"accept":true}`)
+	if got := by(1, "2027-01-01", "2027-12-31"); len(got) != 0 {
+		t.Errorf("nothing walked yet: %+v", got)
+	}
+	a.today = "2027-04-30"
+	for i := range 40 {
+		a.day(1, addDays("2027-03-08", i), 10000, 10.0)
+		a.day(2, addDays("2027-03-08", i), 5000, 5.0)
+	}
+	for person, login := range map[int64]string{1: "anna", 2: "ben"} {
+		want := []string{}
+		for _, j := range a.ok(login, "GET", string(rune('0'+person))+"/journeys", "").Journeys {
+			finished := j.Finished
+			if j.Kind == "race" {
+				for _, p := range j.People {
+					if p.PersonID == person {
+						finished = p.Finished
+					}
+				}
+			}
+			if finished != nil {
+				want = append(want, *finished)
+			}
+		}
+		slices.Sort(want)
+		got := by(person, "2027-01-01", "2027-12-31")
+		if len(got) != len(want) || len(got) == 0 {
+			t.Fatalf("%s: %+v, the tab says %v", login, got, want)
+		}
+		for i := range got {
+			if got[i].Date != want[i] || got[i].Name == "" {
+				t.Errorf("%s: %+v, the tab says %v", login, got, want)
+			}
+		}
+	}
+	if got := by(1, "2027-03-22", "2027-12-31"); len(got) != 0 {
+		t.Errorf("another time: %+v", got)
+	}
+	a.ok("anna", "PUT", "1/journeys", `{"on":false,"step_mm":null}`)
+	if got := by(1, "2027-01-01", "2027-12-31"); len(got) != 0 {
+		t.Errorf("while switched off: %+v", got)
+	}
+}
+
 func TestLeavingBeforeTheStart(t *testing.T) {
 	a := newApp(t)
 	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
