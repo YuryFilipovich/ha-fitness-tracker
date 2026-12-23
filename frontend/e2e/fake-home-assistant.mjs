@@ -39,6 +39,33 @@ function snapshot() {
   }
 }
 
+const places = [
+  { name: 'Gdynia', display_name: 'Gdynia, Pomeranian Voivodeship, Poland', lat: '54.5164', lon: '18.5403' },
+  { name: 'Karlskrona', display_name: 'Karlskrona, Blekinge County, Sweden', lat: '56.1612', lon: '15.5869' },
+]
+/** Straight lines on land with a ferry between them, packed like the real server does. */
+function wayBetween(ends) {
+  const [from, to] = ends.split(';').map((p) => p.split(',').map(Number))
+  const pack = (points) => {
+    let [text, last] = ['', [0, 0]]
+    for (const p of points)
+      for (const k of [1, 0]) {
+        let d = Math.round(p[k] * 1e6) - last[k]
+        last[k] += d
+        for (d = d < 0 ? ~(d << 1) : d << 1; d >= 32; d >>>= 5) text += String.fromCharCode((d & 31 | 32) + 63)
+        text += String.fromCharCode(d + 63)
+      }
+    return text
+  }
+  const part = (t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]
+  const step = (mode, a, b) => ({ mode, geometry: pack([part(a), part((a + b) / 2), part(b)]) })
+  return {
+    code: 'Ok',
+    waypoints: [{ location: from }, { location: to }],
+    routes: [{ legs: [{ steps: [step('walking', 0, 0.1), step('ferry', 0.1, 0.8), step('walking', 0.8, 1)] }] }],
+  }
+}
+
 http
   .createServer((req, res) => {
     if (req.url === '/ready') return res.end('ok')
@@ -67,6 +94,11 @@ const taken = { states: {}, notifications: [] }
 
 http
   .createServer((req, res) => {
+    // Stands in for the public servers that find places and ways (options.json).
+    const outside = new URL(req.url, 'http://x')
+    if (/^\/(places|foot)\//.test(outside.pathname) && req.headers.authorization) return res.writeHead(500).end('the token went outside')
+    if (outside.pathname === '/places/search') return res.end(JSON.stringify(places.filter((p) => p.name.toLowerCase() === outside.searchParams.get('q'))))
+    if (outside.pathname.startsWith('/foot/route/v1/foot/')) return res.end(JSON.stringify(wayBetween(outside.pathname.split('/').at(-1))))
     if (req.headers.authorization !== `Bearer ${TOKEN}`) return res.writeHead(401).end()
     if (req.method === 'POST' && req.url === '/core/api/template') return res.end(JSON.stringify(snapshot()))
     if (req.url === '/core/api/services') return res.end(JSON.stringify([{ domain: 'notify', services: { notify: {}, mobile_app_example_phone: {} } }]))

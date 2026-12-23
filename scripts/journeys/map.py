@@ -35,6 +35,18 @@ def lines(g):
 def polys(g): return [x for x in shapely.get_parts(shapely.get_parts(np.atleast_1d(g))) if x.geom_type=='Polygon' and not x.is_empty]
 def rings(p): return [p.exterior]+list(p.interiors)
 def way(r):
+    # a route around the world is kept in several parts, with a "ship" before those that begin across the water
+    parts=json.load(open('work/parts.json')).get(r) if os.path.exists('work/parts.json') else None
+    if not parts: return *way1(r),V[r],[]
+    xy=[];M=[];ends=[];vias=[];ships=[];tot=0.0;n=0;full=0
+    for name,ship in parts:
+        a,m,e,k=way1(name); full+=k
+        if vias and not ship: a,m=a[1:],m[1:]; e=e[1:]; vias=vias+V[name][1:]
+        else: vias=vias+V[name]
+        if ship: ships.append(n)
+        xy.append(a); M.append(m+tot); ends+=[x+tot for x in e]; n+=len(a); tot=ends[-1]
+    return np.vstack(xy),np.concatenate(M),ends,full,vias,ships
+def way1(r):
     legs=[np.array(l) for l in json.load(open(f'work/route-{r}.json'))]; vias=V[r]
     # a side trip into a town that is no milestone is left out
     pts=[legs[0]]
@@ -100,12 +112,15 @@ def places(b,stops=()):
         if name: o.append((float(PX[j]),float(PY[j]),name,{'city':0,'town':1,'village':2}[c],p or 0))
     return o
 def main(r):
-    t0=time.time(); xy,m,ends,nfull=way(r); vias=V[r]; name,about,facts=T[r]; keys=list(facts); d=f'{OUT}/{r}'
-    shutil.rmtree(d,ignore_errors=True); os.makedirs(d); stops=[]
+    t0=time.time(); xy,m,ends,nfull,vias,ships=way(r); name,about,facts=T[r]; keys=list(facts); d=f'{OUT}/{r}'
+    os.makedirs(d,exist_ok=True); stops=[]
     mi=[i for i,v in enumerate(vias) if v[1]]
     for n,(i,key) in enumerate(zip(mi,keys)):
         stops.append({'name':key.split('#')[0],'at':round(ends[i]),'about':facts[key]})
     L=ends[-1]; stops[-1]['at']=round(L)
+    # past 180 degrees the numbers go on, so that the line does not jump back
+    land=xy.copy(); xy[1:,0]+=np.cumsum(-360*np.round(np.diff(xy[:,0])/360))
+    around=np.ptp(xy[:,0])>180
     # drawing for the list
     y=np.degrees(np.log(np.tan(np.pi/4+np.radians(xy[:,1])/2))); x=xy[:,0]; w=max(np.ptp(x),np.ptp(y))
     s=shapely.get_coordinates(shapely.LineString(np.c_[(x-x.min()+(w-np.ptp(x))/2)/w,1-(y-y.min()+(w-np.ptp(y))/2)/w]).simplify(0.006)).round(3)
@@ -113,22 +128,25 @@ def main(r):
     cx,cy=(x.min()+x.max())/2,(y.min()+y.max())/2; h=max(np.ptp(x),np.ptp(y))*1.15+.15
     unm=lambda v:math.degrees(2*math.atan(math.exp(math.radians(v)))-math.pi/2)
     hx=max(h,np.ptp(x)*.9,1.4*np.ptp(y)); hy=max(np.ptp(y)*.8,np.ptp(x)*1.65,h*.8)  # a phone held upright is more than twice as high as wide
-    b=[cx-hx,unm(cy-hy),cx+hx,unm(cy+hy)]; B=base(b,r)
-    big=sorted(places(b),key=lambda p:-p[4]); near=[]
+    b=[cx-hx,unm(cy-hy),cx+hx,unm(cy+hy)]; B=None if around else base(b,r)
+    big=[] if around else sorted(places(b),key=lambda p:-p[4]); near=[]
     for p in big:  # well-spread large towns
         if p[4]<(20000 if hx<4 else 100000) or len(near)>90: break
         if all(math.hypot((p[0]-n[0])*math.cos(math.radians(p[1])),p[1]-n[1])>hx/14 for n in near): near.append(p)
     # the detailed map along the way
     k=math.cos(math.radians(xy[:,1].mean()))
-    line=shapely.LineString(np.c_[xy[:,0],xy[:,1]]).simplify(.002)
     parts=[]
-    c=np.asarray(line.coords)
-    for a in range(0,len(c)-1,40):  # the scale changes from south to north
-        q=c[a:a+41]; kk=math.cos(math.radians(q[:,1].mean())); g=shapely.LineString(np.c_[q[:,0]*kk,q[:,1]]).buffer(HALF/111200,quad_segs=8)
-        parts.append(shapely.transform(g,lambda z,kk=kk:np.c_[z[:,0]/kk,z[:,1]]))
+    for piece in np.split(land,ships):
+        c=np.asarray(shapely.LineString(piece).simplify(.002).coords)
+        for a in range(0,len(c)-1,40):  # the scale changes from south to north
+            q=c[a:a+41]; kk=math.cos(math.radians(q[:,1].mean())); g=shapely.LineString(np.c_[q[:,0]*kk,q[:,1]]).buffer(HALF/111200,quad_segs=8)
+            parts.append(shapely.transform(g,lambda z,kk=kk:np.c_[z[:,0]/kk,z[:,1]]))
     rib=shapely.union_all(parts).simplify(.002); shapely.prepare(rib)
     x0,y0,x1,y1=rib.bounds; cells=[(i,j) for i in range(math.floor(x0/CELL[0]),math.ceil(x1/CELL[0])) for j in range(math.floor(y0/CELL[1]),math.ceil(y1/CELL[1])) if rib.intersects(shapely.box(i*CELL[0],j*CELL[1],(i+1)*CELL[0],(j+1)*CELL[1]))]
-    jobs=[(kd,o) for kd in KEEP for o in IDX[kd] if o[3]-o[2]<30 and rib.intersects(shapely.box(o[2],o[4],o[3],o[5]))]
+    # MAP_PART=2/8 makes the second eighth of the pieces, because all at once need much memory
+    n_,of=map(int,os.environ.get('MAP_PART','1/1').split('/')); every=cells; cells=sorted(cells)[len(cells)*(n_-1)//of:len(cells)*n_//of]
+    rib=rib.intersection(shapely.union_all([shapely.box(i*CELL[0]-1e-3,j*CELL[1]-1e-3,(i+1)*CELL[0]+1e-3,(j+1)*CELL[1]+1e-3) for i,j in cells])); shapely.prepare(rib); x0,y0,x1,y1=rib.bounds
+    jobs=[(kd,o) for kd in KEEP for o in IDX[kd] if rib.intersects(shapely.box(o[2],o[4],o[3],o[5]))]
     with cf.ProcessPoolExecutor(2) as pool: got=list(pool.map(load,jobs,chunksize=4))
     D={}
     for kd in KEEP:
@@ -180,7 +198,9 @@ def main(r):
            'main':main_,'primary':prim,'secondary':sec,
            'places':[[round(p[0],4),round(p[1],4),p[2],p[3],p[4]] for p in sorted(ps,key=lambda p:(p[3],-p[4]))]}
         s_=json.dumps(o,ensure_ascii=False,separators=(',',':')); open(f'{d}/{i}_{j}.json','w').write(s_); size+=len(s_.encode()); done.append(f'{i}_{j}')
+    if of>1: done=[f'{i}_{j}' for i,j in every]
     W={'points':enc_way(xy,m),'cell':CELL,'cells':done,'box':[round(z,3) for z in b],'map':B,'cities':[[round(p[0],3),round(p[1],3),p[2]] for p in near]}
+    if around: del W['map'],W['cities']; W['ships']=ships; W['box']=[round(z,3) for z in (x.min(),xy[:,1].min(),x.max(),xy[:,1].max())]
     s1=json.dumps(W,ensure_ascii=False,separators=(',',':')); open(f'{d}/way.json','w').write(s1)
     R={'id':r,'name':name,'about':about,'length':round(L),'shape':s.tolist(),'stops':stops}
     json.dump(R,open(f'{d}/route.json','w'),ensure_ascii=False,indent=1)

@@ -1,10 +1,10 @@
 import { api } from '../api'
 
-export type Walker = { person_id: number; status: 'invited' | 'walking' | 'left'; metres: number; today: number }
+export type Walker = { person_id: number; status: 'invited' | 'walking' | 'left'; metres: number; today: number; finished: string | null }
 export type Journey = {
   id: number
   route: string
-  kind: 'solo' | 'household'
+  kind: 'solo' | 'household' | 'race'
   from: string
   state: 'upcoming' | 'walking' | 'finished'
   status: 'invited' | 'walking' | 'left'
@@ -27,40 +27,64 @@ export type Journeys = {
   usual: number
   members: { id: number; name: string; colour: string }[]
   journeys: Journey[]
+  /** Made by people themselves. */
+  routes: Route[]
+  /** The servers outside the home that find places and ways. Empty if that is turned off. */
+  search: string[]
 }
 export type Stop = { name: string; at: number; about: string }
-export type Route = { id: string; name: string; about: string; length: number; shape: [number, number][]; stops: Stop[] }
+export type Route = {
+  id: string
+  name: string
+  about: string
+  length: number
+  shape: [number, number][]
+  stops: Stop[]
+  /** Made by someone in the app, by the person who asks, and on a journey. */
+  own?: boolean
+  mine?: boolean
+  used?: boolean
+}
 
 /** Numbers as the server keeps them: x and y, each as the difference to the point before. */
 type Packed = number[]
+type PackedMap = { land: Packed[][]; lakes: Packed[][]; rivers: Packed[]; borders: Packed[] }
 type PackedWay = {
   points: Packed // x, y and metres from the start
-  cell: [number, number]
-  cells: string[]
+  /** The points that are reached by ship from the point before. */
+  ships?: number[]
+  /** The detailed map along the way, which own routes do not have. */
+  cell?: [number, number]
+  cells?: string[]
   box: [number, number, number, number]
-  map: { land: Packed[][]; lakes: Packed[][]; rivers: Packed[]; borders: Packed[]; countries: [string, number, number][] }
-  cities: [number, number, string][]
+  /** Without these the route is shown on the map of the world. */
+  map?: PackedMap & { countries: [string, number, number][] }
+  cities?: [number, number, string][]
 }
+type PackedWorld = PackedMap & { step: number; cells: string[]; countries: [string, number, number][]; cities: [number, number, string, number][] }
+type PackedArea = PackedMap & { cities: [number, number, string, number][] }
 type PackedPiece = Record<'edge' | 'rivers' | 'main' | 'primary' | 'secondary', Packed[]> &
   Record<'forest' | 'town' | 'water', Packed[][]> & { places: [number, number, string, number, number][] }
 
 /** A name on the map. The lower the rank, the more important. */
 export type Label = { x: number; y: number; name: string; rank: number }
-export type Way = {
+export type Base = { land: Path2D; lakes: Path2D; rivers: Path2D; borders: Path2D; cities: Label[] }
+export type Way = Omit<Base, 'cities'> & {
   x: Float64Array
   y: Float64Array
   /** Metres from the start to each point, measured along the real roads. */
   at: Float64Array
+  ships: number[]
   cell: [number, number]
   cells: string[]
   box: { left: number; right: number; bottom: number; top: number }
-  land: Path2D
-  lakes: Path2D
-  rivers: Path2D
-  borders: Path2D
+  /** Set if the map is the one of the whole world, which repeats to the east and west. */
+  world: World | null
   countries: Label[]
   cities: Label[]
 }
+/** A closer look at the world, in squares of `step` degrees. */
+export type World = { step: number; cells: string[] }
 export type Piece = Record<'edge' | 'forest' | 'town' | 'water' | 'rivers' | 'main' | 'primary' | 'secondary', Path2D> & {
   places: Label[]
 }
@@ -134,19 +158,51 @@ export function place(way: Pick<Way, 'x' | 'y' | 'at'>, metres: number): { x: nu
   return { x: way.x[i] + (way.x[i + 1] - way.x[i]) * share, y: way.y[i] + (way.y[i + 1] - way.y[i]) * share }
 }
 
-/** The part of the way between two distances. Points closer than `gap` metres are left out. */
-export function stretch(way: Way, from: number, to: number, gap = 0): Path2D {
+/** The part of the way between two distances. Points closer than `gap` metres are left out. Crossings are not drawn. */
+export function stretch(way: Pick<Way, 'x' | 'y' | 'at' | 'ships'>, from: number, to: number, gap = 0): Path2D {
   const path = new Path2D()
   const [a, b] = [place(way, from), place(way, to)]
   path.moveTo(a.x, a.y)
   let last = from
-  for (let i = pointBefore(way.at, from) + 1; i < way.at.length && way.at[i] < to; i++) {
+  const ships = new Set(way.ships)
+  for (let i = pointBefore(way.at, from) + 1; i < way.at.length && way.at[i] <= to; i++) {
+    if (ships.has(i)) {
+      path.lineTo(way.x[i - 1], way.y[i - 1])
+      path.moveTo(way.x[i], way.y[i])
+      last = way.at[i]
+      continue
+    }
     if (way.at[i] - last < gap) continue
     path.lineTo(way.x[i], way.y[i])
     last = way.at[i]
   }
   path.lineTo(b.x, b.y)
   return path
+}
+
+/** The crossings. */
+export function crossings(way: Pick<Way, 'x' | 'y' | 'ships'>): Path2D {
+  const path = new Path2D()
+  for (const i of way.ships) {
+    path.moveTo(way.x[i - 1], way.y[i - 1])
+    path.lineTo(way.x[i], way.y[i])
+  }
+  return path
+}
+
+/** Whether a stop is reached by ship from the one before, without walking. */
+export const byShip = (way: Pick<Way, 'at' | 'ships'>, stops: Stop[], index: number) =>
+  index > 0 && stops[index].at === stops[index - 1].at && way.ships.some((i) => Math.abs(way.at[i] - stops[index].at) < 1)
+
+/** The place at a distance. A port has the same distance as the one across the water, and this is the port on the near side. */
+export function nearSide(way: Pick<Way, 'x' | 'y' | 'at' | 'ships'>, metres: number): { x: number; y: number } {
+  const ship = way.ships.find((i) => Math.abs(way.at[i] - metres) < 1)
+  return ship === undefined ? place(way, metres) : { x: way.x[ship - 1], y: way.y[ship - 1] }
+}
+
+/** Where a stop is on the map, on its own side of the water. */
+export function stopPlace(way: Pick<Way, 'x' | 'y' | 'at' | 'ships'>, stops: Stop[], index: number): { x: number; y: number } {
+  return byShip(way, stops, index) ? place(way, stops[index].at) : nearSide(way, stops[index].at)
 }
 
 /** Kept until the page is closed. A failed answer is asked for again next time. */
@@ -166,20 +222,53 @@ function once<T>(load: (key: string) => Promise<T>) {
 const all = once(() => api<Route[]>('api/journey-routes'))
 export const loadRoutes = () => all('')
 
-export const loadWay = once(async (route: string): Promise<Way> => {
-  const w = await api<PackedWay>(`api/journey-routes/${route}/way`)
+const base = (map: PackedMap): Omit<Base, 'cities'> => ({
+  land: areas(map.land, 1000),
+  lakes: areas(map.lakes, 1000),
+  rivers: draw(map.rivers, 1000, false),
+  borders: draw(map.borders, 1000, false),
+})
+const named = (list: [string, number, number][]) => list.map(([name, x, y]) => ({ x, y: mercator(y), name, rank: 0 }))
+/** The largest city first, whatever part of the map it comes from. */
+const cities = (list: [number, number, string, number][]) => list.map(([x, y, name, people]) => ({ x, y: mercator(y), name, rank: -people }))
+
+const world = once(async () => {
+  const w = await api<PackedWorld>('api/journey-routes/world/way')
+  return { ...base(w), world: { step: w.step, cells: w.cells }, countries: named(w.countries), cities: cities(w.cities) }
+})
+/** A piece of the world by its name, such as "1_5". */
+export const loadArea = once(async (name: string): Promise<Base> => {
+  const a = await api<PackedArea>(`api/journey-routes/world/${name}`)
+  return { ...base(a), cities: cities(a.cities) }
+})
+
+/** The map around a route that has none of its own: enough for any shape of screen. */
+export function room([left, bottom, right, top]: [number, number, number, number]): Way['box'] {
+  const [low, high] = [mercator(bottom), mercator(top)]
+  const [w, h] = [right - left, high - low]
+  const size = Math.max(w, h) * 1.15 + 0.15
+  // Around the world a second copy of everything would only confuse.
+  const x = w > 180 ? w * 0.55 : Math.max(size, w * 0.9, 1.4 * h)
+  const y = w > 180 ? w * 1.2 : Math.max(h * 0.8, w * 1.65, size * 0.8)
+  return { left: (left + right) / 2 - x, right: (left + right) / 2 + x, bottom: (low + high) / 2 - y, top: (low + high) / 2 + y }
+}
+
+/** Where the way of a route is found. Own routes are only shown to those who may see them. */
+export const wayPath = (route: string, person: number) =>
+  route.startsWith('own-') ? `api/people/${person}/journey-routes/${route.slice(4)}/way` : `api/journey-routes/${route}/way`
+
+export const loadWay = once(async (path: string): Promise<Way> => {
+  const w = await api<PackedWay>(path)
+  const way = { ...unpackWay(w.points), ships: w.ships ?? [], cell: w.cell ?? [1, 1], cells: w.cells ?? [] }
+  if (!w.map) return { ...way, box: room(w.box), ...(await world('')) }
   const [left, bottom, right, top] = w.box
   return {
-    ...unpackWay(w.points),
-    cell: w.cell,
-    cells: w.cells,
+    ...way,
     box: { left, right, bottom: mercator(bottom), top: mercator(top) },
-    land: areas(w.map.land, 1000),
-    lakes: areas(w.map.lakes, 1000),
-    rivers: draw(w.map.rivers, 1000, false),
-    borders: draw(w.map.borders, 1000, false),
-    countries: w.map.countries.map(([name, x, y]) => ({ x, y: mercator(y), name, rank: 0 })),
-    cities: w.cities.map(([x, y, name], rank) => ({ x, y: mercator(y), name, rank })),
+    ...base(w.map),
+    world: null,
+    countries: named(w.map.countries),
+    cities: (w.cities ?? []).map(([x, y, name], rank) => ({ x, y: mercator(y), name, rank })),
   }
 })
 
@@ -200,8 +289,11 @@ export const loadPiece = once(async (key: string): Promise<Piece> => {
   }
 })
 
+/** A longitude between -180 and 180 degrees. Around the world they go on. */
+export const wrap = (x: number) => x - 360 * Math.floor((x + 180) / 360)
+
 export const pieceAt = (way: Pick<Way, 'cell'>, x: number, y: number) =>
-  `${Math.floor(x / way.cell[0])}_${Math.floor(latitude(y) / way.cell[1])}`
+  `${Math.floor(wrap(x) / way.cell[0])}_${Math.floor(latitude(y) / way.cell[1])}`
 
 /** The nearest city, town or village within 4 km. A town counts from a little further than a village. */
 export function nearby(places: Label[], at: { x: number; y: number }): string | null {
@@ -209,7 +301,7 @@ export function nearby(places: Label[], at: { x: number; y: number }): string | 
   let best = 4000
   let name = null
   for (const p of places) {
-    const metres = Math.hypot(p.x - at.x, p.y - at.y) * unit * (p.rank < 100 ? 0.4 : p.rank < 200 ? 0.6 : 1)
+    const metres = Math.hypot(wrap(p.x - at.x), p.y - at.y) * unit * (p.rank < 100 ? 0.4 : p.rank < 200 ? 0.6 : 1)
     if (metres < best) {
       best = metres
       name = p.name
@@ -223,6 +315,30 @@ export function between(stops: Stop[], metres: number): { last: Stop; next: Stop
   let index = 0
   while (index + 1 < stops.length && stops[index + 1].at <= metres) index++
   return { last: stops[index], next: stops[index + 1] ?? null, index }
+}
+
+/** The people in a race, the first one first. Whoever arrives on the same day shares a place. */
+export function ranking(people: Walker[]): (Walker & { rank: number })[] {
+  const order = (a: Walker, b: Walker) =>
+    a.finished && b.finished ? a.finished.localeCompare(b.finished) : a.finished ? -1 : b.finished ? 1 : b.metres - a.metres
+  const list = people.filter((p) => p.status !== 'invited').toSorted(order)
+  return list.map((p) => ({ ...p, rank: list.findIndex((q) => order(p, q) === 0) + 1 }))
+}
+export const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`
+
+export type Pass = { km: number; lat: number; lon: number }
+/** The question for a language model. It names places by where they are, because it knows that better than distances along a way. */
+export function prompt(start: string, end: string, length: number, along: Pass[]): string {
+  const count = Math.min(25, Math.max(4, Math.round(length / 40_000)))
+  return `I am walking a virtual journey on foot from ${start} to ${end}. The route is ${Math.round(length / 1000)} km long and passes these points (kilometres from the start: latitude, longitude):
+${along.map((p) => `${p.km} km: ${p.lat}, ${p.lon}`).join('\n')}
+
+Suggest about ${count} milestones for me, in the order I reach them. They can be towns, sights or natural places. Each one must lie on this route or at most a few kilometres from it, and they should be spread evenly. Leave out the start and the end.
+
+For each milestone give its name, its latitude and longitude in decimal degrees, and one or two short sentences in English, at most 200 characters, with something interesting about it. Use only facts you are sure of.
+
+Answer only with JSON in exactly this form, without any other text:
+[{"name": "Example", "lat": 50.12, "lon": 19.34, "about": "What is interesting here."}]`
 }
 
 /** Never 100% before the end. */

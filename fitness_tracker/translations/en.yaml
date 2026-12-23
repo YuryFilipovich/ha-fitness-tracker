@@ -5,3 +5,20 @@ configuration:
       Each person can change the look of the app for themselves in its Settings.
       Turn this off and restart the app to show everyone the default look. Saved
       CSS is kept.
+  route_search:
+    name: Search for own routes
+    description: >-
+      Lets people make a route for a virtual journey between two places. Only
+      when someone presses the buttons for it, the two servers below get the
+      places. Turn this off and restart the app, and nothing is ever asked.
+      Routes can still be made from GPX files.
+  place_server:
+    name: Server for places
+    description: >-
+      A Nominatim server. The public one is run by the OpenStreetMap Foundation
+      and allows up to one search a second.
+  route_server:
+    name: Server for ways on foot
+    description: >-
+      An OSRM server with a profile for people on foot. The public one is run by
+      FOSSGIS, the German OpenStreetMap association.

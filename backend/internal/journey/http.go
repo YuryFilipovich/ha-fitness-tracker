@@ -26,23 +26,26 @@ type walker struct {
 	Status   string  `json:"status"` // invited, walking or left
 	Metres   float64 `json:"metres"`
 	Today    float64 `json:"today"`
+	Finished *string `json:"finished"` // in a race, the day this person arrived
 }
 
 type journey struct {
-	ID        int64    `json:"id"`
-	Route     string   `json:"route"`
-	Kind      string   `json:"kind"` // solo or household
-	From      string   `json:"from"`
-	State     string   `json:"state"`  // upcoming, walking or finished
-	Status    string   `json:"status"` // the person's own: invited, walking or left
-	CreatedBy *int64   `json:"created_by"`
-	Metres    float64  `json:"metres"`
-	Today     float64  `json:"today"`
-	Finished  *string  `json:"finished"`
-	Reached   []string `json:"reached"` // the day of each stop passed, without the start
-	Usual     float64  `json:"usual"`   // metres a day of everyone who takes part
-	Arrival   *string  `json:"arrival"` // at the usual pace
-	People    []walker `json:"people"`
+	ID        int64  `json:"id"`
+	Route     string `json:"route"`
+	Kind      string `json:"kind"` // solo, household or race
+	From      string `json:"from"`
+	State     string `json:"state"`  // upcoming, walking or finished
+	Status    string `json:"status"` // the person's own: invited, walking or left
+	CreatedBy *int64 `json:"created_by"`
+	// The distance and everything that follows from it is everyone's together, and in
+	// a race the person's own.
+	Metres   float64  `json:"metres"`
+	Today    float64  `json:"today"`
+	Finished *string  `json:"finished"`
+	Reached  []string `json:"reached"` // the day of each stop passed, without the start
+	Usual    float64  `json:"usual"`   // metres a day of everyone who takes part
+	Arrival  *string  `json:"arrival"` // at the usual pace
+	People   []walker `json:"people"`
 	// Others is what people walked who no longer take part in the household.
 	Others float64 `json:"others"`
 }
@@ -58,11 +61,17 @@ type answer struct {
 	// someone who does not take part in the household.
 	Members  []member  `json:"members"`
 	Journeys []journey `json:"journeys"`
+	// Routes are the ones people made that this person can see.
+	Routes []Route `json:"routes"`
+	// Search holds the names of the outside servers that find places and ways. Empty
+	// if the search is turned off.
+	Search []string `json:"search"`
 }
 
 type handler struct {
-	db  *sql.DB
-	now func() time.Time
+	db      *sql.DB
+	now     func() time.Time
+	outside *Services
 }
 
 // Register adds the journey routes.
@@ -74,8 +83,21 @@ type handler struct {
 //	POST   /api/people/{person}/journeys
 //	PUT    /api/people/{person}/journeys/{id}   {"accept": true}, or false to decline or leave
 //	DELETE /api/people/{person}/journeys/{id}   only by whoever created it
-func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
-	h := handler{db, now}
+//
+// People can make their own routes. These two ask servers outside the home:
+//
+//	POST   /api/people/{person}/journey-places  {"text": "Vienna"}
+//	POST   /api/people/{person}/journey-routes  {"key": "…", "start": {…}, "end": {…}}
+//
+// These do not:
+//
+//	POST   /api/people/{person}/journey-files?key=…&start=…&end=…   a GPX file
+//	GET    /api/people/{person}/journey-routes/{id}/way
+//	POST   /api/people/{person}/journey-routes/{id}/milestones      {"text": "…"}, saves nothing
+//	PUT    /api/people/{person}/journey-routes/{id}                 {"name": "…", "stops": […]}
+//	DELETE /api/people/{person}/journey-routes/{id}
+func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time, outside *Services) {
+	h := handler{db, now, outside}
 	mux.HandleFunc("GET /api/journey-routes", func(w http.ResponseWriter, r *http.Request) {
 		web.JSONIfChanged(w, r, Routes)
 	})
@@ -85,6 +107,13 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	mux.HandleFunc("POST /api/people/{person}/journeys", h.create)
 	mux.HandleFunc("PUT /api/people/{person}/journeys/{id}", h.reply)
 	mux.HandleFunc("DELETE /api/people/{person}/journeys/{id}", h.remove)
+	mux.HandleFunc("POST /api/people/{person}/journey-places", h.places)
+	mux.HandleFunc("POST /api/people/{person}/journey-routes", h.findRoute)
+	mux.HandleFunc("POST /api/people/{person}/journey-files", h.upload)
+	mux.HandleFunc("GET /api/people/{person}/journey-routes/{id}/way", h.ownWay)
+	mux.HandleFunc("POST /api/people/{person}/journey-routes/{id}/milestones", h.milestones)
+	mux.HandleFunc("PUT /api/people/{person}/journey-routes/{id}", h.changeRoute)
+	mux.HandleFunc("DELETE /api/people/{person}/journey-routes/{id}", h.removeRoute)
 }
 
 func (h handler) get(w http.ResponseWriter, r *http.Request) {
@@ -102,7 +131,7 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 
 func (h handler) build(r *http.Request, person int64) (*answer, error) {
 	ctx, today := r.Context(), day.Of(h.now())
-	a := &answer{Today: today, Members: []member{}, Journeys: []journey{}}
+	a := &answer{Today: today, Members: []member{}, Journeys: []journey{}, Routes: []Route{}, Search: h.outside.hosts()}
 	var err error
 	if a.MayChange, err = people.MayDecide(r, h.db, person); err != nil {
 		return nil, err
@@ -119,7 +148,12 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 	if joined {
 		a.Members = members
 	}
-	if a.Journeys, err = h.journeys(ctx, person, joined, a.On); err != nil {
+	routes, own, err := h.known(ctx, person, a.MayChange)
+	if err != nil {
+		return nil, err
+	}
+	a.Routes = own
+	if a.Journeys, err = h.journeys(ctx, person, joined, a.On, routes); err != nil {
 		return nil, err
 	}
 	if !a.On && len(a.Journeys) == 0 {
@@ -156,8 +190,16 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 	a.Usual = metres(usual(days[person], today))
 	for i := range a.Journeys {
 		j := &a.Journeys[i]
-		route, _ := find(j.Route)
-		c := follow(route, today, spans[j.ID], days)
+		route := routes[j.Route]
+		alone := func(id int64) course {
+			return follow(route, today, slices.DeleteFunc(slices.Clone(spans[j.ID]), func(s span) bool { return s.Person != id }), days)
+		}
+		var c course
+		if j.Kind == "race" {
+			c = alone(person)
+		} else {
+			c = follow(route, today, spans[j.ID], days)
+		}
 		j.State = "walking"
 		if today < j.From {
 			j.State = "upcoming"
@@ -172,6 +214,17 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 		j.Others = j.Metres
 		for k := range j.People {
 			p := &j.People[k]
+			if j.Kind == "race" {
+				own := alone(p.PersonID)
+				p.Metres, p.Today = metres(own.Total), metres(own.Today)
+				if own.Finished != "" {
+					p.Finished = &own.Finished
+				}
+				if p.PersonID == person {
+					j.Usual, j.Others = usual(days[person], today), 0
+				}
+				continue
+			}
 			p.Metres, p.Today = metres(c.ByPerson[p.PersonID]), metres(c.OfToday[p.PersonID])
 			j.Others -= p.Metres
 			if p.Status == "walking" {
@@ -222,9 +275,9 @@ func (h handler) members(ctx context.Context) ([]member, error) {
 // Invitations are shown even to someone who has not turned journeys on, because
 // otherwise nobody could answer them. Household journeys need the household, and
 // name only people who still take part in it.
-func (h handler) journeys(ctx context.Context, person int64, joined, on bool) ([]journey, error) {
+func (h handler) journeys(ctx context.Context, person int64, joined, on bool, routes map[string]Route) ([]journey, error) {
 	rows, err := h.db.QueryContext(ctx, `
-		SELECT j.id, j.route, j.kind, j.first_day, j.created_by, me.status, p.person_id, p.status
+		SELECT j.id, j.route, CASE WHEN j.race THEN 'race' ELSE j.kind END, j.first_day, j.created_by, me.status, p.person_id, p.status
 		  FROM journeys j
 		  JOIN journey_people me ON me.journey_id = j.id AND me.person_id = ?1 AND me.status <> 'declined'
 		  JOIN journey_people p ON p.journey_id = j.id AND p.status <> 'declined'
@@ -242,7 +295,7 @@ func (h handler) journeys(ctx context.Context, person int64, joined, on bool) ([
 		if err := rows.Scan(&j.ID, &j.Route, &j.Kind, &j.From, &j.CreatedBy, &j.Status, &p.PersonID, &p.Status); err != nil {
 			return nil, err
 		}
-		if _, known := find(j.Route); !known {
+		if _, known := routes[j.Route]; !known {
 			continue
 		}
 		if len(list) == 0 || list[len(list)-1].ID != j.ID {
@@ -335,7 +388,8 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 		web.ServerError(w, err)
 		return
 	}
-	_, known := find(in.Route)
+	known := slices.ContainsFunc(append(a.Routes, Routes...), func(r Route) bool { return r.ID == in.Route })
+	shared := in.Kind == "household" || in.Kind == "race"
 	slices.Sort(in.People)
 	in.People = slices.Compact(in.People)
 	stranger := func(id int64) bool {
@@ -349,19 +403,19 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 		problem = "Turn on virtual journeys in Settings first."
 	case !known:
 		problem = "Choose a route."
-	case in.Kind != "solo" && in.Kind != "household":
-		problem = "Choose whether you walk alone or together."
+	case in.Kind != "solo" && !shared:
+		problem = "Choose whether you walk alone, together or in a race."
 	case !day.Valid(in.From):
 		problem = "Choose the first day."
 	case in.From > addDays(a.Today, 366):
 		problem = "A journey can start up to a year from now."
 	case in.Kind == "solo" && len(in.People) > 0:
 		problem = "Only a shared journey has other people."
-	case in.Kind == "household" && len(a.Members) == 0:
+	case shared && len(a.Members) == 0:
 		problem = "Turn on comparing in Settings first."
-	case in.Kind == "household" && in.From < a.Today:
+	case shared && in.From < a.Today:
 		problem = "A shared journey can start today at the earliest."
-	case in.Kind == "household" && len(in.People) == 0:
+	case shared && len(in.People) == 0:
 		problem = "Choose at least one other person."
 	case slices.ContainsFunc(in.People, stranger):
 		problem = "Someone you chose no longer takes part. Open the form again."
@@ -373,8 +427,8 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err = h.change(r.Context(), func(tx *sql.Tx) error {
-		res, err := tx.Exec(`INSERT INTO journeys (route, kind, first_day, created_by, client_key) VALUES (?, ?, ?, ?, ?)
-			ON CONFLICT (client_key) DO NOTHING`, in.Route, in.Kind, in.From, person, in.Key)
+		res, err := tx.Exec(`INSERT INTO journeys (route, kind, race, first_day, created_by, client_key) VALUES (?, ?, ?, ?, ?, ?)
+			ON CONFLICT (client_key) DO NOTHING`, in.Route, map[bool]string{false: "solo", true: "household"}[shared], in.Kind == "race", in.From, person, in.Key)
 		if err != nil {
 			return err
 		}
@@ -408,10 +462,11 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 var another = map[string]string{
 	"solo":      "You are already on a journey of your own. Finish or delete it first.",
 	"household": "You are already on a shared journey. Finish or leave it first.",
+	"race":      "You are already in a race. Finish or leave it first.",
 }
 
 // busy reports whether someone is on an unfinished journey of a kind. One of each
-// is allowed: both move with the same steps.
+// is allowed: all move with the same steps.
 func busy(list []journey, kind string) bool {
 	return slices.ContainsFunc(list, func(j journey) bool {
 		return j.Kind == kind && j.Status == "walking" && j.State != "finished"
@@ -443,7 +498,7 @@ func (h handler) reply(w http.ResponseWriter, r *http.Request) {
 		web.ServerError(w, err)
 		return
 	}
-	i := slices.IndexFunc(list, func(j journey) bool { return j.ID == id && j.Kind == "household" })
+	i := slices.IndexFunc(list, func(j journey) bool { return j.ID == id && j.Kind != "solo" })
 	switch {
 	case i < 0:
 		web.Error(w, http.StatusNotFound, "This journey no longer exists.")
@@ -451,8 +506,8 @@ func (h handler) reply(w http.ResponseWriter, r *http.Request) {
 	case *in.Accept && list[i].Status != "walking" && list[i].State == "finished":
 		web.Error(w, http.StatusConflict, "This journey has already reached its end.")
 		return
-	case *in.Accept && list[i].Status != "walking" && busy(list, "household"):
-		web.Error(w, http.StatusConflict, another["household"])
+	case *in.Accept && list[i].Status != "walking" && busy(list, list[i].Kind):
+		web.Error(w, http.StatusConflict, another[list[i].Kind])
 		return
 	}
 	err = h.change(r.Context(), func(tx *sql.Tx) error {
@@ -469,6 +524,14 @@ func (h handler) reply(w http.ResponseWriter, r *http.Request) {
 		}
 		if _, err := tx.Exec(`INSERT INTO journey_settings (person_id, wanted) VALUES (?, 1)
 			ON CONFLICT (person_id) DO UPDATE SET wanted = 1`, person); err != nil {
+			return err
+		}
+		if list[i].Kind == "race" {
+			// Everyone in a race starts on the same day, whenever they answer.
+			if _, err := tx.Exec(`DELETE FROM journey_walks WHERE journey_id = ? AND person_id = ?`, id, person); err != nil {
+				return err
+			}
+			_, err = tx.Exec(`INSERT INTO journey_walks VALUES (?, ?, ?, NULL)`, id, person, list[i].From)
 			return err
 		}
 		// Back on the day of leaving: that day must not count twice.
@@ -495,7 +558,11 @@ func (h handler) journeysOf(r *http.Request, person int64) ([]journey, error) {
 	if err != nil || a.On {
 		return a.journeys(), err
 	}
-	all, err := h.journeys(r.Context(), person, len(a.Members) > 0, true)
+	routes, _, err := h.known(r.Context(), person, true)
+	if err != nil {
+		return nil, err
+	}
+	all, err := h.journeys(r.Context(), person, len(a.Members) > 0, true, routes)
 	if err != nil {
 		return nil, err
 	}

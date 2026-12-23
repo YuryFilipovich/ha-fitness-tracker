@@ -54,7 +54,7 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	badges.Register(mux, db, now)
 	export.Register(mux, db, now)
 	goals.Register(mux, db, now)
-	journey.Register(mux, db, now)
+	journey.Register(mux, db, now, journey.NewServices("", ""))
 	body.Register(mux, db, now)
 	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)

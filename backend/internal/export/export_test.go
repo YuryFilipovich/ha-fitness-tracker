@@ -35,7 +35,7 @@ func TestExport(t *testing.T) {
 		INSERT INTO days_off VALUES (1, '2027-01-02', 'sick', '');
 		INSERT INTO runs (person_id, date, distance_m, seconds, note, client_key, created_at) VALUES
 			(1, '2027-01-01', 5250, 1800, 'cold, "icy"', 'a', '');
-		INSERT INTO journeys VALUES (1, 'warsaw-krakow', 'household', '2027-01-01', 2, 'a');
+		INSERT INTO journeys VALUES (1, 'warsaw-krakow', 'household', '2027-01-01', 2, 'a', 0);
 		INSERT INTO journey_walks VALUES (1, 1, '2027-01-02', NULL), (1, 2, '2027-01-01', NULL)`); err != nil {
 		t.Fatal(err)
 	}

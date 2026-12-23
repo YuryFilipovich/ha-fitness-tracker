@@ -2,22 +2,26 @@
   import { untrack } from 'svelte'
   import { api, explain } from '../api'
   import { addDays } from '../exercises/log'
+  import Dialog from '../Dialog.svelte'
   import Icon from '../Icon.svelte'
   import { visible, type Person } from '../people'
   import { longDate, plural, shortDate } from '../progress'
   import { daysBetween } from '../running/running'
   import { distance } from '../units.svelte'
-  import { between, duration, loadPiece, loadRoutes, loadWay, nearby, percent, pieceAt, place, seen, type Journey, type Journeys, type Route, type Way } from './journey'
+  import { between, byShip, duration, loadPiece, loadRoutes, loadWay, nearby, percent, pieceAt, place, ranking, seen, wayPath, type Journey, type Journeys, type Route, type Way } from './journey'
   import JourneyForm from './JourneyForm.svelte'
   import JourneyMap from './JourneyMap.svelte'
+  import RouteForm from './RouteForm.svelte'
   import Shape from './Shape.svelte'
 
   let { person, data, onchange }: { person: Person; data: Journeys; onchange: (d: Journeys) => void } = $props()
 
-  let routes = $state.raw<Route[]>([])
+  let prepared = $state.raw<Route[]>([])
+  const routes = $derived(prepared.length ? [...prepared, ...data.routes] : [])
   let error = $state('')
   let busy = $state(false)
   let creating = $state(false)
+  let changing = $state(false)
   let sure = $state(false)
   let chosen = $state<number | null>(null)
   let picked = $state<number | null>(null)
@@ -26,7 +30,7 @@
   async function load() {
     error = ''
     try {
-      routes = await loadRoutes()
+      prepared = await loadRoutes()
     } catch (err) {
       error = explain(err)
     }
@@ -41,13 +45,22 @@
   const shown = $derived(mine.find((j) => j.id === chosen) ?? current[0] ?? past[0])
   const route = $derived(routes.find((r) => r.id === shown?.route))
   const routeOf = (j: Journey) => routes.find((r) => r.id === j.route)
-  const canSolo = $derived(!current.some((j) => j.kind === 'solo'))
-  const canShare = $derived(data.members.length > 1 && !current.some((j) => j.kind === 'household'))
+  /** One unfinished journey of each kind is possible. */
+  const can = $derived(
+    (['solo', 'household', 'race'] as const).filter((k) => (k === 'solo' || data.members.length > 1) && !current.some((j) => j.kind === k)),
+  )
+  const how = { solo: 'alone', household: 'together', race: 'race' }
   const memberOf = (id: number) => (id === person.id ? person : data.members.find((m) => m.id === id))
   const nameOf = (id: number | null) => data.members.find((m) => m.id === id)?.name ?? 'Someone'
 
   const where = $derived(shown && route ? between(route.stops, shown.metres) : null)
   const starts = $derived(shown?.state === 'upcoming')
+  const racers = $derived(shown?.kind === 'race' ? ranking(shown.people) : [])
+  const rivals = $derived(
+    racers
+      .filter((p) => p.person_id !== person.id)
+      .map((p) => ({ id: p.person_id, name: nameOf(p.person_id), colour: visible(memberOf(p.person_id)?.colour ?? '#808080'), metres: p.metres })),
+  )
   const walkers = $derived(shown?.people.filter((p) => p.status !== 'invited') ?? [])
   const waiting = $derived(shown?.people.filter((p) => p.status === 'invited').map((p) => nameOf(p.person_id)) ?? [])
 
@@ -78,7 +91,7 @@
     if (last === null) passed = passed.slice(-1)
     latest = { key: k, stops: passed }
     try {
-      const got = await loadWay(r.id)
+      const got = await loadWay(wayPath(r.id, person.id))
       if (key === k) loadedWay = { key: k, way: got }
     } catch (err) {
       if (key === k) wayError = explain(err)
@@ -144,7 +157,7 @@
 
 <header class="page">
   <h1>Journey</h1>
-  {#if data.on && data.may_change && routes.length && mine.length && (canSolo || canShare)}
+  {#if data.on && data.may_change && routes.length && mine.length && can.length}
     <button type="button" class="btn primary" onclick={() => (creating = true)}>New journey</button>
   {/if}
 </header>
@@ -160,10 +173,15 @@
     <section class="card invitation" aria-label="Invitation: {r.name}">
       <Shape shape={r.shape} />
       <div>
-        <h2>{nameOf(j.created_by)} invites you to walk {r.name} together</h2>
+        <h2>{nameOf(j.created_by)} invites you {j.kind === 'race' ? `to a race: ${r.name}` : `to walk ${r.name} together`}</h2>
         <p class="muted">
-          {distance(r.length, 0)}. The distance you walk each day is added from {j.from > data.today ? shortDate(j.from) : 'today'}, and the
-          others see how much it is. You can leave at any time.
+          {#if j.kind === 'race'}
+            {distance(r.length, 0)}. Each walks the whole way. The distance you walk each day counts from {shortDate(j.from)}, as for everyone, and the
+            others see how far you are. You can leave at any time.
+          {:else}
+            {distance(r.length, 0)}. The distance you walk each day is added from {j.from > data.today ? shortDate(j.from) : 'today'}, and the
+            others see how much it is. You can leave at any time.
+          {/if}
         </p>
       </div>
       {#if data.may_change}
@@ -199,7 +217,7 @@
   <div class="range" role="group" aria-label="Journey">
     {#each current as j (j.id)}
       <button type="button" aria-pressed={j.id === shown?.id} onclick={() => (chosen = j.id)}>
-        {routeOf(j)?.name ?? ''}<small>{j.kind === 'solo' ? 'alone' : 'together'}</small>
+        {routeOf(j)?.name ?? ''}<small>{how[j.kind]}</small>
       </button>
     {/each}
   </div>
@@ -220,11 +238,15 @@
             metres={j.metres}
             today={j.today}
             from={before}
-            colour={j.kind === 'solo' ? visible(person.colour) : 'var(--accent)'}
+            colour={j.kind === 'household' ? 'var(--accent)' : visible(person.colour)}
             shared={j.kind === 'household'}
+            {rivals}
           />
         {/key}
-        <p class="legend muted"><i class="done"></i>Walked <i class="recent"></i>Today <i></i>Ahead</p>
+        <p class="legend muted">
+          <span><i class="done"></i>Walked</span> <span><i class="recent"></i>Today</span> <span><i></i>Ahead</span>
+          {#if way.ships.length}<span><i class="ship"></i>{r.own ? 'By ferry, or a gap: no distance' : 'By ship: no distance'}</span>{/if}
+        </p>
       {:else}
         <div class="card empty">
           {#if wayError}
@@ -282,13 +304,33 @@
         {/if}
         {#if j.arrival && j.status === 'walking'}
           <p class="muted">
-            At {j.kind === 'solo' ? 'your' : 'the'} usual pace of {distance(j.usual)} a day{j.kind === 'solo' ? '' : ' together'},
+            At {j.kind === 'household' ? 'the' : 'your'} usual pace of {distance(j.usual)} a day{j.kind === 'household' ? ' together' : ''},
             you arrive around <strong>{longDate(j.arrival)}</strong>{#if daysBetween(data.today, j.arrival) >= 14}, in about {duration(daysBetween(data.today, j.arrival))}{/if}.
           </p>
         {/if}
       </section>
 
-      {#if j.kind === 'household'}
+      {#if j.kind === 'race'}
+        <section class="card people" aria-label="Race">
+          <h2>Race</h2>
+          <ol class="ranks">
+            {#each racers as p (p.person_id)}
+              <li>
+                <b>{p.rank}</b>
+                <i style:background={visible(memberOf(p.person_id)?.colour ?? '#808080')}></i>
+                <span>
+                  {memberOf(p.person_id)?.name}{p.status === 'left' ? ', left' : ''}
+                  <small class="muted">
+                    {#if p.finished}Arrived on {shortDate(p.finished)}{:else if p.today >= 50}{distance(p.today)} today{/if}
+                  </small>
+                </span>
+                <strong>{distance(p.metres)}</strong>
+              </li>
+            {/each}
+          </ol>
+          {#if waiting.length}<p class="muted small">Waiting for an answer from {waiting.join(' and ')}.</p>{/if}
+        </section>
+      {:else if j.kind === 'household'}
         <section class="card people" aria-label="Who walks">
           <h2>Who walks</h2>
           <ul>
@@ -306,7 +348,10 @@
       {/if}
 
       <section data-part="journey-stops" class="card" aria-label="Milestones">
-        <h2>Milestones</h2>
+        <div class="head">
+          <h2>Milestones</h2>
+          {#if r.mine && data.may_change}<button type="button" class="btn" onclick={() => (changing = true)}>Change the route</button>{/if}
+        </div>
         <ol {@attach toPlace}>
           {#each r.stops as s, i (i)}
             {const reached = $derived(i === 0 ? !starts : i <= j.reached.length)}
@@ -315,6 +360,7 @@
                 <i></i>
                 <span>
                   <strong>{s.name}</strong>
+                  {#if way && byShip(way, r.stops, i)}<small class="muted">By ship from {r.stops[i - 1].name}</small>{/if}
                   {#if reached}
                     <small class="muted">{i === 0 ? longDate(j.from) : `Reached on ${longDate(j.reached[i - 1])}`}</small>
                     <small>{s.about}</small>
@@ -335,7 +381,7 @@
                 {j.kind === 'solo' ? 'Delete this journey' : 'Delete for everyone'}
               </button>
             {/if}
-            {#if j.kind === 'household'}
+            {#if j.kind !== 'solo'}
               <button type="button" class="btn" disabled={busy} onclick={() => change(j, 'PUT', false)}>
                 {j.finished ? 'Leave' : 'Leave, and stop counting'}
               </button>
@@ -348,7 +394,7 @@
           {/if}
         </div>
       {/if}
-      {#if j.status === 'left' && !j.finished && canShare && data.may_change}
+      {#if j.status === 'left' && !j.finished && can.includes(j.kind) && data.may_change}
         <button type="button" class="btn" disabled={busy} onclick={() => change(j, 'PUT', true)}>Take part again</button>
       {/if}
     </div>
@@ -373,7 +419,7 @@
           <span>
             <strong>{r.name}</strong>
             <small class="muted">
-              {j.finished ? `Arrived on ${longDate(j.finished)}` : `Left after ${distance(j.metres)}`} · {j.kind === 'solo' ? 'alone' : 'together'}
+              {j.finished ? `Arrived on ${longDate(j.finished)}` : `Left after ${distance(j.metres)}`} · {how[j.kind]}
             </small>
           </span>
         </button>
@@ -382,13 +428,18 @@
   </div>
 {/if}
 
+{#if changing && route}
+  <Dialog title="Change the route" onclose={() => (changing = false)}>
+    <RouteForm {person} {data} {route} {onchange} onclose={() => (changing = false)} />
+  </Dialog>
+{/if}
 {#if creating}
   <JourneyForm
     {person}
     {data}
     {routes}
-    {canSolo}
-    {canShare}
+    {can}
+    {onchange}
     onsaved={(d) => {
       const old = new Set(data.journeys.map((j) => j.id))
       creating = false
@@ -420,10 +471,15 @@
   }
   .legend {
     display: flex;
-    align-items: center;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
     padding: 0.5rem 0.25rem 0;
     font-size: 0.875rem;
+  }
+  .legend span {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
   }
   .legend i {
     width: 18px;
@@ -431,8 +487,11 @@
     border-radius: 2px;
     background: var(--muted);
   }
-  .legend i:not(:first-child) {
-    margin-left: 0.75rem;
+  .legend .ship {
+    height: 0;
+    border-top: 3px dotted var(--text);
+    border-radius: 0;
+    background: none;
   }
   .legend .done {
     background: var(--steps);
@@ -509,7 +568,24 @@
   .small {
     font-size: 0.875rem;
   }
-  ol {
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .ranks {
+    gap: 0.5rem;
+  }
+  .ranks b {
+    min-width: 1.25rem;
+    font-size: 1.125rem;
+  }
+  .ranks small {
+    display: block;
+  }
+  ol:not(.ranks) {
     max-height: 26rem;
     margin: 0 -0.6rem;
     overflow-y: auto;
@@ -598,6 +674,7 @@
   }
   .range {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     justify-self: start;
     max-width: 100%;
@@ -607,6 +684,9 @@
   }
   .range button {
     display: grid;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     min-height: 48px;
     padding: 0.3rem 0.9rem;
     border: 0;

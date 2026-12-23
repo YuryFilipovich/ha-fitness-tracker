@@ -2,9 +2,9 @@
   import { onMount, untrack } from 'svelte'
   import Icon from '../Icon.svelte'
   import { distance } from '../units.svelte'
-  import { between, latitude, loadPiece, mercator, metresPerUnit, pieceAt, place, stretch, type Label, type Piece, type Route, type Way } from './journey'
+  import { between, crossings, latitude, loadArea, loadPiece, mercator, metresPerUnit, pieceAt, nearSide, place, stopPlace, stretch, type Base, type Label, type Piece, type Route, type Way } from './journey'
 
-  let { route, way, metres, today, from, colour, shared, picked = $bindable() }: {
+  let { route, way, metres, today, from, colour, shared, rivals = [], preview = false, picked = $bindable() }: {
     route: Route
     way: Way
     metres: number
@@ -14,6 +14,10 @@
     from: number
     colour: string
     shared: boolean
+    /** The others in a race. */
+    rivals?: { id: number; name: string; colour: string; metres: number }[]
+    /** Only the route, before anyone walks it. */
+    preview?: boolean
     /** The stop that is described, as a number in the list. */
     picked: number | null
   } = $props()
@@ -25,6 +29,7 @@
   let canvas: HTMLCanvasElement
   let box: HTMLDivElement
   let marker = $state({ x: 0, y: 0 })
+  let pins = $state.raw<{ x: number; y: number; turn: number }[]>([])
   let large = $state(false)
   let hint = $state(false)
   let shown = untrack(() => from)
@@ -35,8 +40,10 @@
   let done: Part | null = null
   let recent: Part | null = null
   const whole = $derived(part(0, route.length))
-  const stops = $derived(route.stops.map((s) => ({ ...s, ...place(way, s.at) })))
+  const stops = $derived(route.stops.map((s, i) => ({ ...s, ...stopPlace(way, route.stops, i) })))
+  const ferries = $derived(crossings(way))
   const pieces = new Map<string, Piece>()
+  const near = new Map<string, Base>()
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
   /** Metres per pixel at which the detailed map appears: earlier on a phone, which shows less of it at once. */
@@ -97,15 +104,18 @@
       top = Math.max(top, p.y)
     }
     add(place(way, start))
-    add(place(way, end))
+    add(end < route.length ? nearSide(way, end) : place(way, end)) // the next stop, not the port across the ocean
     for (let i = 0; i < way.at.length; i++) if (way.at[i] > start && way.at[i] < end) add({ x: way.x[i], y: way.y[i] })
     // More room above for the marker and below for the buttons, and names beside the ends.
     const scale = Math.min((width - Math.min(180, width * 0.3)) / (right - left || 1e-6), (height - 160) / (top - bottom || 1e-6))
     return { x: (left + right) / 2 + 12 / scale, y: (bottom + top) / 2 - 10 / scale, scale }
   }
   const whereYouAre = () => {
+    if (preview) return around(0, route.length)
     const { last, next, index } = between(route.stops, metres)
-    return next ? around(last.at, next.at) : around(route.stops[index - 1].at, last.at)
+    const [start, end] = next ? [last.at, next.at] : [route.stops[index - 1].at, last.at]
+    // In a race everyone is in sight.
+    return around(Math.min(start, ...rivals.map((p) => p.metres)), Math.max(end, ...rivals.map((p) => p.metres)))
   }
   export const showAll = () => fly(around(0, route.length))
   export const showMarker = () => fly(whereYouAre())
@@ -162,39 +172,89 @@
     g.fillStyle = c('--map-water')
     g.fillRect(0, 0, width, height)
     g.lineCap = g.lineJoin = 'round'
-    ways()
-    fill(way.land, c('--map-land'))
-    fill(way.lakes, c('--map-water'))
-    line(way.rivers, c('--map-water'), 1.4)
+    // The world goes on past its edges. Other maps are there once.
+    const h = { x: width / s / 2, y: height / s / 2 }
+    const turns: number[] = []
+    if (way.world) for (let k = Math.floor((view.x - h.x + 180) / 360); k <= Math.floor((view.x + h.x + 180) / 360); k++) turns.push(360 * k)
+    else turns.push(0)
+    const each = (work: (turn: number) => void) => {
+      for (const turn of turns) {
+        g.setTransform(s * ratio, 0, 0, -s * ratio, (width / 2 + (turn - view.x) * s) * ratio, (height / 2 + view.y * s) * ratio)
+        work(turn)
+      }
+      ways()
+    }
+    /** The squares of a grid that are in sight, by their names. */
+    const inSight = (turn: number, [w, tall]: [number, number], cells: string[]) => {
+      const [i0, i1] = [view.x - h.x - turn, view.x + h.x - turn].map((x) => Math.floor(x / w))
+      const [j0, j1] = [view.y - h.y, view.y + h.y].map((y) => Math.floor(latitude(y) / tall))
+      return cells.filter((name) => {
+        const [i, j] = name.split('_').map(Number)
+        return i >= i0 && i <= i1 && j >= j0 && j <= j1
+      })
+    }
+    const shift = (list: Label[], turn: number) => (turn ? list.map((p) => ({ ...p, x: p.x + turn })) : list)
 
     const labels: { list: Label[]; size: number; colour: string }[] = []
-    if (detailed) {
-      const h = { x: width / s / 2, y: height / s / 2 }
-      const [i0, i1] = [view.x - h.x, view.x + h.x].map((x) => Math.floor(x / way.cell[0]))
-      const [j0, j1] = [view.y - h.y, view.y + h.y].map((y) => Math.floor(latitude(y) / way.cell[1]))
-      const seen: Piece[] = []
-      for (const name of way.cells) {
+    const towns: Label[] = []
+    each((turn) => {
+      fill(way.land, c('--map-land'))
+      fill(way.lakes, c('--map-water'))
+      line(way.rivers, c('--map-water'), 1.4)
+      line(way.borders, c('--muted'), 1)
+      if (!way.world || inMetres > 3500) return
+      // A closer look replaces the simple map, square by square.
+      const step = way.world.step
+      const seen: Base[] = []
+      for (const name of inSight(turn, [step, step], way.world.cells)) {
+        const area = near.get(name)
+        if (!area) {
+          void want(name, near, loadArea, name)
+          continue
+        }
+        seen.push(area)
         const [i, j] = name.split('_').map(Number)
-        if (i < i0 || i > i1 || j < j0 || j > j1) continue
-        const piece = pieces.get(name)
-        if (piece) seen.push(piece)
-        else void want(name)
+        const [bottom, top] = [j * step, (j + 1) * step].map((lat) => mercator(Math.min(85, Math.max(-85, lat))))
+        g.fillStyle = c('--map-water')
+        g.fillRect(i * step, bottom, step, top - bottom)
       }
-      // Each kind goes over all pieces, so that no piece covers a neighbour's edge.
-      for (const p of seen) fill(p.edge, c('--map-near'))
-      for (const p of seen) fill(p.forest, c('--map-forest'))
-      for (const p of seen) fill(p.town, c('--map-town'))
-      for (const p of seen) fill(p.water, c('--map-water'))
-      for (const p of seen) line(p.rivers, c('--map-water'), Math.min(3, 110 / inMetres))
-      const road = c('--map-road')
-      if (inMetres < 90) for (const p of seen) line(p.secondary, road, Math.min(1.6, 45 / inMetres))
-      for (const p of seen) line(p.primary, road, Math.min(2.4, 80 / inMetres + 0.4))
-      for (const p of seen) line(p.main, road, Math.min(4, 130 / inMetres + 0.8))
-      labels.push({ list: seen.flatMap((p) => p.places).filter((p) => p.rank < (inMetres < 45 ? 300 : 200)).sort((a, b) => a.rank - b.rank), size: 12, colour: c('--muted') })
+      for (const a of seen) fill(a.land, c('--map-land'))
+      for (const a of seen) fill(a.lakes, c('--map-water'))
+      for (const a of seen) line(a.rivers, c('--map-water'), 1.4)
+      for (const a of seen) line(a.borders, c('--muted'), 1)
+      for (const a of seen) towns.push(...shift(a.cities, turn))
+    })
+    if (detailed) {
+      const names: Label[] = []
+      each((turn) => {
+        const seen: Piece[] = []
+        for (const name of inSight(turn, way.cell, way.cells)) {
+          const piece = pieces.get(name)
+          if (piece) seen.push(piece)
+          else void want(name, pieces, loadPiece, `${route.id}/${name}`)
+        }
+        // Each kind goes over all pieces, so that no piece covers a neighbour's edge.
+        for (const p of seen) fill(p.edge, c('--map-near'))
+        for (const p of seen) fill(p.forest, c('--map-forest'))
+        for (const p of seen) fill(p.town, c('--map-town'))
+        for (const p of seen) fill(p.water, c('--map-water'))
+        for (const p of seen) line(p.rivers, c('--map-water'), Math.min(3, 110 / inMetres))
+        const road = c('--map-road')
+        if (inMetres < 90) for (const p of seen) line(p.secondary, road, Math.min(1.6, 45 / inMetres))
+        for (const p of seen) line(p.primary, road, Math.min(2.4, 80 / inMetres + 0.4))
+        for (const p of seen) line(p.main, road, Math.min(4, 130 / inMetres + 0.8))
+        names.push(...shift(seen.flatMap((p) => p.places), turn))
+      })
+      labels.push({ list: names.filter((p) => p.rank < (inMetres < 45 ? 300 : 200)).sort((a, b) => a.rank - b.rank), size: 12, colour: c('--muted') })
+      each(() => line(way.borders, c('--muted'), 1))
     }
-    line(way.borders, c('--muted'), 1)
 
     const exact = inMetres < 700 ? 'fine' : 'coarse'
+    if (way.ships.length) {
+      g.setLineDash([1 / s, 7 / s])
+      line(ferries, c('--text'), 3)
+      g.setLineDash([])
+    }
     line(whole[exact], c('--surface'), 7)
     line(whole[exact], c('--muted'), 3.5)
     if (shown > 0 && done) {
@@ -209,7 +269,7 @@
     dots.forEach((p, i) => {
       const end = i === 0 || i === dots.length - 1
       g.beginPath()
-      g.arc(p.x, p.y, end ? 6.5 : 4.5, 0, 7)
+      g.arc(p.x, p.y, end ? 6.5 : inMetres > 8000 ? 3 : 4.5, 0, 7) // on a map of the world they would cover the way
       g.fillStyle = i <= passed ? c('--steps') : c('--surface')
       g.strokeStyle = i <= passed ? c('--surface') : c('--text')
       g.lineWidth = 2
@@ -219,8 +279,16 @@
 
     // Names never cover each other: the important ones choose their place first.
     const m = screen(place(way, shown))
+    // Pins at the same place lean to the sides, so that each can be seen.
+    const placed: { x: number; y: number; turn: number }[] = [{ ...m, turn: 0 }]
+    for (const p of rivals) {
+      const at = screen(place(way, p.metres))
+      const beside = placed.filter((q) => Math.hypot(q.x - at.x, q.y - at.y) < 30).length
+      placed.push({ ...at, turn: beside ? (beside % 2 ? 1 : -1) * 38 * Math.ceil(beside / 2) : 0 })
+    }
+    const others = placed.slice(1)
     const taken: [number, number, number, number][] = [
-      [m.x - 18, m.y - 46, m.x + 18, m.y + 4],
+      ...(preview ? [] : placed).map((p): [number, number, number, number] => [p.x - (p.turn < 0 ? 40 : 18), p.y - 46, p.x + (p.turn > 0 ? 40 : 18), p.y + 4]),
       [width - 64, 0, width, 164], // the buttons
       [0, height - 84, 236, height - 24],
     ]
@@ -253,9 +321,12 @@
     for (const i of order) write(stops[i].name, dots[i].x, dots[i].y, 13, 650, c('--text'), 10)
     const own = new Set(stops.map((p) => p.name))
     const small = c('--muted')
-    if (inMetres > 80) labels.push({ list: way.cities, size: 11.5, colour: small })
+    if (inMetres > 80 || !way.cells.length) {
+      const list = towns.length ? towns.sort((a, b) => a.rank - b.rank) : turns.flatMap((turn) => shift(way.cities, turn))
+      labels.push({ list, size: 11.5, colour: small })
+    }
     if (!detailed) {
-      for (const p of way.countries) {
+      for (const p of turns.flatMap((turn) => shift(way.countries, turn))) {
         const at = screen(p)
         write(p.name.toUpperCase(), at.x, at.y, 11, 500, small, 0)
       }
@@ -270,16 +341,17 @@
       }
     }
     marker = m
+    pins = others
   }
 
-  async function want(name: string) {
-    if (waiting.has(name)) return
-    waiting.add(name)
+  async function want<T>(name: string, into: Map<string, T>, load: (key: string) => Promise<T>, key: string) {
+    if (waiting.has(key)) return
+    waiting.add(key)
     try {
-      pieces.set(name, await loadPiece(`${route.id}/${name}`))
+      into.set(name, await load(key))
       redraw()
     } catch {
-      setTimeout(() => waiting.delete(name), 5000) // the simple map stays; asked for again when the map moves
+      setTimeout(() => waiting.delete(key), 5000) // the simple map stays; asked for again when the map moves
     }
   }
   const waiting = new Set<string>()
@@ -332,6 +404,7 @@
   $effect(() => {
     void picked
     void whole
+    void rivals
     redraw()
   })
 
@@ -445,7 +518,13 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && large && (large = false)} />
 
-<div data-part="journey-map" class={['map', { large }]} bind:this={box} bind:clientWidth={width} bind:clientHeight={height}>
+{#snippet pin()}
+  <svg width="36" height="44" viewBox="0 0 36 44">
+    <path d="M18 43C18 43 33 28 33 17A15 15 0 0 0 3 17C3 28 18 43 18 43z" />
+  </svg>
+{/snippet}
+
+<div data-part="journey-map" class={['map', { large, preview }]} bind:this={box} bind:clientWidth={width} bind:clientHeight={height}>
   <!-- The list of stops says the same in words. -->
   <canvas
     bind:this={canvas}
@@ -462,12 +541,23 @@
     ondblclick={(e) => zoomAt(2, e.offsetX, e.offsetY)}
     onkeydown={keys}
   ></canvas>
+  {#each rivals as p, i (p.id)}
+    <div
+      class="marker rival"
+      style:transform="translate({pins[i]?.x ?? -99}px, {pins[i]?.y ?? -99}px) rotate({pins[i]?.turn ?? 0}deg)"
+      style:--c={p.colour}
+      aria-hidden="true"
+    >
+      {@render pin()}
+      <span style:transform="rotate({-(pins[i]?.turn ?? 0)}deg)">{[...p.name][0]}</span>
+    </div>
+  {/each}
+  {#if !preview}
   <div class="marker" style:transform="translate({marker.x}px, {marker.y}px)" style:--c={colour} aria-hidden="true">
-    <svg width="36" height="44" viewBox="0 0 36 44">
-      <path d="M18 43C18 43 33 28 33 17A15 15 0 0 0 3 17C3 28 18 43 18 43z" />
-    </svg>
+    {@render pin()}
     <span><Icon name={shared ? 'together' : 'steps'} size={18} /></span>
   </div>
+  {/if}
 
   <div class="tools">
     <button type="button" onclick={() => zoom(2)} aria-label="Zoom in">+</button>
@@ -476,9 +566,9 @@
       <Icon name={large ? 'shrink' : 'grow'} size={20} />
     </button>
   </div>
-  {#if !about}
+  {#if !about && !preview}
     <div class="views">
-      <button type="button" onclick={showMarker}>{shared ? 'Where we are' : 'Where I am'}</button>
+      <button type="button" onclick={showMarker}>{shared || rivals.length ? 'Where we are' : 'Where I am'}</button>
       <button type="button" onclick={showAll}>Whole route</button>
     </div>
   {/if}
@@ -511,6 +601,9 @@
     .map {
       height: clamp(420px, calc(100vh - 210px), 860px);
     }
+  }
+  .map.preview:not(.large) {
+    height: 300px;
   }
   .map.large {
     position: fixed;
@@ -553,6 +646,10 @@
     left: -18px;
     top: -43px;
     filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+  }
+  .rival span {
+    font-size: 0.875rem;
+    font-weight: 700;
   }
   .marker path {
     fill: var(--c);

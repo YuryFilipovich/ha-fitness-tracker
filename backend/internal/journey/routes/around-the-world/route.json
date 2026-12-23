@@ -1,0 +1,410 @@
+{
+ "id": "around-the-world",
+ "name": "Around the world",
+ "about": "Real roads and paths over three continents. The Bosphorus, the Caspian Sea, the Pacific and the Atlantic are crossed by ship and count no distance. This takes years, so it is a good one to share.",
+ "length": 23008771,
+ "shape": [
+  [
+   0.0,
+   0.501
+  ],
+  [
+   0.066,
+   0.474
+  ],
+  [
+   0.121,
+   0.498
+  ],
+  [
+   0.14,
+   0.497
+  ],
+  [
+   0.144,
+   0.488
+  ],
+  [
+   0.161,
+   0.497
+  ],
+  [
+   0.179,
+   0.477
+  ],
+  [
+   0.202,
+   0.498
+  ],
+  [
+   0.26,
+   0.473
+  ],
+  [
+   0.321,
+   0.517
+  ],
+  [
+   0.343,
+   0.515
+  ],
+  [
+   0.363,
+   0.527
+  ],
+  [
+   0.685,
+   0.505
+  ],
+  [
+   0.781,
+   0.49
+  ],
+  [
+   1.0,
+   0.501
+  ]
+ ],
+ "stops": [
+  {
+   "name": "Lisbon",
+   "at": 0,
+   "about": "Start in one of the oldest cities in the world, on the north shore of the Tagus."
+  },
+  {
+   "name": "Badajoz",
+   "at": 264881,
+   "about": "The first town in Spain, on the left bank of the Guadiana. It was founded towards the year 875."
+  },
+  {
+   "name": "Toledo",
+   "at": 613879,
+   "about": "Once the capital of the Visigoths, in a bend of the Tagus. You started on the same river in Lisbon."
+  },
+  {
+   "name": "Madrid",
+   "at": 690423,
+   "about": "At the Puerta del Sol is kilometre 0, the centre of the Spanish road network."
+  },
+  {
+   "name": "Zaragoza",
+   "at": 1024120,
+   "about": "On the Ebro. The Romans founded it as Caesaraugusta."
+  },
+  {
+   "name": "Barcelona",
+   "at": 1332164,
+   "about": "The Sagrada Família has been under construction here since 1882. Gaudí is buried in its crypt."
+  },
+  {
+   "name": "Perpignan",
+   "at": 1531781,
+   "about": "At the foot of the Pyrenees, once the continental capital of the Kingdom of Majorca."
+  },
+  {
+   "name": "Arles",
+   "at": 1766677,
+   "about": "Vincent van Gogh lived here from 1888 to 1889 and made over 300 paintings and drawings."
+  },
+  {
+   "name": "Nice",
+   "at": 2027004,
+   "about": "The Promenade des Anglais runs along the sea for about 7 km. English winter guests paid for the first path."
+  },
+  {
+   "name": "Genoa",
+   "at": 2225303,
+   "about": "A maritime republic for over seven centuries. Petrarch called it la Superba, the superb one."
+  },
+  {
+   "name": "Verona",
+   "at": 2481957,
+   "about": "Its Roman arena is still in use. Opera has been staged there in summer since 1913."
+  },
+  {
+   "name": "Venice",
+   "at": 2608705,
+   "about": "You walk into the city over the Ponte della Libertà, a bridge 3.85 km long."
+  },
+  {
+   "name": "Trieste",
+   "at": 2785302,
+   "about": "A port on a narrow strip of Italy between the Adriatic and Slovenia, once the most important one of the Habsburgs."
+  },
+  {
+   "name": "Ljubljana",
+   "at": 2876188,
+   "about": "The capital of Slovenia. In antiquity a Roman city called Emona stood here."
+  },
+  {
+   "name": "Zagreb",
+   "at": 3018490,
+   "about": "The capital of Croatia, between the river Sava and the slopes of Medvednica."
+  },
+  {
+   "name": "Belgrade",
+   "at": 3459159,
+   "about": "The name means White City. Here the Sava flows into the Danube."
+  },
+  {
+   "name": "Niš",
+   "at": 3697818,
+   "about": "The birthplace of Constantine the Great, who founded Constantinople. You will be there soon."
+  },
+  {
+   "name": "Sofia",
+   "at": 3854851,
+   "about": "At the foot of the Vitosha mountain, with many mineral springs."
+  },
+  {
+   "name": "Plovdiv",
+   "at": 4008265,
+   "about": "People have lived here for about 8,000 years. It is considered the oldest continually inhabited city in Europe."
+  },
+  {
+   "name": "Edirne",
+   "at": 4199265,
+   "about": "Founded by the Roman emperor Hadrian, and the Ottoman capital before Constantinople."
+  },
+  {
+   "name": "Istanbul",
+   "at": 4464270,
+   "about": "The city lies on two continents. A ferry takes you over the Bosphorus to Asia."
+  },
+  {
+   "name": "Ankara",
+   "at": 4939637,
+   "about": "The capital of Turkey, in the central part of Anatolia. It was once called Angora."
+  },
+  {
+   "name": "Sivas",
+   "at": 5425043,
+   "about": "At 1,278 metres above the sea, in the broad valley of the Kızılırmak."
+  },
+  {
+   "name": "Erzurum",
+   "at": 5929042,
+   "about": "1,900 metres above the sea. The city hosted the 2011 Winter Universiade."
+  },
+  {
+   "name": "Batumi",
+   "at": 6291793,
+   "about": "A subtropical port on the Black Sea, at the foot of the Caucasus. Welcome to Georgia."
+  },
+  {
+   "name": "Kutaisi",
+   "at": 6445306,
+   "about": "One of the oldest continuously inhabited cities in the world, on the Rioni river."
+  },
+  {
+   "name": "Tbilisi",
+   "at": 6682627,
+   "about": "The capital of Georgia, founded in the 5th century on the banks of the Kura."
+  },
+  {
+   "name": "Ganja",
+   "at": 6894390,
+   "about": "The name comes from a Persian word for treasure."
+  },
+  {
+   "name": "Baku",
+   "at": 7388335,
+   "about": "The lowest capital in the world, 28 metres below sea level. From here a ship takes you over the Caspian Sea."
+  },
+  {
+   "name": "Aktau",
+   "at": 7388335,
+   "about": "You land in Kazakhstan. The name means white hills."
+  },
+  {
+   "name": "Beyneu",
+   "at": 7883333,
+   "about": "A railway village that grew when oil was found nearby. Winters are very cold here and summers very hot."
+  },
+  {
+   "name": "Nukus",
+   "at": 8432318,
+   "about": "The capital of Karakalpakstan, near the Amu Darya, known for its museum of art."
+  },
+  {
+   "name": "Bukhara",
+   "at": 9144411,
+   "about": "A rich city on the Silk Road. Its historic centre is a World Heritage Site."
+  },
+  {
+   "name": "Samarkand",
+   "at": 9424068,
+   "about": "One of the oldest continuously inhabited cities in Central Asia, and long a centre of the Silk Road."
+  },
+  {
+   "name": "Tashkent",
+   "at": 9774537,
+   "about": "The largest city in Central Asia. Genghis Khan destroyed it in 1219, and it was rebuilt."
+  },
+  {
+   "name": "Shymkent",
+   "at": 9933632,
+   "about": "A caravan town on the Silk Road, and today a major railway junction."
+  },
+  {
+   "name": "Taraz",
+   "at": 10165696,
+   "about": "One of the oldest cities in Kazakhstan. It celebrated its 2,000th anniversary in 2001."
+  },
+  {
+   "name": "Almaty",
+   "at": 10733532,
+   "about": "The largest city in Kazakhstan, in the foothills of the Trans-Ili Alatau."
+  },
+  {
+   "name": "Yining",
+   "at": 11256544,
+   "about": "You are in China, on the Ili river. The city is also known as Ghulja."
+  },
+  {
+   "name": "Ürümqi",
+   "at": 12297810,
+   "about": "The capital of Xinjiang, near the Tian Shan mountains."
+  },
+  {
+   "name": "Turpan",
+   "at": 12619927,
+   "about": "An old trading town of the Silk Road, in a fertile oasis."
+  },
+  {
+   "name": "Hami",
+   "at": 13062675,
+   "about": "Well known for its sweet Hami melons."
+  },
+  {
+   "name": "Dunhuang",
+   "at": 13522113,
+   "about": "An oasis with a crescent-shaped lake and singing sand dunes. The Mogao Caves are nearby."
+  },
+  {
+   "name": "Jiayuguan",
+   "at": 13938541,
+   "about": "The fortress at the western end of the Great Wall of the Ming dynasty."
+  },
+  {
+   "name": "Lanzhou",
+   "at": 14845396,
+   "about": "On the banks of the Yellow River, and the geographical centre of the land of China."
+  },
+  {
+   "name": "Xi'an",
+   "at": 15653805,
+   "about": "One of the oldest cities in China, for much of its history known as Chang’an. The Terracotta Army is here."
+  },
+  {
+   "name": "Luoyang",
+   "at": 16079769,
+   "about": "The earliest of the Four Great Ancient Capitals of China."
+  },
+  {
+   "name": "Kaifeng",
+   "at": 16272946,
+   "about": "South of the Yellow River. It was the capital eight times."
+  },
+  {
+   "name": "Nanjing",
+   "at": 17014778,
+   "about": "Once the capital of several dynasties, with one of the largest inland ports in the world."
+  },
+  {
+   "name": "Suzhou",
+   "at": 17246336,
+   "about": "A city of canals, silk and classical gardens, praised as paradise on earth."
+  },
+  {
+   "name": "Shanghai",
+   "at": 17349756,
+   "about": "Once a fishing village, today the largest city in China. From here a ship takes you over the Pacific."
+  },
+  {
+   "name": "San Francisco",
+   "at": 17349756,
+   "about": "Welcome to America. You leave the city on foot over the Golden Gate Bridge."
+  },
+  {
+   "name": "Sacramento",
+   "at": 17531547,
+   "about": "The capital of California, where the American River flows into the Sacramento."
+  },
+  {
+   "name": "Carson City",
+   "at": 17773652,
+   "about": "The capital of Nevada since 1861. It is named after the mountain man Kit Carson."
+  },
+  {
+   "name": "Austin",
+   "at": 18078388,
+   "about": "A silver rush brought more than 10,000 people here by 1863. In 2020 there were 167."
+  },
+  {
+   "name": "Provo",
+   "at": 18708142,
+   "about": "The home of Brigham Young University, below the Wasatch mountains."
+  },
+  {
+   "name": "Grand Junction",
+   "at": 19168566,
+   "about": "The largest city in western Colorado, in the Grand Valley of the Colorado River."
+  },
+  {
+   "name": "Denver",
+   "at": 19647328,
+   "about": "The Mile High City. The Rocky Mountains are behind you, and the High Plains begin."
+  },
+  {
+   "name": "North Platte",
+   "at": 20124998,
+   "about": "Here the North and South Platte become one river. In the Second World War its canteen fed millions of travelling soldiers."
+  },
+  {
+   "name": "Omaha",
+   "at": 20643276,
+   "about": "On the Missouri. It began in 1854 at a ferry and was called the Gateway to the West."
+  },
+  {
+   "name": "Des Moines",
+   "at": 20875786,
+   "about": "The capital of Iowa. Its French name probably means river of the monks."
+  },
+  {
+   "name": "Chicago",
+   "at": 21441206,
+   "about": "On Lake Michigan. The Great Chicago Fire left more than 100,000 people homeless in 1871, and the city kept growing."
+  },
+  {
+   "name": "Cleveland",
+   "at": 22023513,
+   "about": "On the southern shore of Lake Erie, named after General Moses Cleaveland."
+  },
+  {
+   "name": "Pittsburgh",
+   "at": 22248903,
+   "about": "The Steel City, where two rivers meet to form the Ohio."
+  },
+  {
+   "name": "Philadelphia",
+   "at": 22797883,
+   "about": "Founded in 1682 by William Penn. The First Continental Congress met here."
+  },
+  {
+   "name": "New York",
+   "at": 22980213,
+   "about": "You come in over the George Washington Bridge, the busiest road bridge in the world. A ship is waiting."
+  },
+  {
+   "name": "Cascais",
+   "at": 22980213,
+   "about": "Back in Europe, in a seaside resort of the Portuguese kings. The last day’s walk begins."
+  },
+  {
+   "name": "Lisbon",
+   "at": 23008771,
+   "about": "You walked around the world. The Belém Tower, where Portuguese explorers set out and came home, greets you."
+  }
+ ]
+}

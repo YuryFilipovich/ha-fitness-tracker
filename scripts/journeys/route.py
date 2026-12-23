@@ -52,7 +52,7 @@ def leg(A,B,pool):
     (_,_,la,lo),(_,_,lb,mb)=A,B
     k=np.cos(np.radians((la+lb)/2)); d=np.hypot((lo-mb)*k,la-lb)*111.2
     mar=max(8,0.22*d)
-    for f in (1,2):
+    for f in (1,2,4):
         m=mar*f/111.2; x0,x1,y0,y1=min(lo,mb)-m/k,max(lo,mb)+m/k,min(la,lb)-m,max(la,lb)+m
         # only what lies near the straight line
         ab=shapely.LineString([(lo*k,la),(mb*k,lb)]).buffer(m)
@@ -76,10 +76,10 @@ def leg(A,B,pool):
                 near=a[np.hypot((shapely.get_x(gg)-lon)*k,shapely.get_y(gg)-lat)<5/111.2]; big[0]=np.bincount(comp[u[near]]).argmax()
             cand=np.flatnonzero(st&(comp[u]==big[0]))
             gg=shapely.get_point(shapely.from_wkb(t['g'].take(pa.array(cand)).to_pylist()),0)
-            dd=np.hypot((shapely.get_x(gg)-lon)*k,shapely.get_y(gg)-lat); return u[cand[dd.argmin()]]
-        s=snap(la,lo,A_fixed[0]); e=snap(lb,mb)
+            dd=np.hypot((shapely.get_x(gg)-lon)*k,shapely.get_y(gg)-lat); far[0]=max(far[0],dd.min()*111.2); return u[cand[dd.argmin()]]
+        far=[0]; s=snap(la,lo,A_fixed[0]); e=snap(lb,mb)
         D,P=dijkstra(M,directed=False,indices=s,return_predecessors=True)
-        if np.isfinite(D[e]): break
+        if np.isfinite(D[e]) and far[0]<5: break  # else the road between them leaves this piece of the map
         print('  widening',A[0],B[0],flush=True)
     else: raise SystemExit('no way %s %s'%(A[0],B[0]))
     path=[e]

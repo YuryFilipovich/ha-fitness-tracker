@@ -32,6 +32,10 @@ type Route struct {
 	Length float64     `json:"length"` // metres
 	Shape  [][]float64 `json:"shape"`  // a small drawing of the way, x and y from 0 to 1
 	Stops  []Stop      `json:"stops"`
+
+	Own  bool `json:"own,omitempty"`  // made by someone, not prepared
+	Mine bool `json:"mine,omitempty"` // made by the person who asks, who may change it
+	Used bool `json:"used,omitempty"` // by any journey, so it cannot be deleted
 }
 
 // Stop is a milestone.
@@ -68,18 +72,9 @@ func mustRead() []Route {
 	return list
 }
 
-func find(id string) (Route, bool) {
-	i := slices.IndexFunc(Routes, func(r Route) bool { return r.ID == id })
-	if i < 0 {
-		return Route{}, false
-	}
-	return Routes[i], true
-}
-
 // serveFile hands out a part of a route's map: "way" for the way and the whole
-// map, or a piece of the detailed map, named by its place in the grid. The files
-// are kept compressed and leave the app as plain text, because Home Assistant
-// compresses what it passes on.
+// map, or a piece of the detailed map, named by its place in the grid. The route
+// "world" is the map of the whole earth, for routes without a map of their own.
 func serveFile(w http.ResponseWriter, r *http.Request) {
 	name := "routes/" + r.PathValue("route") + "/" + r.PathValue("file") + ".json.gz"
 	packed, err := embedded.ReadFile(name) // refuses names with dots or more slashes
@@ -87,6 +82,12 @@ func serveFile(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusNotFound, "There is no such map.")
 		return
 	}
+	servePacked(w, r, packed)
+}
+
+// servePacked sends what is kept compressed. It leaves the app as plain text,
+// because Home Assistant compresses what it passes on.
+func servePacked(w http.ResponseWriter, r *http.Request, packed []byte) {
 	hash := fnv.New128a()
 	hash.Write(packed)
 	tag := fmt.Sprintf(`"%x"`, hash.Sum(nil))

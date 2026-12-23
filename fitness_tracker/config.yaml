@@ -16,5 +16,11 @@ homeassistant_api: true
 backup: cold
 options:
   custom_css: true
+  route_search: true
+  place_server: https://nominatim.openstreetmap.org
+  route_server: https://routing.openstreetmap.de/routed-foot
 schema:
   custom_css: bool
+  route_search: bool
+  place_server: url
+  route_server: url

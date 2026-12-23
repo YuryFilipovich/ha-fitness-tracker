@@ -18,11 +18,12 @@ export async function api<T>(
   path: string,
   { method = 'GET', body }: { method?: string; body?: unknown } = {},
 ): Promise<T> {
+  const file = body instanceof Blob // sent as it is
   return read<T>(
     await fetch(path, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined || file ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : file ? body : JSON.stringify(body),
     }),
   )
 }

@@ -102,7 +102,7 @@ func run(addr, date string) error {
 	badges.Register(mux, db, now)
 	export.Register(mux, db, now)
 	goals.Register(mux, db, now)
-	journey.Register(mux, db, now)
+	journey.Register(mux, db, now, journey.NewServices("", ""))
 	body.Register(mux, db, now)
 	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)
@@ -232,7 +232,7 @@ func fill(db *sql.DB, now time.Time) error {
 	// Anna walks across Europe since New Year, and through Poland with Ben.
 	if _, err := tx.Exec(`
 		INSERT INTO journey_settings VALUES (1, 1, NULL), (2, 1, NULL);
-		INSERT INTO journeys VALUES (1, 'warsaw-lisbon', 'solo', ?1, 1, 'a'), (2, 'warsaw-krakow', 'household', ?2, 2, 'b'),
+		INSERT INTO journeys (id, route, kind, first_day, created_by, client_key) VALUES (1, 'warsaw-lisbon', 'solo', ?1, 1, 'a'), (2, 'warsaw-krakow', 'household', ?2, 2, 'b'),
 			(3, 'krakow-zakopane', 'solo', '2026-12-20', 1, 'c');
 		INSERT INTO journey_people VALUES (1, 1, 'walking'), (2, 1, 'walking'), (2, 2, 'walking'), (3, 1, 'walking');
 		INSERT INTO journey_walks VALUES (1, 1, ?1, NULL), (2, 1, ?2, NULL), (2, 2, ?2, NULL), (3, 1, '2026-12-20', NULL)`,

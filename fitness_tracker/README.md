@@ -89,12 +89,25 @@ A reminder disappears from the phone once it is done. If Home Assistant or the a
 
 ## Virtual journeys
 
-Turn on **Virtual journeys** in Settings, open **Journey** and choose one of ten routes, from 116 km (Kraków to Zakopane) to 3,921 km (Route 66).
+Turn on **Virtual journeys** in Settings, open **Journey** and choose one of eleven routes, from 116 km (Kraków to Zakopane) to about 23,000 km around the world, or make your own.
 
 - **How the distance is counted:** each day counts with its distance from your distance sensor. On a day without one, your steps count, multiplied by the length of your step. The app works that length out from your own days that have both, or you can type it in Settings. Runs are already part of both, so they are not added again; a typed run counts only when it is longer than the whole day, for example because the phone stayed at home.
 - **How long a route is:** it follows real roads and paths of OpenStreetMap, and all their short pieces are added up. It is one good way on foot, not an official trail, so the length can differ from what a guidebook says.
 - **Corrections count too:** when you correct a past day, the marker moves.
-- **Alone or together:** you can be on one journey of your own and one shared journey at the same time, and the same steps move both. For a shared one, everyone turns on **Compare with the household** and accepts the invitation. The others see how far you walked for it, from the day you join until you leave.
+- **Alone, together or as a race:** you can be on one journey of each kind at the same time, and the same steps move them all. Together, everyone’s distance is added up and there is one marker. In a race, each person walks the whole way and has their own marker. For both, everyone turns on **Compare with the household** and accepts the invitation. The others see how far you walked for it until you leave. Together counts from the day you join. A race counts from the same first day for everyone, also for someone who answers later.
+
+- **Around the world:** from Lisbon to Lisbon on foot through Europe, Asia and North America. The Bosphorus, the Caspian Sea, the Pacific and the Atlantic are crossed by ship. A crossing adds no distance: when you reach the port, you continue on the other side. At 8 km a day the whole way takes about eight years, so it is a good one to walk together.
+
+### Your own routes
+
+Press **Make your own route** when you choose the route of a new journey.
+
+- **Between two places:** type where to start and where to end, and the app finds a way on foot. For this it asks two public servers of the OpenStreetMap community, `nominatim.openstreetmap.org` for places and `routing.openstreetmap.de` for the way. They get what you type, the two places you choose and the internet address of your home, but no names and none of your records. This happens only when you press those buttons. Ferries on the way add no distance.
+- **From a file:** a GPX file with a track or a route, up to 15 MB. Nothing leaves your home. Gaps of more than a kilometre in the file add no distance.
+- **Milestones** are optional. The app writes a question with your start, end, length and way for you to paste into an AI assistant of your choice, and reads the answer you paste back. It leaves out places that are not on the way. It cannot check whether the texts are true. You can add or replace milestones later, also during a journey.
+- **Who sees it:** only you, until you invite someone to a journey on it. The finished route is saved in the app.
+
+To switch the search off, or to use your own Nominatim and OSRM servers, open the app’s **Configuration** in Home Assistant. The public servers are run by volunteers and allow one request a second, which the app keeps to.
 
 The routes are for fun and not checked for walking them in real life.
 

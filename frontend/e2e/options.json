@@ -1,0 +1,4 @@
+{
+  "place_server": "http://127.0.0.1:8124/places",
+  "route_server": "http://127.0.0.1:8124/foot"
+}

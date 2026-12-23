@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { between, duration, latitude, mercator, metresPerUnit, nearby, percent, place, pieceAt, unpack, unpackWay } from './journey'
+import { between, byShip, duration, latitude, mercator, metresPerUnit, nearby, ordinal, percent, place, pieceAt, prompt, ranking, room, stopPlace, unpack, unpackWay, wrap } from './journey'
 
 test('the projection goes there and back', () => {
   for (const lat of [-40, 0, 38.7, 52.2, 60]) expect(latitude(mercator(lat))).toBeCloseTo(lat, 9)
@@ -46,4 +46,41 @@ test('the piece of map and the place around a point', () => {
   const label = (name: string, east: number, rank: number) => ({ name, x: 20 + east / 71_700, y: at.y, rank })
   expect(nearby([label('Village', 1000, 200), label('Town', 1500, 100)], at)).toBe('Town')
   expect(nearby([label('Village', 5000, 200)], at)).toBeNull()
+})
+
+test('a crossing by ship adds no distance', () => {
+  // Two points on land, a crossing to 29 degrees, and two more points.
+  const way = { ...unpackWay([2_800_000, 4_100_000, 0, 10_000, 0, 8000, 90_000, 0, 0, 10_000, 0, 9000]), ships: [2] }
+  expect(place(way, 8000).x).toBe(29)
+  expect(place(way, 7999).x).toBeLessThan(28.1)
+  const stops = [0, 8000, 8000, 17_000].map((at, i) => ({ name: String(i), at, about: '' }))
+  expect(stops.map((_, i) => byShip(way, stops, i))).toEqual([false, false, true, false])
+  // Each port is on its own side of the water.
+  expect(stops.map((_, i) => +stopPlace(way, stops, i).x.toFixed(6))).toEqual([28, 28.1, 29, 29.1])
+  expect(between(stops, 8000)).toMatchObject({ index: 2, next: stops[3] })
+})
+
+test('the map goes on past 180 degrees', () => {
+  expect([190, -190, 540, 20].map(wrap)).toEqual([-170, 170, -180, 20])
+  expect(pieceAt({ cell: [0.5, 0.35] }, 19.94 + 360, mercator(50.06))).toBe('39_143')
+  // Room for a phone held upright, also around the world.
+  for (const box of [[-9.5, 30, 351, 57], [19.9, 49.3, 20.1, 50.1], [15.5, 54.5, 18.5, 56.2]] as [number, number, number, number][]) {
+    const m = room(box)
+    expect((m.top - m.bottom) / (box[2] - box[0])).toBeGreaterThan(2.1)
+    expect(m.right - m.left).toBeGreaterThan((mercator(box[3]) - mercator(box[1])) * 1.8)
+  }
+})
+
+test('places in a race', () => {
+  const p = (person_id: number, metres: number, finished: string | null = null, status: 'walking' | 'invited' = 'walking') => ({ person_id, metres, finished, status, today: 0 })
+  const list = ranking([p(1, 500), p(2, 900, '2027-02-02'), p(3, 500), p(4, 900, '2027-02-01'), p(5, 0, null, 'invited'), p(6, 100)])
+  expect(list.map((x) => [x.person_id, x.rank])).toEqual([[4, 1], [2, 2], [1, 3], [3, 3], [6, 5]])
+  expect([1, 2, 3, 4].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th'])
+})
+
+test('the question for milestones names the places and the way', () => {
+  const text = prompt('Gdynia', 'Hel', 78_400, [{ km: 0, lat: 54.52, lon: 18.54 }])
+  expect(text).toContain('from Gdynia to Hel. The route is 78 km long')
+  expect(text).toContain('0 km: 54.52, 18.54')
+  expect(JSON.parse(text.slice(text.lastIndexOf('[{')))).toHaveLength(1)
 })

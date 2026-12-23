@@ -1,0 +1,444 @@
+<script lang="ts">
+  import { onMount, untrack } from 'svelte'
+  import { api, explain } from '../api'
+  import { newKey } from '../key'
+  import type { Person } from '../people'
+  import { distance } from '../units.svelte'
+  import { duration, loadWay, prompt, wayPath, type Journeys, type Pass, type Route, type Stop, type Way } from './journey'
+  import JourneyMap from './JourneyMap.svelte'
+
+  /** Makes a route, or changes one. A route is saved as soon as its way is known. */
+  let { person, data, route: given = null, onchange, onclose }: {
+    person: Person
+    data: Journeys
+    route?: Route | null
+    onchange: (d: Journeys) => void
+    /** With the route to use next, or null. */
+    onclose: (route: Route | null) => void
+  } = $props()
+
+  type Place = { name: string; detail: string; lat: number; lon: number }
+  type End = { title: string; text: string; found: Place[] | null; chosen: Place | null; error: string }
+  const end = (title: string): End => ({ title, text: '', found: null, chosen: null, error: '' })
+
+  let id = $state(untrack(() => given?.id ?? ''))
+  const route = $derived(data.routes.find((r) => r.id === id))
+  const base = $derived(`api/people/${person.id}/`)
+
+  // Where the way comes from.
+  const canSearch = $derived(data.search.length > 0)
+  let how = $state<'search' | 'file'>(untrack(() => (data.search.length ? 'search' : 'file')))
+  const ends = $state([end('From'), end('To')])
+  let file = $state<File | null>(null)
+  let names = $state(['', ''])
+  const key = newKey()
+  let busy = $state('')
+  let problem = $state('')
+
+  async function find(e: SubmitEvent, at: End) {
+    e.preventDefault()
+    if (busy || at.text.trim().length < 2) return
+    busy = at.title
+    at.error = ''
+    at.found = null
+    try {
+      const found = await api<Place[]>(`${base}journey-places`, { method: 'POST', body: { text: at.text } })
+      if (!found.length) at.error = 'Nothing found. Try another spelling, or add the country.'
+      at.found = found
+    } catch (err) {
+      at.error = explain(err)
+    } finally {
+      busy = ''
+    }
+  }
+
+  async function make(e: Event) {
+    e.preventDefault()
+    if (busy) return
+    problem = ''
+    busy = 'way'
+    try {
+      const old = new Set(data.routes.map((r) => r.id))
+      const query = new URLSearchParams({ key, start: names[0], end: names[1] })
+      const next =
+        how === 'file'
+          ? await api<Journeys>(`${base}journey-files?${query}`, { method: 'POST', body: file })
+          : await api<Journeys>(`${base}journey-routes`, { method: 'POST', body: { key, start: ends[0].chosen, end: ends[1].chosen } })
+      onchange(next)
+      open(next.routes.find((r) => r.mine && !old.has(r.id)))
+    } catch (err) {
+      problem = explain(err)
+    } finally {
+      busy = ''
+    }
+  }
+
+  // The route itself.
+  let name = $state('')
+  let stops = $state<Stop[]>([])
+  let way = $state.raw<Way | null>(null)
+  let along = $state.raw<Pass[]>([])
+  let question = $state('')
+  let answer = $state('')
+  let problems = $state<string[]>([])
+  let checked = $state(false)
+  let copied = $state('')
+  let sure = $state(false)
+  let field = $state<HTMLTextAreaElement>()
+  const between = $derived(stops.slice(1, -1))
+  /** What the map shows, with changes that are not saved yet. */
+  const drawn = $derived(route && { ...route, name, stops })
+
+  type Checked = { along: Pass[]; stops: Stop[]; problems: string[] }
+  const ask = (route: string, text: string) =>
+    api<Checked>(`${base}journey-routes/${route.slice(4)}/milestones`, { method: 'POST', body: { text } })
+
+  async function open(r: Route | undefined) {
+    if (!r) return
+    id = r.id
+    name = r.name
+    stops = r.stops.map((s) => ({ ...s }))
+    try {
+      way = await loadWay(wayPath(r.id, person.id))
+      along = (await ask(r.id, '')).along
+      question = prompt(r.stops[0].name, r.stops.at(-1)!.name, r.length, along)
+    } catch (err) {
+      problem = explain(err)
+    }
+  }
+  onMount(() => void open(data.routes.find((r) => r.id === id)))
+
+  /** Each step of the form begins at its top. */
+  const top = (node: HTMLElement) => {
+    const dialog = node.closest('dialog')
+    if (dialog) dialog.scrollTop = 0
+  }
+
+  /** The question follows the names of the start and the end, unless it was changed by hand. */
+  function rename(index: number, value: string) {
+    const was = prompt(stops[0].name, stops.at(-1)!.name, route!.length, along)
+    stops[index].name = value
+    if (question === was) question = prompt(stops[0].name, stops.at(-1)!.name, route!.length, along)
+  }
+
+  async function copy() {
+    copied = 'Copied'
+    try {
+      await navigator.clipboard.writeText(question)
+    } catch {
+      // Browsers allow that only on a safe address, and Home Assistant at home often has none.
+      field!.select()
+      if (!document.execCommand('copy')) copied = 'Selected. Copy it now.'
+    }
+    setTimeout(() => (copied = ''), 4000)
+  }
+
+  async function check() {
+    if (busy || !answer.trim()) return
+    busy = 'check'
+    problem = ''
+    problems = []
+    checked = false
+    try {
+      const got = await ask(id, answer)
+      // The names of the start and the end may have been changed here.
+      const [first, last] = [stops[0].name, stops.at(-1)!.name]
+      stops = got.stops
+      stops[0].name = first
+      stops.at(-1)!.name = last
+      problems = got.problems
+      checked = true
+      answer = ''
+    } catch (err) {
+      problem = explain(err)
+    } finally {
+      busy = ''
+    }
+  }
+
+  async function save(e: SubmitEvent) {
+    e.preventDefault()
+    if (busy) return
+    busy = 'save'
+    problem = ''
+    try {
+      const next = await api<Journeys>(`${base}journey-routes/${id.slice(4)}`, { method: 'PUT', body: { name, stops: $state.snapshot(stops) } })
+      onchange(next)
+      onclose(next.routes.find((r) => r.id === id) ?? null)
+    } catch (err) {
+      problem = `Not saved. ${explain(err)}`
+    } finally {
+      busy = ''
+    }
+  }
+
+  async function remove() {
+    busy = 'delete'
+    problem = ''
+    try {
+      onchange(await api<Journeys>(`${base}journey-routes/${id.slice(4)}`, { method: 'DELETE' }))
+      onclose(null)
+    } catch (err) {
+      problem = explain(err)
+      busy = ''
+    }
+  }
+</script>
+
+{#if !route || !drawn}
+  <div class="form" {@attach top}>
+    {#if canSearch}
+      <div class="two" role="group" aria-label="How to make the route">
+        <button type="button" class="btn choice" aria-pressed={how === 'search'} onclick={() => (how = 'search')}>
+          <strong>Between two places</strong><small class="muted">Needs the internet</small>
+        </button>
+        <button type="button" class="btn choice" aria-pressed={how === 'file'} onclick={() => (how = 'file')}>
+          <strong>From a file</strong><small class="muted">Stays at home</small>
+        </button>
+      </div>
+    {/if}
+    {#if how === 'search'}
+      <p class="note">
+        This asks two public servers of the OpenStreetMap community. What you search for goes to <strong>{data.search[0]}</strong>, and the two
+        places you choose go to <strong>{data.search[1]}</strong>. They also see the internet address of your home, but no names and nothing
+        you have recorded. The name of a town is enough, so you need not send your address. The finished route is kept in this app.
+      </p>
+      {#each ends as at (at.title)}
+        <form class="end" onsubmit={(e) => find(e, at)}>
+          {#if at.chosen}
+            <p>
+              <small class="muted">{at.title}</small>
+              <strong>{at.chosen.name}</strong>
+              <small class="muted">{at.chosen.detail}</small>
+            </p>
+            <button type="button" class="btn" onclick={() => (at.chosen = null)} aria-label="Change {at.chosen.name}">Change</button>
+          {:else}
+            <label>
+              {at.title}
+              <input type="text" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Town, country" bind:value={at.text} />
+            </label>
+            <button class="btn" disabled={!!busy || at.text.trim().length < 2} aria-label="Find {at.title.toLowerCase()}">
+              {busy === at.title ? 'Finding…' : 'Find'}
+            </button>
+            {#if at.error}<p class="error wide" role="alert">{at.error}</p>{/if}
+            {#if at.found?.length}
+              <ul class="wide" aria-label="Found places">
+                {#each at.found as p, i (i)}
+                  <li>
+                    <button type="button" class="btn" onclick={() => (at.chosen = p)}>
+                      <strong>{p.name}</strong><small class="muted">{p.detail}</small>
+                    </button>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          {/if}
+        </form>
+      {/each}
+      {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+      <button type="button" class="btn primary" disabled={!!busy || !ends[0].chosen || !ends[1].chosen} onclick={make}>
+        {busy === 'way' ? 'Finding the way… Long ones take a minute' : 'Find the way on foot'}
+      </button>
+    {:else}
+      <form onsubmit={make}>
+        <p class="note">
+          Choose a GPX file with a track or a route. Many route planners and sport watches can save one.
+          {#if canSearch}Nothing leaves your home.{:else}The search between two places is turned off in the app’s configuration.{/if}
+        </p>
+        <label>
+          GPX file, up to 15 MB
+          <input type="file" required onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} />
+        </label>
+        <div class="two">
+          <label>Name of the start <input type="text" maxlength="80" required bind:value={names[0]} /></label>
+          <label>Name of the end <input type="text" maxlength="80" required bind:value={names[1]} /></label>
+        </div>
+        {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+        <button class="btn primary" disabled={!!busy}>{busy === 'way' ? 'Reading the file…' : 'Make the route'}</button>
+      </form>
+    {/if}
+    <button type="button" class="btn" onclick={() => onclose(null)}>Back</button>
+  </div>
+{:else}
+  <form onsubmit={save} {@attach top}>
+    <p>
+      <span class="figure">{distance(route.length, 0)}</span>
+      {#if data.usual >= 100}<span class="muted">about {duration(Math.ceil(route.length / data.usual))} at your usual pace</span>{/if}
+    </p>
+    {#if way}
+      <JourneyMap route={drawn} {way} metres={0} today={0} from={0} colour="var(--steps)" shared={false} preview picked={null} />
+      {#if way.ships.length}<p class="muted">Dotted parts, such as ferries or gaps in the file, count no distance.</p>{/if}
+    {:else if !problem}
+      <p class="muted">Loading the map…</p>
+    {/if}
+    <label>Name of the route <input type="text" maxlength="80" required bind:value={name} /></label>
+    <div class="two">
+      {#each [0, stops.length - 1] as i (i ? 'end' : 'start')}
+        <label>
+          {i ? 'End' : 'Start'}
+          <input type="text" maxlength="80" required value={stops[i]?.name} oninput={(e) => rename(i, e.currentTarget.value)} />
+        </label>
+      {/each}
+    </div>
+
+    <section aria-label="Milestones">
+      <h3>Milestones <small class="muted">optional</small></h3>
+      {#if checked}
+        <p role="status">
+          {between.length === 1 ? '1 milestone is' : `${between.length} milestones are`} on the way. Look at them, remove what you do not want, and
+          save the route.
+        </p>
+      {/if}
+      {#if problems.length}
+        <div class="note">
+          <p>Left out:</p>
+          <ul class="plain">{#each problems as p, i (i)}<li>{p}</li>{/each}</ul>
+        </div>
+      {/if}
+      {#if between.length}
+        <ol>
+          {#each stops as s, i (s)}
+            {#if i > 0 && i < stops.length - 1}
+              <li>
+                <span><strong>{s.name}</strong> <small class="muted">{distance(s.at, 0)}</small><small>{s.about}</small></span>
+                <button type="button" class="btn" onclick={() => stops.splice(i, 1)} aria-label="Remove {s.name}">×</button>
+              </li>
+            {/if}
+          {/each}
+        </ol>
+      {/if}
+      <details>
+        <summary>{between.length ? 'Replace them' : 'Get milestones'} with the help of an AI assistant</summary>
+        <div class="steps">
+          <p>
+            1. Copy this question into any assistant, such as Claude or ChatGPT. It already has your start, your end, the length and where the
+            way goes. The app itself sends nothing.
+          </p>
+          <textarea bind:this={field} bind:value={question} rows="6" aria-label="Question for the assistant"></textarea>
+          <button type="button" class="btn" disabled={!question} onclick={copy}><span role="status">{copied || 'Copy the question'}</span></button>
+          <p>2. Paste the whole answer here. The app checks that each place really is on the way. It cannot check whether the texts are true.</p>
+          <textarea bind:value={answer} rows="4" maxlength="200000" aria-label="Answer of the assistant" placeholder={'[{"name": …'}></textarea>
+          <button type="button" class="btn" disabled={!!busy || !answer.trim()} onclick={check}>{busy === 'check' ? 'Checking…' : 'Check the answer'}</button>
+        </div>
+      </details>
+    </section>
+
+    {#if problem}<p class="error" role="alert">{problem}</p>{/if}
+    <button class="btn primary" disabled={!!busy}>{busy === 'save' ? 'Saving…' : 'Save the route'}</button>
+    {#if !route.used}
+      {#if sure}
+        <div class="two">
+          <button type="button" class="btn danger" disabled={!!busy} onclick={remove}>Delete this route</button>
+          <button type="button" class="btn" onclick={() => (sure = false)}>Keep</button>
+        </div>
+      {:else}
+        <button type="button" class="btn" onclick={() => (sure = true)}>Delete…</button>
+      {/if}
+    {/if}
+  </form>
+{/if}
+
+<style>
+  form,
+  .form,
+  section,
+  .steps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: 0.5rem;
+  }
+  .choice {
+    display: grid;
+    align-content: center;
+    border: 2px solid transparent;
+  }
+  .choice small {
+    font-weight: 400;
+  }
+  .choice[aria-pressed='true'] {
+    border-color: var(--accent);
+  }
+  .note {
+    padding: 0.75rem 1rem;
+    border-radius: 14px;
+    background: var(--surface-2);
+    font-size: 0.875rem;
+  }
+  label {
+    display: grid;
+    align-content: start;
+    gap: 0.375rem;
+    min-width: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .end {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.5rem;
+  }
+  .end p:not(.error) {
+    display: grid;
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  ul,
+  ol {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ul .btn {
+    display: grid;
+    justify-items: start;
+    width: 100%;
+    text-align: start;
+    font-weight: 400;
+  }
+  .plain {
+    overflow-wrap: anywhere;
+  }
+  ol li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  ol span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  ol small:last-child {
+    display: block;
+  }
+  h3 {
+    font-size: 1.0625rem;
+  }
+  h3 small {
+    font-weight: 400;
+  }
+  summary {
+    min-height: 44px;
+    padding: 0.6rem 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  textarea {
+    resize: vertical;
+    font-size: 1rem;
+  }
+  input[type='file'] {
+    padding: 0.6rem;
+  }
+  .danger {
+    color: var(--danger);
+  }
+</style>

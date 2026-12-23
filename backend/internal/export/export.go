@@ -40,8 +40,10 @@ var files = []struct{ name, query string }{
 		     WHEN x.count_name <> '' THEN x.count_name ELSE x.unit END AS unit,
 		CASE WHEN x.unit = 'weight' THEN g.target / 1000.0 ELSE g.target END AS target
 		FROM weekly_goals g JOIN exercises x ON x.id = g.exercise_id WHERE g.person_id = ? ORDER BY x.position, x.id`},
-	{"journeys.csv", `SELECT j.route, CASE j.kind WHEN 'solo' THEN 'alone' ELSE 'together' END AS kind, w.first_day, w.last_day
-		FROM journey_walks w JOIN journeys j ON j.id = w.journey_id WHERE w.person_id = ? ORDER BY w.first_day, j.id`},
+	{"journeys.csv", `SELECT ifnull(r.name, j.route) AS route,
+		       CASE WHEN j.race THEN 'race' WHEN j.kind = 'solo' THEN 'alone' ELSE 'together' END AS kind, w.first_day, w.last_day
+		FROM journey_walks w JOIN journeys j ON j.id = w.journey_id
+		  LEFT JOIN journey_routes r ON 'own-' || r.id = j.route WHERE w.person_id = ? ORDER BY w.first_day, j.id`},
 }
 
 // measurements is only for the login they belong to, see package body.

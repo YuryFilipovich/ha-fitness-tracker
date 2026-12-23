@@ -102,7 +102,7 @@
   {/if}
   {#if progress}
     <div class="streaks">
-      {#if journeys?.on}<JourneyCard data={journeys} onopen={onjourney} />{/if}
+      {#if journeys?.on}<JourneyCard person={person.id} data={journeys} onopen={onjourney} />{/if}
       <Streaks {progress} onoff={person.days_off ? () => onoff(shown?.date ?? progress!.today) : undefined} />
     </div>
   {/if}

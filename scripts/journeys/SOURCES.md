@@ -239,3 +239,74 @@ Each text was checked against these pages in December 2026. What they did not sa
 - Barstow: <https://en.wikipedia.org/wiki/Barstow,_California>
 - Pasadena: <https://en.wikipedia.org/wiki/Colorado_Street_Bridge_(Pasadena,_California)>
 - Santa Monica: <https://en.wikipedia.org/wiki/Santa_Monica_Pier>
+
+## Around the world
+
+- Lisbon: <https://en.wikipedia.org/wiki/Lisbon>
+- Badajoz: <https://en.wikipedia.org/wiki/Badajoz>
+- Toledo: <https://en.wikipedia.org/wiki/Toledo,_Spain>
+- Madrid: <https://en.wikipedia.org/wiki/Puerta_del_Sol>
+- Zaragoza: <https://en.wikipedia.org/wiki/Zaragoza>
+- Barcelona: <https://en.wikipedia.org/wiki/Sagrada_Família>
+- Perpignan: <https://en.wikipedia.org/wiki/Perpignan>
+- Arles: <https://en.wikipedia.org/wiki/Arles>
+- Nice: <https://en.wikipedia.org/wiki/Promenade_des_Anglais>
+- Genoa: <https://en.wikipedia.org/wiki/Genoa>
+- Verona: <https://en.wikipedia.org/wiki/Verona_Arena>
+- Venice: <https://en.wikipedia.org/wiki/Ponte_della_Libertà>
+- Trieste: <https://en.wikipedia.org/wiki/Trieste>
+- Ljubljana: <https://en.wikipedia.org/wiki/Ljubljana>
+- Zagreb: <https://en.wikipedia.org/wiki/Zagreb>
+- Belgrade: <https://en.wikipedia.org/wiki/Belgrade>
+- Niš: <https://en.wikipedia.org/wiki/Niš>
+- Sofia: <https://en.wikipedia.org/wiki/Sofia>
+- Plovdiv: <https://en.wikipedia.org/wiki/Plovdiv>
+- Edirne: <https://en.wikipedia.org/wiki/Edirne>
+- Istanbul: <https://en.wikipedia.org/wiki/Istanbul>
+- Ankara: <https://en.wikipedia.org/wiki/Ankara>
+- Sivas: <https://en.wikipedia.org/wiki/Sivas>
+- Erzurum: <https://en.wikipedia.org/wiki/Erzurum>
+- Batumi: <https://en.wikipedia.org/wiki/Batumi>
+- Kutaisi: <https://en.wikipedia.org/wiki/Kutaisi>
+- Tbilisi: <https://en.wikipedia.org/wiki/Tbilisi>
+- Ganja: <https://en.wikipedia.org/wiki/Ganja,_Azerbaijan>
+- Baku: <https://en.wikipedia.org/wiki/Baku>
+- Aktau: <https://en.wikipedia.org/wiki/Aktau>
+- Beyneu: <https://en.wikipedia.org/wiki/Beyneu>
+- Nukus: <https://en.wikipedia.org/wiki/Nukus>
+- Bukhara: <https://en.wikipedia.org/wiki/Bukhara>
+- Samarkand: <https://en.wikipedia.org/wiki/Samarkand>
+- Tashkent: <https://en.wikipedia.org/wiki/Tashkent>
+- Shymkent: <https://en.wikipedia.org/wiki/Shymkent>
+- Taraz: <https://en.wikipedia.org/wiki/Taraz>
+- Almaty: <https://en.wikipedia.org/wiki/Almaty>
+- Yining: <https://en.wikipedia.org/wiki/Yining>
+- Ürümqi: <https://en.wikipedia.org/wiki/Ürümqi>
+- Turpan: <https://en.wikipedia.org/wiki/Turpan>
+- Hami: <https://en.wikipedia.org/wiki/Hami>
+- Dunhuang: <https://en.wikipedia.org/wiki/Dunhuang>
+- Jiayuguan: <https://en.wikipedia.org/wiki/Jiayuguan_(pass)>
+- Lanzhou: <https://en.wikipedia.org/wiki/Lanzhou>
+- Xi'an: <https://en.wikipedia.org/wiki/Xi'an>
+- Luoyang: <https://en.wikipedia.org/wiki/Luoyang>
+- Kaifeng: <https://en.wikipedia.org/wiki/Kaifeng>
+- Nanjing: <https://en.wikipedia.org/wiki/Nanjing>
+- Suzhou: <https://en.wikipedia.org/wiki/Suzhou>
+- Shanghai: <https://en.wikipedia.org/wiki/Shanghai>
+- San Francisco: <https://en.wikipedia.org/wiki/Golden_Gate_Bridge>
+- Sacramento: <https://en.wikipedia.org/wiki/Sacramento,_California>
+- Carson City: <https://en.wikipedia.org/wiki/Carson_City,_Nevada>
+- Austin: <https://en.wikipedia.org/wiki/Austin,_Nevada>
+- Provo: <https://en.wikipedia.org/wiki/Provo,_Utah>
+- Grand Junction: <https://en.wikipedia.org/wiki/Grand_Junction,_Colorado>
+- Denver: <https://en.wikipedia.org/wiki/Denver>
+- North Platte: <https://en.wikipedia.org/wiki/North_Platte,_Nebraska>
+- Omaha: <https://en.wikipedia.org/wiki/Omaha,_Nebraska>
+- Des Moines: <https://en.wikipedia.org/wiki/Des_Moines,_Iowa>
+- Chicago: <https://en.wikipedia.org/wiki/Chicago>
+- Cleveland: <https://en.wikipedia.org/wiki/Cleveland>
+- Pittsburgh: <https://en.wikipedia.org/wiki/Pittsburgh>
+- Philadelphia: <https://en.wikipedia.org/wiki/Philadelphia>
+- New York: <https://en.wikipedia.org/wiki/George_Washington_Bridge>
+- Cascais: <https://en.wikipedia.org/wiki/Cascais>
+- Lisbon: <https://en.wikipedia.org/wiki/Belém_Tower>

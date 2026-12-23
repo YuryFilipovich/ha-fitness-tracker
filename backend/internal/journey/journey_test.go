@@ -19,11 +19,12 @@ import (
 )
 
 type app struct {
-	t     *testing.T
-	db    *sql.DB
-	mux   http.Handler
-	today string
-	login string
+	t       *testing.T
+	db      *sql.DB
+	mux     http.Handler
+	today   string
+	login   string
+	outside *Services
 }
 
 // newApp has Anna (1) and Ben (2) with their own logins, and Cleo (3) without one.
@@ -35,7 +36,7 @@ func newApp(t *testing.T) *app {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	a := &app{t: t, db: db, today: "2027-03-10", login: "anna"}
+	a := &app{t: t, db: db, today: "2027-03-10", login: "anna", outside: NewServices("", "")}
 	a.exec(`INSERT INTO people (id, name, colour, ha_user_id) VALUES
 		(1, 'Anna', '#ffffff', 'anna'), (2, 'Ben', '#ffffff', 'ben'), (3, 'Cleo', '#ffffff', NULL);
 		INSERT INTO household_members VALUES (1, ''), (2, '')`)
@@ -43,7 +44,7 @@ func newApp(t *testing.T) *app {
 	Register(mux, db, func() time.Time {
 		at, _ := time.Parse(time.DateOnly, a.today)
 		return at.Add(12 * time.Hour)
-	})
+	}, a.outside)
 	a.mux = ingress.Guard(netip.MustParseAddr("192.0.2.1"), mux)
 	return a
 }
@@ -343,7 +344,9 @@ func TestRoutes(t *testing.T) {
 		var way struct {
 			Points []int64
 			Cells  []string
+			Ships  []int
 			Box    [4]float64
+			Map    json.RawMessage // without it, the page shows the map of the world, which is always large enough
 		}
 		if err := json.NewDecoder(in).Decode(&way); err != nil {
 			t.Fatal(err)
@@ -360,6 +363,12 @@ func TestRoutes(t *testing.T) {
 			left, right = min(left, float64(x)/1e5), max(right, float64(x)/1e5)
 			bottom, top = min(bottom, mercator(float64(y)/1e5)), max(top, mercator(float64(y)/1e5))
 			if i == 0 {
+				continue
+			}
+			if slices.Contains(way.Ships, i/3) {
+				if d != 0 {
+					t.Errorf("%s: a ship adds %d m", r.ID, d)
+				}
 				continue
 			}
 			mid := (float64(y) - float64(dy)/2) / 1e5 * math.Pi / 180
@@ -379,15 +388,16 @@ func TestRoutes(t *testing.T) {
 		}
 		// The whole way fits on a phone held upright (9:19.5, with room for names) and on a
 		// wide screen (16:9, with room for the buttons), without leaving the map.
-		if high := mercator(way.Box[3]) - mercator(way.Box[1]); high < (right-left)/0.7*19.5/9 {
+		if high := mercator(way.Box[3]) - mercator(way.Box[1]); way.Map != nil && high < (right-left)/0.7*19.5/9 {
 			t.Errorf("%s: the map is not high enough for a phone", r.ID)
 		}
-		if wide := way.Box[2] - way.Box[0]; wide < (top-bottom)*1.25*16/9 {
+		if wide := way.Box[2] - way.Box[0]; way.Map != nil && wide < (top-bottom)*1.25*16/9 {
 			t.Errorf("%s: the map is not wide enough for a wide screen", r.ID)
 		}
 		last := -1.0
 		for i, s := range r.Stops {
-			if s.At <= last || s.Name == "" || s.About == "" {
+			// Both ends of a crossing are at the same distance.
+			if s.At < last || s.At == last && len(way.Ships) == 0 || s.Name == "" || s.About == "" {
 				t.Errorf("%s: stop %d, %q, is out of order or incomplete", r.ID, i, s.Name)
 			}
 			last = s.At
@@ -413,6 +423,15 @@ func TestMapFiles(t *testing.T) {
 		w := httptest.NewRecorder()
 		a.mux.ServeHTTP(w, r)
 		return w
+	}
+	var world struct{ Cells []string }
+	if w := get("/world/way", ""); json.Unmarshal(w.Body.Bytes(), &world) != nil || len(world.Cells) < 400 {
+		t.Fatal(w.Code, len(world.Cells))
+	}
+	for _, c := range world.Cells {
+		if _, err := embedded.Open("routes/world/" + c + ".json.gz"); err != nil {
+			t.Error(err)
+		}
 	}
 	w := get("/krakow-zakopane/way", "")
 	if w.Code != 200 || !json.Valid(w.Body.Bytes()) {

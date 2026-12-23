@@ -24,7 +24,7 @@ The people and numbers in the pictures are invented.
 - **Rest, sick and holiday days** pause your streaks instead of ending them. Mark one day or a whole week, afterwards or up to a year ahead. The household sees that a day was off, but not why.
 - **Weight and waist** get a trend line, visible only to the Home Assistant login they belong to.
 - **Together** puts the household side by side. Challenge each other, or work towards one shared target. A fair measure compares everyone with their own usual steps, so different goals do not matter.
-- **Virtual journeys** turn the distance you walk into progress along a real route on a map, such as Warsaw to Lisbon, the Camino de Santiago or Route 66, alone or added up as a household. Milestones wait on the way. The maps are part of the app, so nothing is loaded from other servers.
+- **Virtual journeys** turn the distance you walk into progress along a real route on a map, such as Warsaw to Lisbon, the Camino de Santiago or Route 66, alone or added up as a household. Race the others in your household, walk around the world, or make your own route between any two places or from a GPX file. Milestones wait on the way. The maps are part of the app.
 - **Import** brings in past steps, distance and sleep from Apple Health, Samsung Health, Garmin, Fitbit, Google Fit or a CSV file. It shows what would change first, and can be undone.
 - **Weekly summary** shows your week at a glance every Sunday evening, compared with the week before.
 - **Home Assistant** gets sensors for your day, such as steps left and your streak, for dashboards and automations. Reminders go to your own phone, and only when there is something left to do.
@@ -49,7 +49,7 @@ Each person decides what the app shows them, in **Settings**:
 - **Running:** can be switched off. Saved runs are kept.
 - **Rest, sick and holiday days:** can be switched off. Marked days are kept.
 - **Comparison and challenges:** off until you turn them on. Each challenge has to be accepted.
-- **Virtual journeys:** off until you turn them on. A shared journey counts your distance only from the day you join until you leave.
+- **Virtual journeys:** off until you turn them on. A journey together counts your distance only from the day you join until you leave, and a race from its first day. The search for own routes asks two public OpenStreetMap servers, only when you press its buttons, and can be switched off in the app’s configuration.
 - **Weekly summary, sensors and reminders:** off until you turn them on. Choose your own phone, the times and which reminders you want.
 - **Units:** kilometres or miles, and kilograms or pounds. Switching changes no record.
 - **Look:** change it with [your own CSS](docs/custom-css.md), just for you.

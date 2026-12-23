@@ -61,6 +61,7 @@ export default defineConfig({
             FITNESS_ALLOWED_ADDR: '127.0.0.1',
             FITNESS_HA_URL: 'http://127.0.0.1:8124/core/api/',
             SUPERVISOR_TOKEN: 'test-token',
+            FITNESS_OPTIONS: '../frontend/e2e/options.json',
           },
         },
         { command: 'go run ./cmd/demo -date 2028-01-01 -addr 127.0.0.1:8092', cwd: '../backend', port: 8092 },

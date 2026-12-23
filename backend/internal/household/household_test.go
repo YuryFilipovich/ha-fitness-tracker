@@ -68,7 +68,7 @@ func newApp(t *testing.T) *app {
 	journey.Register(mux, db, func() time.Time {
 		now, _ := time.Parse(time.DateOnly, a.today)
 		return now.Add(8 * time.Hour)
-	})
+	}, journey.NewServices("", ""))
 	a.mux = ingress.Guard(netip.MustParseAddr("192.0.2.1"), mux) // the address httptest uses
 	return a
 }

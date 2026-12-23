@@ -53,6 +53,11 @@ for (const width of [320, 390, 430, 720, 1000, 1280]) {
     await send('put', `api/people/${id}/journeys`, { on: true, step_mm: null })
     await send('post', `api/people/${id}/journeys`, { key: long('solo'), route: 'lands-end-john-o-groats', kind: 'solo', from: '2020-01-01', people: [] })
     await send('post', `api/people/${id}/journeys`, { key: long('shared'), route: 'warsaw-lisbon', kind: 'household', from: today, people: [other] })
+    const made = await request.post(`api/people/${id}/journey-files?key=${long('own')}&start=${long('Start')}&end=${long('End')}`, {
+      data: Buffer.from('<gpx><rte><rtept lat="50" lon="20"/><rtept lat="51" lon="20"/></rte></gpx>'),
+    })
+    const { routes } = await made.json()
+    await send('post', `api/people/${id}/journeys`, { key: long('faster'), route: routes[0].id, kind: 'race', from: today, people: [other] })
 
     await page.setViewportSize({ width, height: 800 })
     await page.addInitScript((id) => localStorage.setItem('fitness-person', String(id)), id)
@@ -69,9 +74,16 @@ for (const width of [320, 390, 430, 720, 1000, 1280]) {
       await page.waitForLoadState('networkidle')
       expect.soft(await tooWide(), await tab.innerText()).toBe(0)
     }
+    const dialog = page.getByRole('dialog')
+    await press(tabs.filter({ hasText: 'Journey' }))
+    await press(page.getByRole('button', { name: /race$/ }))
+    await press(page.getByRole('button', { name: 'Change the route' }))
+    await expect(dialog.getByLabel('Name of the route')).toBeVisible()
+    await press(dialog.locator('summary'))
+    expect.soft(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth), 'the route').toBe(0)
+    await press(dialog.getByRole('button', { name: 'Close' }))
     await press(tabs.first())
     await press(page.getByRole('button', { name: 'Rest, sick or holiday?' }))
-    const dialog = page.getByRole('dialog')
     await press(dialog.getByRole('button', { name: 'Mark this day' }))
     await expect(dialog.getByRole('button', { name: /^Remove/ })).toBeVisible()
     expect.soft(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth), 'days off').toBe(0)
