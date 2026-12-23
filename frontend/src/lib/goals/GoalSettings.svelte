@@ -41,6 +41,7 @@
     void [units.distance, units.weight] // the fields are filled again in the new unit
     Promise.all([api<WeeklyGoals>(`${path}/weekly-goals`), api<ListItem[]>(`${path}/exercises`)]).then(
       ([week, items]) => {
+        error = ''
         list = items.filter((x) => x.shown)
         show(week)
       },

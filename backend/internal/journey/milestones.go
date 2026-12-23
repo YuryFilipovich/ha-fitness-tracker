@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,7 +15,12 @@ const (
 	maxName  = 80
 	maxAbout = 400
 	maxStops = 60
+	// Each beginning of a list is read up to where it breaks, so an endless row of them
+	// would keep the server busy for minutes.
+	maxLists = 20
 )
+
+var listStart = regexp.MustCompile(`\[\s*\{`)
 
 // clean turns a pasted text into one line of plain text.
 func clean(text string, most int) string {
@@ -66,17 +72,12 @@ func readMilestones(text string, r Route, w way) ([]Stop, []string, error) {
 	straight := strings.NewReplacer("“", `"`, "”", `"`, "„", `"`, "\u00a0", " ").Replace(text)
 search:
 	for _, t := range []string{text, straight} {
-		for i := strings.IndexByte(t, '['); i >= 0; {
+		for _, at := range listStart.FindAllStringIndex(t, maxLists) {
 			var got []suggestion
-			if json.NewDecoder(strings.NewReader(t[i:])).Decode(&got) == nil && len(got) > 0 {
+			if json.NewDecoder(strings.NewReader(t[at[0]:])).Decode(&got) == nil {
 				list = got
 				break search
 			}
-			next := strings.IndexByte(t[i+1:], '[')
-			if next < 0 {
-				break
-			}
-			i += 1 + next
 		}
 	}
 	if len(list) == 0 {

@@ -29,3 +29,9 @@ test('levels enclose the values', () => {
     expect(l.length).toBeLessThan(7)
   }
 })
+
+test('levels in pounds enclose the widest range', () => {
+  const l = levels(20_000, 400_000, 453.59237)
+  expect(l[0]).toBeLessThanOrEqual(20_000)
+  expect(l.at(-1)).toBeGreaterThanOrEqual(400_000)
+})

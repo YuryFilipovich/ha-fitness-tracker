@@ -28,6 +28,24 @@ func TestDaysOffPauseTheStreakBadge(t *testing.T) {
 	}
 }
 
+// 13.1 and 26.2 miles are a little shorter than the races in metres.
+func TestRacesTypedInMiles(t *testing.T) {
+	for metres, want := range map[int64]int{21_081: 3, 21_082: 4, 42_164: 6} { // records are whole metres
+		date := "2027-03-01"
+		for _, b := range find([]progress.Day{{Date: date}}, date, nil, nil, map[string]int64{date: metres}, familiesIn(true)) {
+			reached := 0
+			for _, s := range b.Steps {
+				if s.Date != nil {
+					reached++
+				}
+			}
+			if b.ID == "run_longest" && reached != want {
+				t.Errorf("%d m: %d badges, want %d", metres, reached, want)
+			}
+		}
+	}
+}
+
 func TestBadges(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.2
+
+A check of the whole app. Nothing you saved changes.
+
+- Fixed: with miles, a half marathon typed as 13.1 mi and a marathon typed as 26.2 mi did not earn their badges.
+- Fixed: the length of a step you were typing in Settings was lost when new steps arrived.
+- Fixed: a page left open past midnight did not let you add the new day's weight or waist.
+- Fixed: a damaged answer from the route server showed a general error instead of saying what to do.
+- Fixed: a damaged milestone text or a very winding GPX file could keep the server busy for a long time.
+- Clearer texts in the weekly summary, on Journey and next to the switch for weight and waist.
+
 ## 0.9.1
 
 - Fewer tabs: Today, Progress, Together and Journey. Running, Days and Wrapped are now pages of Progress, and a gear at the top opens Settings.

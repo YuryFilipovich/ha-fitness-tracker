@@ -41,6 +41,12 @@ test('a journey alone, from the switch in Settings to the next milestone', async
   await openSettings(page, 'Features')
   await page.getByRole('switch', { name: /Virtual journeys/ }).tap()
   await page.getByLabel('Length of a step, cm').fill('60')
+  // New steps arrive while the field is being changed, and must not empty it.
+  await jon.walk(5, 100, null)
+  const news = page.waitForResponse((r) => r.url().endsWith('/journeys') && r.status() === 200)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await news
+  await expect(page.getByLabel('Length of a step, cm')).toHaveValue('60')
   await page.getByLabel('Length of a step, cm').blur()
   await expect(tab(page, 'Journey')).toBeVisible()
 

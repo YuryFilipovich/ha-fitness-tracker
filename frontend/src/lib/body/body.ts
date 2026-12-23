@@ -52,7 +52,7 @@ export function change(list: Point[], days: number): { by: number; since: string
 /** Three to five round lines that enclose the values. Unlike bars, a line need not start at 0. */
 export function levels(low: number, high: number, unit: number): number[] {
   const room = Math.max(high - low, unit)
-  const step = [0.5, 1, 2, 5, 10, 20, 50, 100, 200].map((n) => n * unit).find((s) => room / s <= 3)!
+  const step = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].map((n) => n * unit).find((s) => room / s <= 3)!
   const from = Math.floor(low / step)
   const to = Math.max(Math.ceil(high / step), from + 1)
   return Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step)

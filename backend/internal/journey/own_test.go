@@ -413,6 +413,7 @@ func TestSearch(t *testing.T) {
 		"no way":       {`{"code":"NoRoute"}`, 400, "no way on foot"},
 		"busy":         {`slow down`, 429, "busy"},
 		"not JSON":     {`<html>`, 200, "could not be read"},
+		"broken line":  {`{"code":"Ok","routes":[{"legs":[{"steps":[{"mode":"walking","geometry":"~~"}]}]}]}`, 200, "could not be read"},
 		"far from any": {`{"code":"Ok","waypoints":[{"location":[25,50]},{"location":[20,51]}],"routes":[{"legs":[]}]}`, 200, "no road near"},
 	} {
 		answer = func(w http.ResponseWriter, r *http.Request) {
@@ -426,6 +427,31 @@ func TestSearch(t *testing.T) {
 	outside.Close()
 	if code, _, text := a.call("anna", "POST", "1/journey-routes", fmt.Sprintf(find, "gone")); code != 502 || !strings.Contains(text, "cannot be reached") {
 		t.Error(code, text)
+	}
+}
+
+// A text or a file that is made to be slow must not keep the server busy.
+func TestSlowInput(t *testing.T) {
+	begin := time.Now()
+	r := Route{Length: 10_000, Stops: []Stop{{"A", 0, ""}, {"B", 10_000, ""}}}
+	for _, text := range []string{strings.Repeat("[", 1<<20), strings.Repeat(`[{"a":`, 150_000), strings.Repeat("[1] ", 250_000)} {
+		if _, _, err := readMilestones(text, r, way{}); err == nil {
+			t.Error("found milestones in nothing")
+		}
+	}
+	var leg []point
+	for i := range 20_000 {
+		leg = append(leg, point{40 + float64(i)*4e-5, 19 + float64(i%2)*0.0032})
+	}
+	w, err := newWay([][]point{leg})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if short := w.simplified(25); short.length() != w.length() {
+		t.Error(short.length(), w.length())
+	}
+	if took := time.Since(begin); took > 30*time.Second { // far less, but build machines can be slow
+		t.Error("took", took)
 	}
 }
 

@@ -184,7 +184,8 @@ func (s *Services) route(ctx context.Context, from, to point) ([][]point, error)
 			}
 			points, err := polyline(step.Geometry)
 			if err != nil {
-				return nil, err
+				log.Printf("route search: %v", err)
+				return nil, unreadable
 			}
 			if len(points) == 0 {
 				continue
@@ -234,7 +235,10 @@ func polyline(text string) ([]point, error) {
 	return list, nil
 }
 
-const useFile = " You can try again later, or upload a GPX file."
+const (
+	useFile    = " You can try again later, or upload a GPX file."
+	unreadable = refusal("The answer of the server for maps could not be read." + useFile)
+)
 
 func (s *Services) get(ctx context.Context, address string, into any) error {
 	// One request at a time, however many people search.
@@ -269,7 +273,7 @@ func (s *Services) get(ctx context.Context, address string, into any) error {
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 64<<20)).Decode(into); err != nil {
 		log.Printf("route search: %s: %v", req.URL.Host, err)
-		return refusal("The answer of the server for maps could not be read." + useFile)
+		return unreadable
 	}
 	return nil
 }

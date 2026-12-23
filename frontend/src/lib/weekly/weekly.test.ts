@@ -14,5 +14,5 @@ test('the headline picks what matters most', () => {
   expect(headline(week({ goals: [goal, { ...goal, done: 9 }], steps_change: 12 }))).toContain('more than the week before')
   expect(headline(week({ steps_change: -30, active_days: 5 }))).toBe('You were active on 5 days.')
   expect(headline(week({ streak: 2 }))).toContain('2 days')
-  expect(headline(week({}))).toContain('quiet')
+  expect(headline(week({}))).toBe('A quiet week.')
 })

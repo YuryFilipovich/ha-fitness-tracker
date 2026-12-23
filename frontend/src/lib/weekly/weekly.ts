@@ -45,6 +45,6 @@ export function headline(w: Week): string {
   if (w.goals.length && w.goals.every((g) => g.done >= g.target)) return 'You reached all your weekly goals.'
   if (w.steps_change !== null && w.steps_change >= 10) return 'You moved clearly more than the week before.'
   if (w.active_days >= 4) return `You were active on ${w.active_days} days.`
-  if (w.streak >= 2) return `Your streak stands at ${w.streak} days.`
-  return 'A quiet week. The next one starts on Monday.'
+  if (w.streak >= 2) return `Your streak reached ${w.streak} days.`
+  return 'A quiet week.'
 }

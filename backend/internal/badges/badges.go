@@ -54,8 +54,9 @@ func familiesIn(miles bool) []family {
 }
 
 var inMiles = map[string][]float64{
-	"run_total":   {3, 15, 30, 60, 150, 300, 600},
-	"run_longest": {3, 6, 10, halfMarathon / 1609.344, 20, marathon / 1609.344},
+	"run_total": {3, 15, 30, 60, 150, 300, 600},
+	// Half and full marathon, as people in miles type them.
+	"run_longest": {3, 6, 10, 13.1, 20, 26.2},
 }
 
 const halfMarathon, marathon = 21_097, 42_195

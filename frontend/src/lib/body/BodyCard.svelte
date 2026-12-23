@@ -10,7 +10,11 @@
   import BodyDialog from './BodyDialog.svelte'
 
   // Mounted afresh for each person, and only for the person's own login.
-  let { personId }: { personId: number } = $props()
+  let { personId, today }: {
+    personId: number
+    /** Only watched: the page can stay open past midnight, and then a new day can be added. */
+    today: string
+  } = $props()
 
   const path = untrack(() => `api/people/${personId}/body`)
   let body = $state.raw<Body | null>(null)
@@ -33,7 +37,10 @@
       error = explain(err)
     }
   }
-  void load()
+  $effect(() => {
+    void today
+    void load()
+  })
 
   const charts = $derived.by(() => {
     if (!body) return []

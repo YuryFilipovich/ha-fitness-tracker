@@ -246,7 +246,7 @@
     {/if}
   </div>
 
-  {#if own}<div class="wide body"><BodyCard {personId} /></div>{/if}
+  {#if own}<div class="wide body"><BodyCard {personId} today={progress.today} /></div>{/if}
 
   <section data-part="records" class="card wide" aria-label="Records">
     <h2>Records</h2>

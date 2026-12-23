@@ -14,8 +14,10 @@
   const unit = $derived(units.distance === 'mi' ? 'in' : 'cm')
   const filled = () => (data.step.source === 'typed' ? toField(data.step.mm, unit, 'single', 1) : '')
   let field = $state(untrack(filled))
+  // Follows the saved value, not every new answer, which would wipe out what is being typed.
+  const kept = $derived(filled())
   $effect(() => {
-    field = filled()
+    field = kept
   })
   const uid = $props.id()
 
@@ -30,7 +32,7 @@
       busy = false
     }
   }
-  const kept = () => (data.step.source === 'typed' ? data.step.mm : null)
+  const savedLength = () => (data.step.source === 'typed' ? data.step.mm : null)
 
   function typed() {
     if (field === filled()) return
@@ -49,7 +51,7 @@
       : `This profile belongs to another login, so only ${person.name} can change this.`}
     on={data.on}
     disabled={busy || !data.may_change}
-    onchange={(on) => save(on, kept())}
+    onchange={(on) => save(on, savedLength())}
   />
   {#if data.on && data.may_change && (data.step.used || data.step.source === 'typed' || !person.distance_sensor)}
     <div class="step">

@@ -130,7 +130,7 @@ func newWay(legs [][]point) (way, error) {
 // simplified leaves out points of which the line is at most the given metres away.
 // The others keep their distance along the full way.
 func (w way) simplified(metres float64) way {
-	const most = 4000 // points looked at together, so that no file takes long
+	const most = 500 // points looked at together, so that no file takes long
 	keep := make([]bool, len(w.Points))
 	keep[0], keep[len(keep)-1] = true, true
 	for _, i := range w.Ships {

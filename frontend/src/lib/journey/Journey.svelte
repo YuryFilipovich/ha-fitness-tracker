@@ -200,7 +200,7 @@
   <section class="card start">
     <h2>Where do you want to walk?</h2>
     <p class="muted">
-      Choose a real route. Every kilometre of your day moves you along it, on real roads and paths, past towns and sights.
+      Choose a real route. What you walk each day moves you along it, on real roads and paths, past towns and sights.
     </p>
     <ul class="shapes" aria-hidden="true">
       {#each routes.filter((_, i) => i % 2 === 1) as r (r.id)}<li><Shape shape={r.shape} />{r.name}</li>{/each}

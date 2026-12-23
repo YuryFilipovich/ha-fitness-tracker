@@ -67,12 +67,13 @@ test('the tab appears on 15 December 2027', async ({ page }) => {
     const response = await route.fetch({ headers })
     await route.fulfill({ response, json: { ...(await response.json()), today } })
   })
+  // Every answer has to be there before the page is loaded again, or its handler fails.
+  const answered = () => page.waitForResponse('**/api/people/1/progress')
   await page.goto('')
-  await page.getByRole('button', { name: 'Anna' }).click()
-  await page.getByRole('button', { name: 'Progress' }).click()
+  await Promise.all([answered(), page.getByRole('button', { name: 'Anna' }).click()])
+  await Promise.all([answered(), page.getByRole('button', { name: 'Progress' }).click()])
   await expect(page.getByRole('heading').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Wrapped' })).toHaveCount(0)
-  await page.waitForLoadState('networkidle')
   today = '2027-12-15'
   await page.reload()
   await expect(page.getByRole('button', { name: 'Your 2027 Wrapped is ready' })).toBeVisible()
