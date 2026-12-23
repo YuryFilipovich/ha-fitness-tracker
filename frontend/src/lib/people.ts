@@ -9,6 +9,8 @@ export type Person = {
   goal_year: number
   /** Whether this person wants to see anything about runs. */
   running: boolean
+  /** Whether this person wants to mark rest, sick and holiday days. */
+  days_off: boolean
 }
 
 export type Me = {

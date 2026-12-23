@@ -59,6 +59,18 @@ test('only recorded parts get a card', () => {
   expect(inWords(cards[1], s)).toBe('You trained on 1 day. 1 rep. Squats: 1')
 })
 
+test('days off within the longest streak are named, because they do not count', () => {
+  const longest = { from: '2027-01-02', to: '2027-01-06', days: 3 }
+  const steps = {
+    total: 30_000, days: 3, average: 10_000, best: { date: '2027-01-02', value: 12_000 }, goal: null, goal_met: null,
+    months: [30_000], weekdays: null, daily: [],
+  }
+  const notes = (more: object) =>
+    story({ ...empty, steps, active: { days: 3, calendar: '01001200000000000000', longest: { ...longest, ...more } } }, 'Anna').find((c) => c.id === 'streak')!.notes
+  expect(notes({})).toEqual(['2 January to 6 January, 2 days paused'])
+  expect(notes({ days: 5 })).toEqual(['2 January to 6 January'])
+})
+
 test('the goal and its date', () => {
   const steps = {
     total: 5_049_999,

@@ -18,13 +18,17 @@
 
   const PAGE = 7
 
-  let { personId, openDate = '', now, sleep: tracksSleep }: {
+  let { personId, openDate = '', now, sleep: tracksSleep, off, onoff }: {
     personId: number
     openDate?: string
     /** Today as the rest of the app knows it. A new day adds yesterday to the list. */
     now?: string
     /** Without a sleep sensor, sleep is left out. */
     sleep: boolean
+    /** The days off, as far as the graphs reach. */
+    off: Set<string>
+    /** Opens the days off, for someone who uses them. */
+    onoff?: (date: string) => void
   } = $props()
 
   let days = $state<Day[]>([])
@@ -221,6 +225,7 @@
           <span class="when">
             {name(d.date)}
             {#if isCorrected(d)}<span class="muted small">corrected by hand</span>{/if}
+            {#if off.has(d.date)}<span class="muted small">day off</span>{/if}
           </span>
           <span class="what">
             {#if d.steps === null}<span class="muted">No steps saved</span>
@@ -250,6 +255,9 @@
               <button type="button" class="btn wide" disabled={busy} onclick={() => automatic(d)}>
                 Use the phone’s values again
               </button>
+            {/if}
+            {#if onoff}
+              <button type="button" class="btn wide" onclick={() => onoff(d.date)}>Rest, sick or holiday?</button>
             {/if}
           </form>
         {/if}

@@ -3,6 +3,7 @@
   import BodySwitch from './body/BodySwitch.svelte'
   import ExerciseSettings from './exercises/ExerciseSettings.svelte'
   import GoalSettings from './goals/GoalSettings.svelte'
+  import DaysOffSwitch from './daysoff/DaysOffSwitch.svelte'
   import type { Household } from './household/household'
   import HomeSettings from './home/HomeSettings.svelte'
   import OwnCss from './customcss/OwnCss.svelte'
@@ -22,6 +23,7 @@
     onweekly,
     onexercises,
     onrunning,
+    ondaysoff,
     onsaved,
     onlink,
   }: {
@@ -37,6 +39,8 @@
     onexercises: () => void
     /** Running was switched on or off for the person. */
     onrunning: (p: Person) => void
+    /** The buttons for days off were switched on or off for the person. */
+    ondaysoff: (p: Person) => void
     onsaved: (p: Person) => void
     onlink: (id: number) => void
   } = $props()
@@ -58,6 +62,7 @@
   <BodySwitch {person} {me} />
 {/key}
 <RunningSwitch {person} onchange={onrunning} />
+<DaysOffSwitch {person} onchange={ondaysoff} />
 
 {#if weekly}{#key person.id}<HomeSettings {person} {weekly} {onweekly} />{/key}{/if}
 

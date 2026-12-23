@@ -15,6 +15,7 @@ import (
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/body"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/daysoff"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
@@ -78,6 +79,15 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 		}
 		if err == nil && owner != "" {
 			err = write(r, db, archive, "measurements.csv", measurements, now(), person, owner)
+		}
+		// Nor why a day was off.
+		var login string
+		var may bool
+		if err == nil {
+			login, may, err = daysoff.Viewer(r.Context(), db, person)
+		}
+		if err == nil {
+			err = write(r, db, archive, "days_off.csv", daysoff.Query, now(), person, login, may)
 		}
 		if err == nil {
 			err = archive.Close()

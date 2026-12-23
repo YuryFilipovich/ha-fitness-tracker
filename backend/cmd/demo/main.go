@@ -25,6 +25,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/badges"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/body"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/daysoff"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/export"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
@@ -101,6 +102,7 @@ func run(addr, date string) error {
 	export.Register(mux, db, now)
 	goals.Register(mux, db, now)
 	body.Register(mux, db, now)
+	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)
 	styles.Register(mux, db, true)
 	metrics.New(db, noSensors{}, now).Register(mux)
@@ -202,6 +204,17 @@ func fill(db *sql.DB, now time.Time) error {
 		return err
 	}
 	from := func(days int) string { return day.Of(now.AddDate(0, 0, days)) }
+	// Anna was ill a month ago and goes on holiday next week.
+	for ago := 32; ago >= 28; ago-- {
+		if _, err := tx.Exec(`INSERT INTO days_off VALUES (1, ?, 'sick', '')`, from(-ago)); err != nil {
+			return err
+		}
+	}
+	for ahead := 8; ahead <= 14; ahead++ {
+		if _, err := tx.Exec(`INSERT INTO days_off VALUES (1, ?, 'holiday', '')`, from(ahead)); err != nil {
+			return err
+		}
+	}
 	if _, err := tx.Exec(`
 		INSERT INTO household_members VALUES (1, ''), (2, '');
 		INSERT INTO challenges (id, name, mode, measure, target, first_day, last_day, created_by, client_key) VALUES

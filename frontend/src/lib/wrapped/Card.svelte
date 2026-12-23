@@ -326,8 +326,9 @@
   {:else if card.id === 'streak' && summary.active}
     {const { from, to } = $derived(summary.active.longest)}
     {const [a, b] = $derived([dayIndex(from), dayIndex(to)])}
+    <!-- Within the streak, only days off are not active. -->
     {#each { length: total } as _, i (i)}
-      {const on = $derived(i >= a && i <= b)}
+      {const on = $derived(i >= a && i <= b && calendar[i] !== '0')}
       <path
         class="spoke"
         style:--i={i}

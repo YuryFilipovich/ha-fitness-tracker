@@ -66,6 +66,12 @@ for (const width of [320, 390, 430, 720, 1000, 1280]) {
       expect.soft(await tooWide(), await tab.innerText()).toBe(0)
     }
     await press(tabs.first())
+    await press(page.getByRole('button', { name: 'Rest, sick or holiday?' }))
+    const dialog = page.getByRole('dialog')
+    await press(dialog.getByRole('button', { name: 'Mark this day' }))
+    await expect(dialog.getByRole('button', { name: /^Remove/ })).toBeVisible()
+    expect.soft(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth), 'days off').toBe(0)
+    await press(dialog.getByRole('button', { name: 'Close' }))
     await press(page.getByRole('button', { name: long('Exercise') }).first())
     await expect(page.getByLabel('Set 3', { exact: true })).toBeVisible()
     expect.soft(await tooWide(), 'the form').toBe(0)

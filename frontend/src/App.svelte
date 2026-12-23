@@ -3,6 +3,7 @@
   import type { Household } from './lib/household/household'
   import Together from './lib/household/Together.svelte'
   import { ownCss } from './lib/customcss/own-css.svelte'
+  import DaysOffDialog from './lib/daysoff/DaysOffDialog.svelte'
   import TrialBar from './lib/customcss/TrialBar.svelte'
   import { clock } from './lib/clock.svelte'
   import Icon from './lib/Icon.svelte'
@@ -95,6 +96,9 @@
   let household = $state.raw<Household | null>(null)
   let weekly = $state.raw<Weekly | null>(null)
   let weekOpen = $state(false)
+  /** The date that the days off were opened for, or "" while they are closed. */
+  let offFor = $state('')
+  const off = $derived(new Set(progress?.days.filter((d) => d.off).map((d) => d.date)))
   const invitations = $derived(
     household?.challenges.filter(
       (c) => c.state !== 'finished' && c.people.some((p) => p.person_id === personId && p.status === 'invited'),
@@ -145,6 +149,7 @@
     household = null
     weekly = null
     weekOpen = false
+    offFor = ''
     tags = { progress: '', household: '', weekly: '' }
     if (!id) return
     refresh(id)
@@ -232,10 +237,10 @@
       {#if progressError && view !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
       {#key person.id}
         {#if view === 'today'}
-          <Today {person} {progress} {refreshes} {weekly} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} />
+          <Today {person} {progress} {refreshes} {weekly} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} onoff={(date) => (offFor = date)} />
         {:else if view === 'progress'}
           {#if progress}
-            <Progress personId={person.id} own={me.user !== null && me.person_id === person.id} {progress} onweek={weekly?.ready ? () => (weekOpen = true) : undefined} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} />
+            <Progress personId={person.id} own={me.user !== null && me.person_id === person.id} {progress} onweek={weekly?.ready ? () => (weekOpen = true) : undefined} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} onoff={person.days_off ? () => (offFor = progress!.today) : undefined} />
           {:else if !progressError}
             <p class="muted">Loading…</p>
           {/if}
@@ -250,9 +255,9 @@
         {:else if view === 'wrapped'}
           <Wrapped {person} />
         {:else if view === 'days'}
-          <div class="narrow"><PastDays personId={person.id} {openDate} now={progress?.today} sleep={person.sleep_sensor !== ''} /></div>
+          <div class="narrow"><PastDays personId={person.id} {openDate} now={progress?.today} sleep={person.sleep_sensor !== ''} {off} onoff={person.days_off ? (date) => (offFor = date) : undefined} /></div>
         {:else}
-          <div class="narrow"><Settings {people} {me} {person} {household} {weekly} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} onsaved={saved} onlink={link} /></div>
+          <div class="narrow"><Settings {people} {me} {person} {household} {weekly} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} ondaysoff={saved} onsaved={saved} onlink={link} /></div>
         {/if}
       {/key}
     {/if}
@@ -275,6 +280,9 @@
   {/if}
   {#if weekOpen && person && weekly?.ready}
     <WeekDialog {person} {weekly} onseen={() => refresh()} onclose={() => (weekOpen = false)} />
+  {/if}
+  {#if offFor && person}
+    <DaysOffDialog {person} date={offFor} streak={progress?.streaks.active.current ?? 0} onsaved={() => refresh()} onclose={() => (offFor = '')} />
   {/if}
   <TrialBar />
 </div>

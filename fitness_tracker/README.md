@@ -24,6 +24,15 @@ All sensors are optional. They usually come from the Home Assistant app on your 
 - **Wrapped** shows your year as cards that you can save as images. It appears on 15 December 2027 and opens on 15 December of each later year.
 - **Days** lists past days, to correct steps, distance and sleep.
 
+## Rest, sick and holiday days
+
+Choose **Rest, sick or holiday?** under your streak, on Today or Progress, or in an opened day on Days. Mark one day or a period, also afterwards or up to a year ahead.
+
+- A marked day pauses all your streaks: it does not end them and does not add to them. If you reach the step target or log an exercise anyway, the day counts as usual, so marking a day never makes a streak shorter.
+- Badges, the streak sensor, the weekly summary and Wrapped follow the same rule. Reminders about steps and streaks are not sent on a marked day.
+- Goals, challenges and the number of active days do not change.
+- The household can see that a day was off. The reason is only for the Home Assistant login that is linked to you. Without a linked login, everyone who opens the app can see it.
+
 ## Use your day in Home Assistant
 
 Turn on **Sensors in Home Assistant** in Settings. The app then adds these sensors and updates them every minute. `anna` stands for the name you had when you first turned them on.
@@ -34,7 +43,7 @@ Turn on **Sensors in Home Assistant** in Settings. The app then adds these senso
 | `sensor.fitness_tracker_anna_step_target_progress` | Per cent of today's target, for a gauge |
 | `binary_sensor.fitness_tracker_anna_step_target_met` | On once today's target is reached |
 | `binary_sensor.fitness_tracker_anna_active_today` | On once today counts for your streak |
-| `sensor.fitness_tracker_anna_streak` | Active days in a row |
+| `sensor.fitness_tracker_anna_streak` | Active days in a row, paused by days off |
 | `sensor.fitness_tracker_anna_goal_status` | `ahead`, `on_track` or `behind` for the year, from 1 January |
 
 The first three and the last need a step goal and a steps sensor. This automation turns a lamp green at the target:
@@ -68,6 +77,7 @@ A reminder disappears from the phone once it is done. If Home Assistant or the a
 ## Settings for each person
 
 - **Running** can be switched off. Saved runs are kept and still count for streaks.
+- **Rest, sick and holiday days** can be switched off. Marked days are kept and still pause your streaks.
 - **Weekly goals** are off until you turn them on. Then enter a goal for the exercises you choose: minutes for time, and kilograms lifted (repetitions times weight) for weights.
 - **Weight and waist** are off until you turn them on. Only the Home Assistant login that is linked to you can do that and see them, so they do not work for a profile without a login.
 - **Compare with the household** is off until each person turns it on. A profile linked to a login can only be joined from that login.
@@ -90,7 +100,7 @@ Settings, **Your records**, **Import past days** reads steps, distance and sleep
 
 ## Your data
 
-- Everyone who can open the app sees and can edit every profile. Weight and waist are the exception: only the login they belong to sees them, also in the download. Anyone who uses that same login, or can open a Home Assistant backup, can read them too.
+- Everyone who can open the app sees and can edit every profile. Weight and waist are the exception: only the login they belong to sees them, also in the download. The same goes for the reason of a day off. Anyone who uses that same login, or can open a Home Assistant backup, can read them too.
 - All data stays in the app's own storage and is part of Home Assistant backups. The app stops for a moment during a backup so that the file is copied cleanly.
 - Uninstalling the app deletes its data.
 

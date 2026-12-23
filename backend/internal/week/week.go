@@ -17,6 +17,7 @@ type Day struct {
 	Steps     *int64 `json:"steps"`
 	TargetMet bool   `json:"target_met"`
 	Active    bool   `json:"active"`
+	Off       bool   `json:"off"` // a day off, which pauses the streak
 }
 
 type Exercise struct {
@@ -74,7 +75,7 @@ func Build(ctx context.Context, db *sql.DB, person int64, monday, today string) 
 	before, days := both[:7], both[7:]
 	var nights, asleep int64
 	for _, d := range days {
-		s.Days = append(s.Days, Day{d.Date, d.Steps, d.StepTargetMet(), d.Active()})
+		s.Days = append(s.Days, Day{d.Date, d.Steps, d.StepTargetMet(), d.Active(), d.Off})
 		if d.Steps != nil {
 			add(&s.Steps, *d.Steps)
 		}

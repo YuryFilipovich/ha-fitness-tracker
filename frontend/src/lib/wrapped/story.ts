@@ -188,7 +188,15 @@ export function story(s: Summary, name: string): Card[] {
     add('active', 'dark', 'You were active on', `${count(active.days)} of ${plural(s.days, 'day')}`)
     if (active.longest.days > 1) {
       const { from, to, days } = active.longest
-      add('streak', 'light', 'Longest streak', String(days), `${day(from)} to ${day(to)}`)
+      // Days off lie between the dates but do not count.
+      const paused = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1 - days
+      add(
+        'streak',
+        'light',
+        'Longest streak',
+        String(days),
+        `${day(from)} to ${day(to)}${paused > 0 ? `, ${plural(paused, 'day')} paused` : ''}`,
+      )
     }
   }
   if (sleep) {

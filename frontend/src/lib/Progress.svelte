@@ -26,7 +26,7 @@
   import { MediaQuery } from 'svelte/reactivity'
   import Streaks from './Streaks.svelte'
 
-  let { personId, own, progress, sleep: tracksSleep, onweek, onopen }: {
+  let { personId, own, progress, sleep: tracksSleep, onweek, onopen, onoff }: {
     personId: number
     /** The person's own login is looking, so measurements may be shown. */
     own: boolean
@@ -36,6 +36,8 @@
     /** Opens the weekly summary, if there is one. */
     onweek?: () => void
     onopen: (date: string) => void
+    /** Opens the days off, for someone who uses them. */
+    onoff?: () => void
   } = $props()
 
   const ranges: { id: Range; name: string; long: string }[] = [
@@ -156,7 +158,7 @@
     {/if}
   </section>
 
-  <div class="streaks"><Streaks {progress} /></div>
+  <div class="streaks"><Streaks {progress} {onoff} /></div>
 
   <section data-part="active-days" class="card wide" aria-label="Active days">
     <h2>Active days in {progress.today.slice(0, 4)}</h2>

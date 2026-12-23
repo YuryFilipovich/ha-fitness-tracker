@@ -44,7 +44,7 @@ func TestFindStreak(t *testing.T) {
 	const today = "2027-03-05"
 	hit := func(d Day) bool { return d.Exercised() }
 	for _, c := range []struct {
-		name, days string // one letter per day up to today, x is a hit
+		name, days string // one letter per day up to today: x is a hit, o a day off, X both
 		want       Streak
 	}{
 		{"nothing", ".....", Streak{}},
@@ -53,11 +53,18 @@ func TestFindStreak(t *testing.T) {
 		{"yesterday missed", "xxx..", Streak{Best: 3, BestFrom: "2027-03-01", BestTo: "2027-03-03"}},
 		{"restart today", "xx..x", Streak{Current: 1, Today: true, Best: 2, BestFrom: "2027-03-01", BestTo: "2027-03-02"}},
 		{"the first of two equal runs is the record", "xx.xx", Streak{Current: 2, Today: true, Best: 2, BestFrom: "2027-03-01", BestTo: "2027-03-02"}},
+		{"days off end nothing and add nothing", "xooo.", Streak{Current: 1, Best: 1, BestFrom: "2027-03-01", BestTo: "2027-03-01"}},
+		{"across a day off", "xxoxx", Streak{Current: 4, Today: true, Best: 4, BestFrom: "2027-03-01", BestTo: today}},
+		{"today off", ".xxxo", Streak{Current: 3, Best: 3, BestFrom: "2027-03-02", BestTo: "2027-03-04"}},
+		{"active on a day off counts", ".xXx.", Streak{Current: 3, Best: 3, BestFrom: "2027-03-02", BestTo: "2027-03-04"}},
+		{"a missed day beside a day off", "xxo.x", Streak{Current: 1, Today: true, Best: 2, BestFrom: "2027-03-01", BestTo: "2027-03-02"}},
+		{"days off alone are no streak", "ooooo", Streak{}},
 	} {
 		var days []Day
 		for i, r := range c.days {
 			d := Day{Date: addDays("2027-03-01", i)}
-			if r == 'x' {
+			d.Off = r == 'o' || r == 'X'
+			if r == 'x' || r == 'X' {
 				d.Amounts = map[int64]int64{1: 10}
 			}
 			days = append(days, d)
@@ -158,6 +165,33 @@ func TestMistypedYearIsLeftOut(t *testing.T) {
 	}
 	if first, err := FirstDate(t.Context(), db, 1); err != nil || first != "2000-01-01" {
 		t.Errorf("first %q, %v", first, err)
+	}
+}
+
+// The sensors and reminders read back only as far as the streak goes. Weeks off must not
+// hide what came before them.
+func TestStreakAcrossManyDaysOff(t *testing.T) {
+	db := newDB(t)
+	if _, err := db.Exec(`
+		INSERT INTO people (id, name, colour) VALUES (1, 'A', '#ffffff');
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
+			(1, 1, '2027-01-01', 1, 12, ''), (1, 1, '2027-01-03', 1, 12, ''), (1, 1, '2027-01-04', 1, 12, '');
+		WITH RECURSIVE d(date) AS (SELECT '2027-01-05' UNION ALL SELECT date(date, '+1 day') FROM d WHERE date < '2027-06-30')
+			INSERT INTO days_off SELECT 1, date, 'sick', '' FROM d`); err != nil {
+		t.Fatal(err)
+	}
+	for date, want := range map[string]int{"2027-06-30": 2, "2027-07-01": 2, "2027-07-02": 0} {
+		now, _ := time.Parse(time.DateOnly, date)
+		n, err := Today(t.Context(), db, 1, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n.Streak.Current != want || n.Day.Off != (date == "2027-06-30") {
+			t.Errorf("%s: %+v, off %v", date, n.Streak, n.Day.Off)
+		}
+		if a := get(t, db, now, "/api/people/1/progress", 200); a.Streaks.Active.Current != want {
+			t.Errorf("%s on the screen: %+v", date, a.Streaks.Active)
+		}
 	}
 }
 

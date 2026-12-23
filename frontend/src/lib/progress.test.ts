@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { buckets, compact, summarise, ticks, weekday, type ProgressDay } from './progress'
 
 const day = (date: string, steps: number | null): ProgressDay => ({
-  date, steps, distance_km: null, sleep_min: null, target_met: false, exercised: false,
+  date, steps, distance_km: null, sleep_min: null, target_met: false, exercised: false, off: false,
 })
 const steps = (d: ProgressDay) => d.steps
 

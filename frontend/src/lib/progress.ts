@@ -9,6 +9,8 @@ export type ProgressDay = {
   sleep_min: number | null
   target_met: boolean
   exercised: boolean
+  /** A rest, sick or holiday day, which pauses the streaks. */
+  off: boolean
 }
 export type ExerciseHistory = Measure & {
   id: number

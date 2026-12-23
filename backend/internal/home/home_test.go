@@ -282,6 +282,37 @@ func TestRemindersHelpAndDoNotNag(t *testing.T) {
 	}
 }
 
+// A marked day pauses the streak, so neither reminder is needed, and one that is already
+// on the phone goes.
+func TestNoRemindersOnADayOff(t *testing.T) {
+	w := newWorld(t, "2027-03-09 12:00")
+	w.steps("2027-03-08", 10000)
+	w.steps("2027-03-09", 12000)
+	w.exec(`INSERT INTO days_off VALUES (1, '2027-03-10', 'sick', 'u1')`)
+	w.ok("u1", "PUT", "/api/people/1/home/reminders", reminders)
+	w.ok("u1", "PUT", "/api/people/1/home/sensors", `{"on":true}`)
+	w.at("2027-03-10 18:55")
+	w.steps("2027-03-10", 900)
+	w.between("2027-03-10 18:56", "2027-03-10 23:59")
+	w.sent()
+	if s := w.ha.states["sensor.fitness_tracker_lucja_o_neil_streak"]; s != "2" {
+		t.Errorf("the streak on a day off is %s", s)
+	}
+
+	w.at("2027-03-11 18:55")
+	w.steps("2027-03-11", 900)
+	w.between("2027-03-11 18:56", "2027-03-11 21:05")
+	if len(w.ha.sent) != 2 || !strings.Contains(w.ha.sent[1], "Your 2-day streak ends today") {
+		t.Fatalf("the day after: %v", w.ha.sent)
+	}
+	cleared := w.ha.cleared
+	w.exec(`INSERT INTO days_off VALUES (1, '2027-03-11', 'rest', 'u1')`)
+	w.tick()
+	if w.ha.cleared != cleared+1 {
+		t.Error("the reminder stayed after the day was marked")
+	}
+}
+
 func TestReminderAfterTroubleAndChanges(t *testing.T) {
 	w := newWorld(t, "2027-03-10 19:30")
 	w.steps("2027-03-10", 4000)

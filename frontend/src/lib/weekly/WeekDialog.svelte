@@ -93,10 +93,10 @@
               {const d = $derived(week.days[i])}
               <li>
                 <span class="bar"><i class={{ met: d?.target_met }} style:height="{d?.steps ? Math.max(6, (d.steps / highest) * 100) : 3}%"></i></span>
-                <span class={['dot', { active: d?.active }]}>{#if d?.active}<Icon name="check" size={14} />{/if}</span>
+                <span class={['dot', { active: d?.active }]}>{#if d?.active}<Icon name="check" size={14} />{:else if d?.off}<Icon name="pause" size={14} />{/if}</span>
                 <span aria-hidden="true">{letter}</span>
                 <span class="read">
-                  {dayName(addDays(week.from, i))}: {d?.steps ? plural(d.steps, 'step') : 'no steps'}{d?.active ? ', active' : ''}
+                  {dayName(addDays(week.from, i))}: {d?.steps ? plural(d.steps, 'step') : 'no steps'}{d?.active ? ', active' : ''}{d?.off ? ', day off' : ''}
                 </span>
               </li>
             {/each}
