@@ -78,6 +78,24 @@ test('two people with the same days get different islands', () => {
   expect(a.size(59)).toBe(b.size(59))
 })
 
+test('a lighthouse does not hide what its first day left on the beach', () => {
+  const run: IslandDay = { steps: 4000, run: 4000, strength: 0, kind: 'run', active: true }
+  for (let seed = 0; seed < 20; seed++) {
+    const p = plan(island(1, { seed, days: [run], towers: [{ from: '2027-01-01', to: '2027-01-01', days: 1, standing: true }] }))
+    const [tower, plant] = [p.riders.find((r) => r.type === 'tower')!, p.riders.find((r) => r.type === 'plant')!]
+    expect(Math.abs(tower.angle - plant.angle) * p.size(0)).toBeGreaterThan(18)
+    expect(Math.sin(tower.angle)).toBeLessThan(Math.sin(plant.angle) + 0.05) // behind it, not in front
+  }
+})
+
+test('the first tree does not grow out of sight behind the mountains', () => {
+  const strong: IslandDay = { steps: 0, run: 0, strength: 200, kind: 'strength', active: true }
+  for (let seed = 0; seed < 200; seed++) {
+    const tree = plan(island(1, { seed, days: [strong] })).things.find((t) => t.type === 'plant')!
+    expect(tree.y > -0.3 || Math.abs(tree.x) >= 0.24).toBe(true)
+  }
+})
+
 test('an island without any day yet can be drawn', () => {
   const p = plan(island(0, { state: 'waiting' }))
   expect([...p.coast(-1).edge].every((r) => r > 50)).toBe(true)
@@ -102,7 +120,12 @@ test('plants follow the steps, runs and exercises of a day', () => {
 test('titles have a name for every trait, land and month', () => {
   for (const trait of ['unbroken', 'record', 'rising', 'weekend', 'steady', 'stormy', 'quiet', 'calm', 'bright'] as Trait[])
     for (const land of ['walk', 'run', 'strength', 'mixed'] as Land[])
-      for (const month of ['2027-01', '2027-12']) expect(titleOf({ month, trait, land }).name).toMatch(/^The \w+ \w/)
+      for (const month of ['2027-01', '2027-12']) expect(titleOf({ month, trait, land }, 77).name).toMatch(/^The \w+ \w/)
+})
+
+test('two people with the same month rarely share its name', () => {
+  const names = Array.from({ length: 6 }, (_, seed) => titleOf({ month: '2027-03', trait: 'bright', land: 'walk' }, seed).name)
+  expect(new Set(names).size).toBe(6)
 })
 
 test('seasons and daylight follow the hemisphere', () => {

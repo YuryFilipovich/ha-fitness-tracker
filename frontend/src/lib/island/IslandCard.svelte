@@ -11,7 +11,7 @@
   const made = $derived(plan(island))
   const waiting = $derived(island.state === 'waiting')
   const text = $derived(todayText(island))
-  const title = $derived(island.titles.length ? titleOf(island.titles[island.titles.length - 1]).name : `Your ${island.year} island`)
+  const title = $derived(island.titles.length ? titleOf(island.titles[island.titles.length - 1], island.seed).name : `Your ${island.year} island`)
 </script>
 
 <button type="button" data-part="island-card" class="card" onclick={onopen}>

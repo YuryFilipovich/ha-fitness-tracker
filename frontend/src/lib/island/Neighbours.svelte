@@ -31,7 +31,7 @@
           <span class="picture"><IslandScene plan={plan(n.island)} colour={visible(m.colour)} day={n.island.days.length - 1} still /></span>
           <span class="text">
             <strong>{m.name}</strong>
-            {#if n.island.titles.length}<small class="muted">{titleOf(n.island.titles[n.island.titles.length - 1]).name}</small>{/if}
+            {#if n.island.titles.length}<small class="muted">{titleOf(n.island.titles[n.island.titles.length - 1], n.island.seed).name}</small>{/if}
           </span>
         </button>
       {/if}

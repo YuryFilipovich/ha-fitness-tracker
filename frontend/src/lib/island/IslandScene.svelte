@@ -83,19 +83,12 @@
     if (still) return () => clearInterval(clockwork)
     const watch = new IntersectionObserver(([e]) => (seen = e.isIntersecting))
     watch.observe(box)
-    let frame = 0
-    let last = 0
-    const step = (now: number) => {
-      frame = requestAnimationFrame(step)
-      if (!seen || calm.matches || now - last < 45) return
-      last = now
-      move()
-    }
-    frame = requestAnimationFrame(step)
+    // A timer, because asking for every frame of the screen keeps the browser busy also in between.
+    const motion = setInterval(() => seen && !calm.matches && document.visibilityState === 'visible' && move(), 50)
     return () => {
       clearInterval(clockwork)
+      clearInterval(motion)
       watch.disconnect()
-      cancelAnimationFrame(frame)
     }
   })
 

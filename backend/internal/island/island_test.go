@@ -292,6 +292,17 @@ func TestTitles(t *testing.T) {
 	}
 }
 
+// Without a step goal no walk is an active day, but a month of long walks is not a quiet one.
+func TestLongWalksAreNotAQuietMonth(t *testing.T) {
+	h := open(t, "2027-03-05")
+	h.steps("2027-01-01", 31, 12_000)
+	h.steps("2027-02-01", 28, 2000)
+	want := []Title{{"2027-01", "steady", "walk"}, {"2027-02", "quiet", "walk"}}
+	if a := h.get("1/island"); !reflect.DeepEqual(a.Titles, want) {
+		t.Errorf("titles: %+v", a.Titles)
+	}
+}
+
 func TestLongRunsAndExerciseRecords(t *testing.T) {
 	h := open(t, "2027-03-31")
 	run := func(date string, metres int) {

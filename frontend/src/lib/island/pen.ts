@@ -1,13 +1,7 @@
 /** The dark outline that makes everything look drawn. */
 export const ink = '#3a2b45'
 
-const known = new Map<string, Path2D>()
-const path = (d: string | Path2D) => {
-  if (typeof d !== 'string') return d
-  let p = known.get(d)
-  if (!p) known.set(d, (p = new Path2D(d)))
-  return p
-}
+const path = (d: string | Path2D) => (typeof d === 'string' ? new Path2D(d) : d)
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 export function mix(a: string, b: string, share: number): string {

@@ -41,19 +41,20 @@
   let picked = $state.raw<Spot['of'] | null>(null)
   const about = $derived(picked ? aboutSpot(picked, made, day) : null)
 
-  // A new answer makes new things. What was picked is looked up again by its day.
+  // A new answer makes new things. What was picked is looked up again by its day. One day can
+  // bring several finds, buildings or ships.
   $effect(() => {
     if (!picked || picked.type === 'mountains') return
-    const { type, day: born } = picked
-    const all = [...made.things, ...made.riders]
-    if (!all.includes(picked as (typeof all)[number]))
-      picked = all.find((t) => t.type === type && t.day === born && (t.type !== 'building' || t.building.exercise === (picked as { building?: Building }).building?.exercise)) ?? null
+    const key = (t: Spot['of']) =>
+      [t.type, t.day, t.type === 'building' ? t.building.exercise : t.type === 'find' ? t.find.id : t.type === 'ship' ? t.voyage.name : ''].join()
+    const [old, all] = [picked, [...made.things, ...made.riders]]
+    if (!all.some((t) => t === old)) picked = all.find((t) => key(t) === key(old)) ?? null
   })
 
   const title = $derived.by(() => {
     const month = date.slice(0, 7)
     const known = island.titles.filter((t) => moment === null || t.month < month)
-    return known.length ? titleOf(known[known.length - 1]).name : `${person.name}’s ${island.year} island`
+    return known.length ? titleOf(known[known.length - 1], island.seed).name : `${person.name}’s ${island.year} island`
   })
   const today = $derived(todayText(island))
   const tower = $derived(island.towers.find((t) => t.standing))
@@ -253,6 +254,9 @@
         {:else}
           <p class="muted">The next active day starts one. Each week of a streak adds a floor.</p>
         {/if}
+        {#if !island.possible.includes('statue')}
+          <p class="muted">Without a step goal for {island.year}, walking adds land and trees, but only exercises and runs make a day active. You can set a goal under Settings, People.</p>
+        {/if}
       </section>
     {/if}
 
@@ -316,7 +320,7 @@
       <p class="muted">Each finished month gives the island a new one.</p>
       <ol>
         {#each island.titles.toReversed() as t (t.month)}
-          {const name = $derived(titleOf(t))}
+          {const name = $derived(titleOf(t, island.seed))}
           <li>
             <span class="month">{dayName(`${t.month}-01`).split(' ')[2]}</span>
             <span><strong>{name.name}</strong><small class="muted">{name.why}</small></span>

@@ -92,17 +92,21 @@ const traits = {
 } as const
 export type Trait = keyof typeof traits
 const lands = {
-  walk: [['Forest', 'Meadows', 'Wildwood'], 'Walking shaped it most.'],
-  run: [['Shore', 'Tides', 'Long Beach'], 'Running shaped it most.'],
-  strength: [['Peaks', 'Stronghold', 'Summit'], 'Your exercises shaped it most.'],
-  mixed: [['Archipelago', 'Harbour', 'Haven'], 'No single activity took the lead.'],
+  walk: [['Forest', 'Meadows', 'Wildwood', 'Grove', 'Glade', 'Orchard'], 'Walking shaped it most.'],
+  run: [['Shore', 'Tides', 'Long Beach', 'Coast', 'Sands', 'Lagoon'], 'Running shaped it most.'],
+  strength: [['Peaks', 'Stronghold', 'Summit', 'Crags', 'Highlands', 'Citadel'], 'Your exercises shaped it most.'],
+  mixed: [['Archipelago', 'Harbour', 'Haven', 'Isles', 'Bay', 'Refuge'], 'No single activity took the lead.'],
 } as const
 export type Land = keyof typeof lands
 
-export function titleOf(t: Title): { name: string; why: string } {
+/**
+ * The name of a finished month. Where in the list it begins depends on the island, so that two
+ * people with much the same month seldom get the same name.
+ */
+export function titleOf(t: Title, seed: number): { name: string; why: string } {
   const [trait, why] = traits[t.trait]
   const [names, land] = lands[t.land]
-  return { name: `The ${trait} ${names[(Number(t.month.slice(5)) - 1) % names.length]}`, why: `${why} ${land}` }
+  return { name: `The ${trait} ${names[(Number(t.month.slice(5)) - 1 + seed) % names.length]}`, why: `${why} ${land}` }
 }
 
 /** The steps at which the plant of a walked day gets bigger. */
@@ -254,7 +258,9 @@ export function plan(island: Island): Plan {
 
   island.towers.forEach((tower) => {
     const day = index(tower.from)
-    riders.push({ type: 'tower', day, angle: angle(day), off: 0, tower, end: index(tower.to) })
+    // Beside the place of its first day and further back, or it would hide what that day left on the beach.
+    const aside = Math.cos(angle(day)) < 0 ? 16 : -16
+    riders.push({ type: 'tower', day, angle: angle(day + aside), off: 0, tower, end: index(tower.to) })
   })
   // Sea creatures and ships keep to the front and the sides, where they are seen.
   const sea = [48, 128, 152, 12, 88, 196, 344, 28, 108, 172, 68, 358, 186].map((d) => ((d + (rnd() - 0.5) * 14) / 360) * turn)
@@ -296,6 +302,8 @@ export function plan(island: Island): Plan {
         const i = Math.floor(((Math.atan2(y, x) / turn + 1) % 1) * corners)
         if (far * middle > edge[i] - beach[i] - 12 * Math.sqrt(tight)) continue
         if (((x - range.x) / range.wide) ** 2 + ((y - range.y) / range.deep) ** 2 < hills ** 2) continue
+        // Behind the mountains nobody would see it.
+        if (tight > 0.2 && y < range.y && Math.abs(x - range.x) < 0.24) continue
         // What stands in front of a building would hide it, so there it needs more room.
         if (placed.every((p) => Math.hypot(p.x - x, (p.y + (p.front ? 14 / middle : 0) - y) * 0.85) * middle > (p.room + needs) * tight)) {
           placed.push({ x, y, room: needs })

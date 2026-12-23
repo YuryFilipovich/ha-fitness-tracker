@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.1
+
+A check of everything added since 0.9.2. Separate programs calculated the islands, journeys, streaks, goals and challenges of invented people again and agree with the app. No saved record changes.
+
+- Fixed: the island page used more and more of the browser's memory while it was open.
+- The moving picture of the island needs less than half as much computing power.
+- Fixed: a month of long walks below the step goal, or without one, could be called a quiet month.
+- Fixed: on the first day of a streak, the lighthouse could hide what a run left on the beach, and the first pine could stand out of sight behind the mountains.
+- Fixed: with several finds, ships or buildings on one day, the description of the one you tapped could change to another.
+- Each island has its own order of names, so two people with a similar month seldom get the same one, and there are twice as many names.
+- Without a step goal, the island now says that walks do not count for the lighthouse.
+
 ## 0.11.0
 
 - A finished journey now has its own summary: how many days it took, the distance and percentage of each person, and facts such as the best day, the slowest stretch and who walked the most on more days. In a race it shows the places and when each person arrived. You can open it again at any time under Earlier journeys. Journeys you finished before have it too.

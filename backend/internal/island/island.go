@@ -342,7 +342,7 @@ func titles(days []progress.Day, island []Day, finds []Find, today string) []Tit
 // more than one trait fits, it takes one that the month before did not have.
 func title(days []progress.Day, island []Day, record bool, before float64, not string) (Title, float64) {
 	var walk, run, strength, weekend, squares float64
-	active, recorded := 0, 0
+	active, full, recorded := 0, 0, 0
 	each := make([]float64, len(days))
 	for i, d := range island {
 		w, r, s := d.shares()
@@ -350,6 +350,10 @@ func title(days []progress.Day, island []Day, record bool, before float64, not s
 		each[i] = w + r + s
 		if d.Active {
 			active++
+		}
+		// A usual day of walking is no quiet day, also below the step target or without one.
+		if d.Active || each[i] >= 1 {
+			full++
 		}
 		if d.Kind != "" {
 			recorded++
@@ -383,13 +387,13 @@ func title(days []progress.Day, island []Day, record bool, before float64, not s
 		ok    bool
 	}{
 		{"unbroken", active == len(days)},
-		{"quiet", active*3 < len(days)},
+		{"quiet", full*3 < len(days)},
 		{"rising", before > 0 && average >= before*1.25},
 		{"weekend", weekend >= sum*0.45},
 		{"record", record},
 		{"steady", spread < 0.3},
 		{"stormy", spread > 0.75},
-		{"bright", active*2 >= len(days)},
+		{"bright", full*2 >= len(days)},
 	} {
 		if fits.ok && (t.Trait == "" || t.Trait == not) {
 			t.Trait = fits.trait
