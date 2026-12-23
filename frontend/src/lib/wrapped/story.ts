@@ -1,5 +1,6 @@
 import { formatTotal, type Measure } from '../exercises/log'
-import { clockTime, kilometres, paceOf } from '../running/running'
+import { distance as distanceText, distanceNumber, distanceWord, inDistance, units } from '../units.svelte'
+import { clockTime, paceOf } from '../running/running'
 
 export type Best = { date: string; value: number }
 export type Item = Measure & {
@@ -141,11 +142,11 @@ export function story(s: Summary, name: string): Card[] {
       'distance',
       'light',
       'You covered',
-      `${count(distance.total_km)} km`,
+      `${count(inDistance(distance.total_km * 1000))} ${units.distance}`,
       n > 0
         ? (n === 1 ? 'As far as a marathon' : `As far as ${count(n)} marathons, one dot each`)
         : `${Math.floor((distance.total_km / MARATHON_KM) * 100)}% of a marathon`,
-      `Longest day: ${distance.best.value.toFixed(1)} km on ${day(distance.best.date)}`,
+      `Longest day: ${inDistance(distance.best.value * 1000).toFixed(1)} ${units.distance} on ${day(distance.best.date)}`,
     )
   }
   if (steps && steps.days > 1) {
@@ -165,9 +166,9 @@ export function story(s: Summary, name: string): Card[] {
       'runs',
       'run',
       'You ran',
-      `${km(runs.metres)} km`,
+      `${whole(runs.metres)} ${units.distance}`,
       `${plural(runs.count, 'run')}, ${duration(runs.seconds)} in all`,
-      `Longest: ${kilometres(runs.longest.metres)} km on ${day(runs.longest.date)}`,
+      `Longest: ${distanceText(runs.longest.metres)} on ${day(runs.longest.date)}`,
     )
     if (runs.race) add('race', 'light', runs.race.name, clockTime(runs.race.seconds), 'You finished the race')
   }
@@ -205,15 +206,15 @@ export function story(s: Summary, name: string): Card[] {
   return cards
 }
 
-/** Whole kilometres, but 0.8 does not become 1. */
-const km = (metres: number) => (metres < 10_000 ? kilometres(metres) : count(metres / 1000))
+/** Whole kilometres or miles, but 0.8 does not become 1. */
+const whole = (metres: number) => distanceNumber(metres, inDistance(metres) < 10 ? 1 : 0)
 
 const ROWS = 8
 
 /** What was trained, for the list on the exercise card. */
 export function trained(s: Summary): { name: string; value: string }[] {
   const rows = [
-    ...(s.runs ? [{ name: 'Running', value: `${km(s.runs.metres)} km` }] : []),
+    ...(s.runs ? [{ name: 'Running', value: `${whole(s.runs.metres)} ${units.distance}` }] : []),
     ...(s.exercises?.items ?? []).map((x) => ({
       name: x.name,
       value: x.unit === 'reps' && !x.count_name ? count(x.total) : amount(x.total, x),
@@ -226,8 +227,8 @@ export function trained(s: Summary): { name: string; value: string }[] {
 /** The facts on the card of a finished race. */
 export const raceFacts = (race: NonNullable<NonNullable<Summary['runs']>['race']>) => [
   { label: 'Day', value: day(race.date), note: '' },
-  { label: 'Distance', value: `${kilometres(race.metres)} km`, note: '' },
-  { label: 'Pace', value: `${clockTime(paceOf({ distance_m: race.metres, seconds: race.seconds }))} per km`, note: '' },
+  { label: 'Distance', value: distanceText(race.metres), note: '' },
+  { label: 'Pace', value: `${clockTime(paceOf({ distance_m: race.metres, seconds: race.seconds }))} per ${units.distance}`, note: '' },
 ]
 
 /** The figures on the last card: at most seven, only those that exist. */
@@ -235,8 +236,8 @@ export function finale(s: Summary): { label: string; value: string }[] {
   const { steps, distance, sleep, exercises, runs, active } = s
   return [
     steps && { label: 'steps', value: count(steps.total) },
-    distance && { label: 'kilometres', value: count(distance.total_km) },
-    runs && { label: 'kilometres run', value: km(runs.metres) },
+    distance && { label: distanceWord(), value: count(inDistance(distance.total_km * 1000)) },
+    runs && { label: `${distanceWord()} run`, value: whole(runs.metres) },
     exercises && exercises.reps > 0 && { label: 'reps', value: count(exercises.reps) },
     exercises && exercises.seconds > 0 && { label: 'of holding still', value: duration(exercises.seconds) },
     active && { label: active.longest.days === 1 ? 'day in a row' : 'days in a row', value: count(active.longest.days) },

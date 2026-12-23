@@ -188,7 +188,7 @@ func (s *Service) putDay(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusBadRequest, "Steps must be a whole number from 0 to 200,000.")
 		return
 	case c.DistanceKm.value != nil && (*c.DistanceKm.value < 0 || *c.DistanceKm.value > maxKm):
-		web.Error(w, http.StatusBadRequest, "Distance must be from 0 to 300 km.")
+		web.Error(w, http.StatusBadRequest, "Distance must be from 0 to 300 km (186 mi).")
 		return
 	case !c.SleepMin.validWhole(maxSleepMin):
 		web.Error(w, http.StatusBadRequest, "Sleep must be from 0 to 24 hours.")

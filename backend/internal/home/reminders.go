@@ -13,6 +13,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/week"
 )
@@ -95,7 +96,11 @@ func (s *Service) remindPerson(ctx context.Context, r reminder, now time.Time) e
 			return err
 		}
 		if !sum.Empty() {
-			if err := s.ha.Notify(ctx, r.phone, summaryText(sum, r.person)); err != nil {
+			units, err := people.UnitsOf(ctx, s.db, r.person)
+			if err != nil {
+				return err
+			}
+			if err := s.ha.Notify(ctx, r.phone, summaryText(sum, r.person, units)); err != nil {
 				return err
 			}
 		}
@@ -195,7 +200,7 @@ func streakText(n *progress.Now, stepsLeft bool) ha.Notification {
 	return ha.Notification{Title: fmt.Sprintf("Your %d-day streak ends today", n.Streak.Current), Message: text}
 }
 
-func summaryText(w *week.Summary, person int64) ha.Notification {
+func summaryText(w *week.Summary, person int64, units people.Units) ha.Notification {
 	title := fmt.Sprintf("Your week: %s", plural(int64(w.ActiveDays), "active day"))
 	parts := []string{}
 	if w.Steps != nil {
@@ -222,7 +227,7 @@ func summaryText(w *week.Summary, person int64) ha.Notification {
 		parts = append(parts, fmt.Sprintf("%d of %s reached", reached, plural(int64(len(w.Goals)), "weekly goal")))
 	}
 	if w.Runs > 0 {
-		parts = append(parts, strconv.FormatFloat(float64(w.RunM)/1000, 'f', 1, 64)+" km run")
+		parts = append(parts, units.DistanceText(w.RunM)+" run")
 	}
 	text := strings.Join(parts, " · ")
 	if text == "" {

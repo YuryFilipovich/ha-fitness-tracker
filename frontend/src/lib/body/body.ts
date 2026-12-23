@@ -1,15 +1,17 @@
 import { addDays } from '../exercises/log'
+import { factorOf, lengthUnit, toSaved, units, type ShownUnit } from '../units.svelte'
 import { typedNumber } from '../key'
 
 export type Entry = { date: string; weight_g: number | null; waist_mm: number | null }
 export type Body = { on: boolean; today: string; saved: number; entries: Entry[] }
 
 export type Measure = 'weight_g' | 'waist_mm'
-export const kinds: { id: Measure; name: string; unit: string; factor: number; from: number; to: number }[] = [
-  { id: 'weight_g', name: 'Weight', unit: 'kg', factor: 1000, from: 20, to: 400 },
-  { id: 'waist_mm', name: 'Waist', unit: 'cm', factor: 10, from: 30, to: 250 },
+/** What can be measured, in the chosen units. The limits lie within those of the server. */
+export const kinds = (): { id: Measure; name: string; unit: ShownUnit; factor: number; from: number; to: number }[] => [
+  { id: 'weight_g', name: 'Weight', unit: units.weight, factor: factorOf(units.weight), ...(units.weight === 'lb' ? { from: 45, to: 880 } : { from: 20, to: 400 }) },
+  { id: 'waist_mm', name: 'Waist', unit: lengthUnit(), factor: factorOf(lengthUnit()), ...(lengthUnit() === 'in' ? { from: 12, to: 98 } : { from: 30, to: 250 }) },
 ]
-export type Kind = (typeof kinds)[number]
+export type Kind = ReturnType<typeof kinds>[number]
 
 export const format = (stored: number, kind: Kind) =>
   `${(stored / kind.factor).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${kind.unit}`
@@ -18,7 +20,7 @@ export const format = (stored: number, kind: Kind) =>
 export function fromField(text: string, kind: Kind): number | null | string {
   const n = typedNumber(text)
   if (n === null) return null
-  return n >= kind.from && n <= kind.to ? Math.round(n * kind.factor) : `${kind.name} must be from ${kind.from} to ${kind.to} ${kind.unit}.`
+  return n >= kind.from && n <= kind.to ? toSaved(n, kind.unit, 'single') : `${kind.name} must be from ${kind.from} to ${kind.to} ${kind.unit}.`
 }
 
 export type Point = { date: string; value: number; trend: number }

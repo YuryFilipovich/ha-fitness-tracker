@@ -11,7 +11,8 @@
   import Icon from '../Icon.svelte'
   import { newKey } from '../key'
   import type { Person } from '../people'
-  import { hours, km, longDate, plural, whole } from '../progress'
+  import { distance } from '../units.svelte'
+  import { hours, longDate, plural, whole } from '../progress'
   import type { DayValues, Found } from './days'
   import type { Answer, Ask } from './worker'
 
@@ -26,7 +27,7 @@
   type Count = { empty: number; same: number; different: number; corrected: number }
   const metrics = [
     { id: 'steps', name: 'Steps', of: (d: DayValues) => d.steps, format: whole, colour: 'var(--steps)' },
-    { id: 'distance', name: 'Distance', of: (d: DayValues) => d.distance_km, format: km, colour: 'var(--steps)' },
+    { id: 'distance', name: 'Distance', of: (d: DayValues) => d.distance_km, format: (n: number) => distance(n * 1000), colour: 'var(--steps)' },
     { id: 'sleep', name: 'Sleep', of: (d: DayValues) => d.sleep_min, format: hours, colour: 'var(--sleep)' },
   ] as const
 

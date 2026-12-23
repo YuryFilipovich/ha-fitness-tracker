@@ -1,3 +1,5 @@
+import type { Units } from './units.svelte'
+
 export type Person = {
   id: number
   name: string
@@ -9,6 +11,8 @@ export type Person = {
   goal_year: number
   /** Whether this person wants to see anything about runs. */
   running: boolean
+  distance_unit: Units['distance']
+  weight_unit: Units['weight']
 }
 
 export type Me = {

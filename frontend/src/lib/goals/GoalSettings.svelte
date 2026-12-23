@@ -4,6 +4,7 @@
   import type { ListItem } from '../exercises/log'
   import type { Person } from '../people'
   import Switch from '../Switch.svelte'
+  import { units } from '../units.svelte'
   import { fromField, toField, unitName, type WeeklyGoals } from './goals'
 
   // Mounted afresh for each person.
@@ -37,6 +38,7 @@
 
   $effect(() => {
     void exercises
+    void [units.distance, units.weight] // the fields are filled again in the new unit
     Promise.all([api<WeeklyGoals>(`${path}/weekly-goals`), api<ListItem[]>(`${path}/exercises`)]).then(
       ([week, items]) => {
         list = items.filter((x) => x.shown)

@@ -19,7 +19,7 @@ func TestRunningBadgesAreOptional(t *testing.T) {
 		t.Fatal(err)
 	}
 	get := func() map[string]float64 {
-		list, err := load(httptest.NewRequest("GET", "/", nil), db, 1, "2027-01-01")
+		list, err := load(httptest.NewRequest("GET", "/", nil), db, 1, "2027-01-01", families)
 		if err != nil {
 			t.Fatal(err)
 		}

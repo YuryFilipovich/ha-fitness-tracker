@@ -41,7 +41,7 @@
     return put(path, { ids })
   }
 
-  const measure = (x: ListItem) => (x.unit === 'reps' ? x.count_name || 'repetitions' : measures.find((m) => m.unit === x.unit)!.name.toLowerCase())
+  const measure = (x: ListItem) => (x.unit === 'reps' ? x.count_name || 'repetitions' : measures().find((m) => m.unit === x.unit)!.name.toLowerCase())
 </script>
 
 <div data-part="exercise-list" class="card">

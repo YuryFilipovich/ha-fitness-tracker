@@ -10,11 +10,11 @@
   import RaceCard from './RaceCard.svelte'
   import RaceForm from './RaceForm.svelte'
   import RunForm from './RunForm.svelte'
+  import { distance, factorOf, inDistance, units } from '../units.svelte'
   import {
     biggestWeek,
     clockTime,
     fastest,
-    kilometres,
     longest,
     longestYet,
     mainRace,
@@ -37,7 +37,7 @@
   let editing = $state.raw<{ run?: Run } | { race: Race | undefined } | null>(null)
   let toast = $state.raw<Message | null>(null)
   let range = $state<Range>('weeks')
-  let shown = $state(12)
+  let listed = $state(12)
 
   async function load() {
     try {
@@ -62,7 +62,7 @@
     const year = now.slice(0, 4)
     const count = runs.filter((r) => r.date.startsWith(year)).length
     return [
-      { name: 'This week', value: sumMetres(runs, monday, now), note: `${kilometres(sumMetres(runs, addDays(monday, -7), addDays(monday, -1)))} km last week` },
+      { name: 'This week', value: sumMetres(runs, monday, now), note: `${distance(sumMetres(runs, addDays(monday, -7), addDays(monday, -1)))} last week` },
       { name: 'This month', value: sumMetres(runs, `${now.slice(0, 7)}-01`, now), note: plural(runs.filter((r) => r.date.startsWith(now.slice(0, 7))).length, 'run') },
       { name: year, value: sumMetres(runs, `${year}-01-01`, now), note: plural(count, 'run') },
     ]
@@ -74,7 +74,7 @@
           return {
             label: b.label,
             title: b.title,
-            value: inside.length ? inside.reduce((a, r) => a + r.distance_m, 0) / 1000 : null,
+            value: inside.length ? inDistance(inside.reduce((a, r) => a + r.distance_m, 0)) : null,
             note: inside.length ? plural(inside.length, 'run') : undefined,
           }
         })
@@ -84,21 +84,23 @@
     const far = longest(runs)
     const week = biggestWeek(runs)
     // The same run may be the fastest over several distances. It is listed once, for the longest.
-    const quick = [3000, 5000, 10000]
-      .map((m) => ({ m, run: fastest(runs, m) }))
+    const quick = (units.distance === 'mi' ? [2, 3, 6] : [3, 5, 10])
+      .map((n) => ({ n, run: fastest(runs, Math.floor(n * factorOf(units.distance))) }))
       .filter(({ run }, i, list) => run && run !== list[i + 1]?.run)
     return [
-      ...(far ? [{ name: 'Longest run', value: `${kilometres(far.distance_m, 2)} km`, date: far.date }] : []),
-      ...(week ? [{ name: 'Most in a week', value: `${kilometres(week.metres)} km`, date: week.monday }] : []),
-      ...quick.flatMap(({ m, run }) =>
-        run ? [{ name: `Best pace over ${m / 1000} km or more`, value: `${clockTime(paceOf(run))} /km`, date: run.date }] : [],
+      ...(far ? [{ name: 'Longest run', value: distance(far.distance_m, 2), date: far.date }] : []),
+      ...(week ? [{ name: 'Most in a week', value: distance(week.metres), date: week.monday }] : []),
+      ...quick.flatMap(({ n, run }) =>
+        run ? [{ name: `Best pace over ${n} ${units.distance} or more`, value: `${clockTime(paceOf(run))} /${units.distance}`, date: run.date }] : [],
       ),
     ]
   })
+  const title = $derived(units.distance === 'mi' ? 'Miles' : 'Kilometres')
+  const shown = (n: number) => distance(n * factorOf(units.distance))
   const firsts = $derived(longestYet(runs))
   const months = $derived.by(() => {
     const groups: { month: string; metres: number; runs: Run[] }[] = []
-    for (const r of runs.slice(0, shown)) {
+    for (const r of runs.slice(0, listed)) {
       const month = r.date.slice(0, 7)
       if (groups.at(-1)?.month !== month) {
         groups.push({ month, runs: [], metres: sumMetres(runs, `${month}-01`, `${month}-31`) })
@@ -167,11 +169,11 @@
       {/if}
     </div>
 
-    <section data-part="run-totals" class="card totals" aria-label="Kilometres so far">
+    <section data-part="run-totals" class="card totals" aria-label="{title} so far">
       {#each totals as t}
         <div>
           <span class="muted">{t.name}</span>
-          <strong>{kilometres(t.value)} km</strong>
+          <strong>{distance(t.value)}</strong>
           <small class="muted">{t.note}</small>
         </div>
       {/each}
@@ -188,17 +190,17 @@
 
     <div class="half">
       <Bars
-        title="Kilometres"
-        figure="{kilometres(bars.reduce((a, b) => a + (b.value ?? 0), 0) * 1000)} km"
+        {title}
+        figure={shown(bars.reduce((a, b) => a + (b.value ?? 0), 0))}
         caption={range === 'weeks' ? 'in the last 12 weeks' : 'this year'}
         {bars}
         colour="var(--run)"
-        format={(n) => `${kilometres(n * 1000)} km`}
+        format={shown}
         axis={(n) => String(+n.toFixed(1))}
         height={220}
-        empty="Kilometres per week appear here from the first run."
+        empty="{title} per week appear here from the first run."
       />
-      <div class="range" role="group" aria-label="Kilometres per">
+      <div class="range" role="group" aria-label="{title} per">
         <button type="button" aria-pressed={range === 'weeks'} onclick={() => (range = 'weeks')}>Per week</button>
         <button type="button" aria-pressed={range === 'months'} onclick={() => (range = 'months')}>Per month</button>
       </div>
@@ -211,28 +213,28 @@
         <p class="muted">No runs yet. Type in the distance and time from your watch or phone.</p>
       {/if}
       {#each months as g (g.month)}
-        <h3><span>{monthName(g.month)}</span><span class="muted">{kilometres(g.metres)} km</span></h3>
+        <h3><span>{monthName(g.month)}</span><span class="muted">{distance(g.metres)}</span></h3>
         <ul>
           {#each g.runs as r (r.id)}
             <li>
               <button type="button" onclick={() => edit({ run: r })}>
                 <span class="when">{shortDate(r.date)}</span>
                 <span class="what">
-                  <strong>{kilometres(r.distance_m, 2)} km</strong>
+                  <strong>{distance(r.distance_m, 2)}</strong>
                   {#if firsts.has(r.id)}<span class="pill">Longest yet</span>{/if}
                   {#if r.note}<small class="muted note">{r.note}</small>{/if}
                 </span>
                 <span class="how">
                   <span>{clockTime(r.seconds)}</span>
-                  <small class="muted">{clockTime(paceOf(r))} /km{r.pulse ? ` · ${r.pulse} bpm` : ''}</small>
+                  <small class="muted">{clockTime(paceOf(r))} /{units.distance}{r.pulse ? ` · ${r.pulse} bpm` : ''}</small>
                 </span>
               </button>
             </li>
           {/each}
         </ul>
       {/each}
-      {#if runs.length > shown}
-        <button type="button" class="btn" onclick={() => (shown += 30)}>Show more</button>
+      {#if runs.length > listed}
+        <button type="button" class="btn" onclick={() => (listed += 30)}>Show more</button>
       {/if}
     </section>
 

@@ -1,4 +1,4 @@
-import { kilometres } from '../running/running'
+import { distance, inDistance, units } from '../units.svelte'
 import { plural, whole } from '../progress'
 
 export type Measure = 'steps' | 'usual' | 'active_days' | 'exercise_days' | 'run_km'
@@ -41,26 +41,30 @@ export const measures: Record<Measure, { name: string; about: string; icon: 'ste
   },
   active_days: { name: 'Active days', about: 'Days with the step target reached, an exercise or a run.', icon: 'flame' },
   exercise_days: { name: 'Exercise days', about: 'Days with an exercise or a run.', icon: 'dumbbell' },
-  run_km: { name: 'Running', about: 'All kilometres run.', icon: 'running' },
+  run_km: { name: 'Running', about: 'The distance of all runs.', icon: 'running' },
 }
+
+/** A score as a number in the chosen unit. Running is saved and sent in km. */
+export const inShown = (value: number, measure: Measure) => (measure === 'run_km' ? inDistance(value * 1000) : value)
 
 export function formatScore(value: number, measure: Measure): string {
   if (measure === 'steps') return whole(value)
   if (measure === 'usual') return `${Math.round(value)}%`
-  if (measure === 'run_km') return `${kilometres(value * 1000)} km`
+  if (measure === 'run_km') return distance(value * 1000)
   return plural(value, 'day')
 }
 
-/** A difference in words, such as "1,200 steps" or "4 points". */
+/** A difference in words, such as "1,200 steps" or "4 points". Distances are in the chosen unit. */
 function gap(value: number, measure: Measure): string {
   if (measure === 'steps') return plural(Math.round(value), 'step')
   if (measure === 'usual') return plural(Math.round(value), 'point')
+  if (measure === 'run_km') return `${value.toLocaleString('en-GB', { maximumFractionDigits: 1 })} ${units.distance}`
   return formatScore(value, measure)
 }
 
 /** What is shown is what counts, so scores that look the same are level. */
 const shown = (value: number, measure: Measure) =>
-  measure === 'run_km' ? Math.round(value * 10) / 10 : Math.round(value)
+  measure === 'run_km' ? Math.round(inShown(value, measure) * 10) / 10 : Math.round(value)
 
 export type Standing = { member: Member; score: number }
 
@@ -82,7 +86,7 @@ export function verdict(c: Challenge, members: Member[]): string {
   if (c.mode === 'together') {
     const total = list.reduce((a, s) => a + s.score, 0)
     if (total >= c.target!) return 'Target reached together!'
-    const left = `${gap(c.target! - total, c.measure)} to go`
+    const left = `${gap(inShown(c.target! - total, c.measure), c.measure)} to go`
     return c.state === 'finished' ? `Not reached this time, ${left.replace(' to go', '')} short.` : left
   }
   if (list.length < 2) {

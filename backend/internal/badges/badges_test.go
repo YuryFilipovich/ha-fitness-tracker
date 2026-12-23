@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,9 +35,9 @@ func TestBadges(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	Register(mux, db, func() time.Time { return time.Date(2027, 1, 4, 8, 0, 0, 0, time.UTC) })
-	get := func(person string) map[string]Badge {
+	get := func(person string, query ...string) map[string]Badge {
 		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/people/"+person+"/badges", nil))
+		mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/people/"+person+"/badges"+strings.Join(query, ""), nil))
 		var list []Badge
 		if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
 			t.Fatal(err, rec.Body)
@@ -69,6 +70,10 @@ func TestBadges(t *testing.T) {
 		if b.Value != want.value || first != want.first {
 			t.Errorf("%s: %v on %q, want %+v", id, b.Value, first, want)
 		}
+	}
+	// Round numbers in miles too, and the 6 km are more than 3 miles.
+	if b := get("1", "?distance=mi")["run_total"]; b.Steps[0].Date == nil || b.Steps[1].At != 15*1609.344 || b.Value != 6000 {
+		t.Errorf("in miles: %+v", b)
 	}
 	for id, b := range get("2") {
 		if b.Value != 0 || b.Steps[0].Date != nil {

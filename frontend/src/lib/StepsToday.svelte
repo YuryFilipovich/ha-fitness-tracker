@@ -2,7 +2,8 @@
   import Spark from './charts/Spark.svelte'
   import { clock } from './clock.svelte'
   import type { Person } from './people'
-  import { km, when, whole, type Progress, type ProgressDay, type SensorStatus } from './progress'
+  import { distance } from './units.svelte'
+  import { when, whole, type Progress, type ProgressDay, type SensorStatus } from './progress'
 
   let { person, progress, day, today, status, onopen }: {
     person: Person
@@ -71,7 +72,7 @@
       {:else if target}
         {whole(target - steps)} {isToday ? 'to go to' : 'short of'} {whole(target)}
       {/if}
-      {#if day.distance_km !== null}<span class="muted">{km(day.distance_km)} walked{person.running ? ' and run' : ''}</span>{/if}
+      {#if day.distance_km !== null}<span class="muted">{distance(day.distance_km * 1000)} walked{person.running ? ' and run' : ''}</span>{/if}
     </p>
     {#if week.filter(Boolean).length > 1}
       <div class="week">

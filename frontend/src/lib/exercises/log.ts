@@ -1,4 +1,9 @@
-/** Distances are stored in metres, also those shown in kilometres. */
+import { distance, distanceWord, factorOf, units, weight } from '../units.svelte'
+
+/**
+ * Distances are stored in metres, weights in grams. 'metres' stays in metres for everyone,
+ * because a pool or a track is; 'kilometres' and 'weight' follow the chosen units.
+ */
 export type Unit = 'reps' | 'seconds' | 'metres' | 'kilometres' | 'weight'
 
 /** How an exercise is measured. `count_name` says what is counted if not repetitions. */
@@ -44,8 +49,6 @@ export const sum = (log: Log) => log.total ?? log.sets.reduce((a, n, i) => a + n
 
 const decimals = (n: number, digits: number) => n.toLocaleString('en-GB', { maximumFractionDigits: digits })
 
-export const kilograms = (grams: number) => `${decimals(grams / 1000, grams < 1_000_000 ? 2 : 0)} kg`
-
 /** One set, or a total: 34, 1:30, 400 m, 12.5 km or 480 kg. */
 export function formatAmount(amount: number, unit: Unit): string {
   switch (unit) {
@@ -56,10 +59,18 @@ export function formatAmount(amount: number, unit: Unit): string {
     case 'metres':
       return `${decimals(amount, 0)} m`
     case 'kilometres':
-      return `${decimals(amount / 1000, 2)} km`
+      return distance(amount, 2)
     case 'weight':
-      return kilograms(amount)
+      return weight(amount)
   }
+}
+
+/** The unit a field or a graph uses for amounts, or null if they are shown as stored. */
+export const shownUnit = (unit: Unit) => (unit === 'kilometres' ? units.distance : unit === 'weight' ? units.weight : null)
+/** What one step on a graph's axis is in the stored unit. */
+export const barUnit = (unit: Unit) => {
+  const shown = shownUnit(unit)
+  return shown ? factorOf(shown) : 1
 }
 
 /** The same for reading by itself: own counts are named, such as 30 laps. */
@@ -70,7 +81,7 @@ export const formatTotal = (amount: number, x: Measure) =>
 export function describe(log: Log, unit: Unit): string {
   if (log.total !== null) return formatAmount(log.total, unit)
   return log.sets
-    .map((n, i) => (log.weights ? `${n} × ${kilograms(log.weights[i])}` : formatAmount(n, unit)))
+    .map((n, i) => (log.weights ? `${n} × ${weight(log.weights[i])}` : formatAmount(n, unit)))
     .join(' · ')
 }
 
@@ -85,12 +96,12 @@ export interface ListItem extends Measure {
 }
 
 /** The choices when adding an exercise. */
-export const measures: { unit: Unit; name: string; example: string }[] = [
+export const measures = (): { unit: Unit; name: string; example: string }[] => [
   { unit: 'reps', name: 'Count', example: 'Repetitions, or anything else you count' },
   { unit: 'seconds', name: 'Time', example: 'With a timer, such as holding a plank' },
-  { unit: 'kilometres', name: 'Distance in kilometres', example: 'Such as cycling or hiking' },
+  { unit: 'kilometres', name: `Distance in ${distanceWord()}`, example: 'Such as cycling or hiking' },
   { unit: 'metres', name: 'Distance in metres', example: 'Such as swimming or sprints' },
-  { unit: 'weight', name: 'Weight and repetitions', example: 'Sets such as 8 × 60 kg' },
+  { unit: 'weight', name: 'Weight and repetitions', example: `Sets such as 8 × ${units.weight === 'lb' ? '135 lb' : '60 kg'}` },
 ]
 
 /** Units with the same stored amounts. Others cannot replace each other once there are records. */

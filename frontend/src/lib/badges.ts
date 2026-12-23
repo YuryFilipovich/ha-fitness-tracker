@@ -1,5 +1,5 @@
 import { compact, plural, whole } from './progress'
-import { kilometres } from './running/running'
+import { distance, distanceNumber, units } from './units.svelte'
 
 export type Badge = { id: string; value: number; steps: { at: number; date: string | null }[] }
 
@@ -9,7 +9,7 @@ const time = (s: number) => {
   return minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : plural(minutes / 60, 'hour')
 }
 const steps = (n: number) => (n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(2)} million` : whole(n))
-const run = (m: number) => (m === 21097 ? 'Half marathon' : m === 42195 ? 'Marathon' : `${kilometres(m)} km`)
+const run = (m: number) => (m === 21097 ? 'Half marathon' : m === 42195 ? 'Marathon' : distance(m))
 
 type Look = {
   name: string
@@ -30,8 +30,14 @@ export const looks: Record<string, Look> = {
   exercise_days: { name: 'Exercise days', icon: 'dumbbell', colour: 'var(--exercise)', long: (n) => plural(n, 'day'), short: String },
   reps_total: { name: 'Repetitions', icon: 'repeat', colour: 'var(--exercise)', long: whole, short: compact },
   hold_total: { name: 'Time held', icon: 'timer', colour: 'var(--exercise)', long: time, short: hour },
-  run_total: { name: 'Kilometres run', icon: 'running', colour: 'var(--run)', long: run, short: (m) => whole(m / 1000) },
-  run_longest: { name: 'Longest run', icon: 'flag', colour: 'var(--run)', long: run, short: (m) => kilometres(m) },
+  run_total: {
+    // Read each time, so that it follows the units.
+    get name() {
+      return units.distance === 'mi' ? 'Miles run' : 'Kilometres run'
+    },
+    icon: 'running', colour: 'var(--run)', long: run, short: (m) => distanceNumber(m, 0),
+  },
+  run_longest: { name: 'Longest run', icon: 'flag', colour: 'var(--run)', long: run, short: (m) => distanceNumber(m) },
 }
 
 /** The highest milestone reached, the one after it, and how far along the person is to that one. */

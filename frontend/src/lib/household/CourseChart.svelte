@@ -2,7 +2,7 @@
   import { addDays } from '../exercises/log'
   import { compact, shortDate, ticks } from '../progress'
   import { daysBetween } from '../running/running'
-  import { formatScore, type Challenge, type Member } from './household'
+  import { formatScore, inShown, type Challenge, type Member } from './household'
   import { visible } from '../people'
 
   /** How a challenge went, day by day: one line per person. */
@@ -18,7 +18,7 @@
   const lines = $derived(
     challenge.people.flatMap((p) => {
       const member = members.find((m) => m.id === p.person_id)
-      return member && p.course?.length ? [{ member, course: p.course }] : []
+      return member && p.course?.length ? [{ member, scores: p.course, course: p.course.map((v) => inShown(v, challenge.measure)) }] : []
     }),
   )
   const days = $derived(daysBetween(challenge.from, challenge.to) + 1)
@@ -76,7 +76,7 @@
         <span>{shortDate(addDays(challenge.from, active))}</span>
         {#each lines as l (l.member.id)}
           {#if active < l.course.length}
-            <span><i style:background={visible(l.member.colour)}></i>{l.member.name} <b>{formatScore(l.course[active], challenge.measure)}</b></span>
+            <span><i style:background={visible(l.member.colour)}></i>{l.member.name} <b>{formatScore(l.scores[active], challenge.measure)}</b></span>
           {/if}
         {/each}
       </div>

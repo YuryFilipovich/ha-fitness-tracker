@@ -4,6 +4,7 @@ package badges
 
 import (
 	"database/sql"
+	"math"
 	"net/http"
 	"slices"
 	"strings"
@@ -34,6 +35,31 @@ type family struct {
 	at []float64
 }
 
+// familiesIn returns the milestones for someone who reads distances in km or in miles, so
+// that both see round numbers. Nothing is stored, so switching loses no badge.
+func familiesIn(miles bool) []family {
+	if !miles {
+		return families
+	}
+	list := slices.Clone(families)
+	for i, f := range list {
+		if at := inMiles[f.id]; at != nil {
+			list[i].at = make([]float64, len(at))
+			for j, m := range at {
+				list[i].at[j] = m * 1609.344
+			}
+		}
+	}
+	return list
+}
+
+var inMiles = map[string][]float64{
+	"run_total":   {3, 15, 30, 60, 150, 300, 600},
+	"run_longest": {3, 6, 10, halfMarathon / 1609.344, 20, marathon / 1609.344},
+}
+
+const halfMarathon, marathon = 21_097, 42_195
+
 // The order is the one shown. Distances are in metres, times in seconds.
 var families = []family{
 	{"steps_total", []float64{100_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, 20_000_000}},
@@ -43,13 +69,13 @@ var families = []family{
 	{"reps_total", []float64{500, 1_000, 5_000, 10_000, 25_000, 50_000, 100_000}},
 	{"hold_total", []float64{600, 3_600, 3 * 3_600, 10 * 3_600, 24 * 3_600}},
 	{"run_total", []float64{5_000, 25_000, 50_000, 100_000, 250_000, 500_000, 1_000_000}},
-	{"run_longest", []float64{5_000, 10_000, 15_000, 21_097, 30_000, 42_195}},
+	{"run_longest", []float64{5_000, 10_000, 15_000, halfMarathon, 30_000, marathon}},
 }
 
 // find goes through the days once, oldest first. counts names the badge that an
 // exercise adds to; distances and own counts, such as laps, add to none. lifted is
 // the number of repetitions with weights per date. longest is the longest single run of each date, in metres.
-func find(days []progress.Day, today string, counts map[int64]string, lifted, longest map[string]int64) []Badge {
+func find(days []progress.Day, today string, counts map[int64]string, lifted, longest map[string]int64, families []family) []Badge {
 	value := map[string]float64{}
 	reached := map[string][]*string{}
 	for _, f := range families {
@@ -79,7 +105,7 @@ func find(days []progress.Day, today string, counts map[int64]string, lifted, lo
 		value["run_longest"] = max(value["run_longest"], float64(longest[d.Date]))
 		for _, f := range families {
 			for i, at := range f.at {
-				if reached[f.id][i] == nil && value[f.id] >= at {
+				if reached[f.id][i] == nil && value[f.id] >= math.Floor(at) { // records are whole metres, miles are not
 					reached[f.id][i] = &d.Date
 				}
 			}
@@ -95,14 +121,14 @@ func find(days []progress.Day, today string, counts map[int64]string, lifted, lo
 	return out
 }
 
-// Register adds GET /api/people/{person}/badges.
+// Register adds GET /api/people/{person}/badges, with ?distance=mi for milestones in miles.
 func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	mux.HandleFunc("GET /api/people/{person}/badges", func(w http.ResponseWriter, r *http.Request) {
 		person, ok := people.FromPath(w, r, db)
 		if !ok {
 			return
 		}
-		list, err := load(r, db, person, day.Of(now()))
+		list, err := load(r, db, person, day.Of(now()), familiesIn(r.URL.Query().Get("distance") == "mi"))
 		if err != nil {
 			web.ServerError(w, err)
 			return
@@ -111,7 +137,7 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	})
 }
 
-func load(r *http.Request, db *sql.DB, person int64, today string) ([]Badge, error) {
+func load(r *http.Request, db *sql.DB, person int64, today string, families []family) ([]Badge, error) {
 	ctx := r.Context()
 	from, err := progress.FirstDate(ctx, db, person)
 	if err != nil {
@@ -168,7 +194,7 @@ func load(r *http.Request, db *sql.DB, person int64, today string) ([]Badge, err
 	if err := sets.Err(); err != nil {
 		return nil, err
 	}
-	list := find(days, today, counts, lifted, longest)
+	list := find(days, today, counts, lifted, longest, families)
 	if runs, err := people.Runs(ctx, db, person); err != nil || runs {
 		return list, err
 	}

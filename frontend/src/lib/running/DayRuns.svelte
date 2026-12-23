@@ -4,7 +4,8 @@
   import Toast, { type Message } from '../Toast.svelte'
   import { deleteRun } from './actions'
   import RunForm from './RunForm.svelte'
-  import { clockTime, kilometres, paceOf, type Run, type RunningData } from './running'
+  import { distance, units } from '../units.svelte'
+  import { clockTime, paceOf, type Run, type RunningData } from './running'
 
   /** The runs of one day, and a way to add one, as items of the list of exercises. */
   let { personId, date, today, onsaved }: { personId: number; date: string; today: string; onsaved: () => void } =
@@ -67,8 +68,8 @@
   {#each ofDay as r (r.id)}
     <li>
       <button type="button" class="card" onclick={() => edit({ run: r })}>
-        <span><strong>Run</strong><small class="muted">{clockTime(r.seconds)} · {clockTime(paceOf(r))} /km</small></span>
-        <b>{kilometres(r.distance_m, 2)} km</b>
+        <span><strong>Run</strong><small class="muted">{clockTime(r.seconds)} · {clockTime(paceOf(r))} /{units.distance}</small></span>
+        <b>{distance(r.distance_m, 2)}</b>
       </button>
     </li>
   {/each}

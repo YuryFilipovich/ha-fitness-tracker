@@ -11,7 +11,6 @@
     buckets,
     compact,
     hours,
-    km,
     longDate,
     plural,
     shortDate,
@@ -22,8 +21,9 @@
     type ProgressDay,
     type Range,
   } from './progress'
-  import { formatAmount } from './exercises/log'
+  import { barUnit, formatAmount } from './exercises/log'
   import { MediaQuery } from 'svelte/reactivity'
+  import { distance as distanceText, inDistance, units } from './units.svelte'
   import Streaks from './Streaks.svelte'
 
   let { personId, own, progress, sleep: tracksSleep, onweek, onopen }: {
@@ -76,9 +76,15 @@
     summarise(whole30, shownDays, value, how, progress.today).value ?? 0
 
   const steps = (d: ProgressDay) => d.steps
-  const distance = (d: ProgressDay) => d.distance_km
+  const distance = (d: ProgressDay) => (d.distance_km === null ? null : inDistance(d.distance_km * 1000))
   const sleep = (d: ProgressDay) => d.sleep_min
+  const shownDistance = (n: number) => `${n.toLocaleString('en-GB', { maximumFractionDigits: 1 })} ${units.distance}`
   const of = (x: ExerciseHistory) => (d: ProgressDay) => x.days[d.date] ?? null
+  /** For the graph, so that its lines are round numbers of what is shown. */
+  const ofShown = (x: ExerciseHistory) => (d: ProgressDay) => {
+    const n = of(x)(d)
+    return n === null ? null : n / barUnit(x.unit)
+  }
 
   // Starts on the exercise logged most often in the shown days.
   let chosen = $state<string | null>(null)
@@ -100,7 +106,7 @@
       ? [{ name: 'Most steps in a day', value: whole(progress.records.steps.value), date: shortDate(progress.records.steps.date), colour: 'var(--steps)' }]
       : []),
     ...(progress.records.distance
-      ? [{ name: 'Longest distance in a day', value: km(progress.records.distance.value), date: shortDate(progress.records.distance.date), colour: 'var(--steps)' }]
+      ? [{ name: 'Longest distance in a day', value: distanceText(progress.records.distance.value * 1000), date: shortDate(progress.records.distance.date), colour: 'var(--steps)' }]
       : []),
     ...progress.exercises.flatMap((x) => [
       ...(x.best_set
@@ -185,11 +191,11 @@
   <div class={tracksSleep ? 'quarter' : 'half'}>
     <Bars
       title="Distance"
-      figure={km(total(distance, 'sum'))}
+      figure={shownDistance(total(distance, 'sum'))}
       caption={span}
       bars={bars(distance, 'sum')}
       colour="var(--steps)"
-      format={km}
+      format={shownDistance}
       axis={(n) => compact(n)}
       empty="Distance appears here once its sensor is chosen in Settings."
     />
@@ -227,10 +233,10 @@
         title={exercise.name}
         figure={amount(total(of(exercise), 'sum'), exercise) + (exercise.unit === 'reps' && !exercise.count_name ? ' reps' : '')}
         caption={`${exercise.unit === 'seconds' ? 'minutes ' : exercise.unit === 'weight' ? 'lifted ' : ''}${span}`}
-        bars={bars(of(exercise), 'sum')}
+        bars={bars(ofShown(exercise), 'sum')}
         colour="var(--exercise)"
-        format={(n) => amount(n, exercise)}
-        axis={(n) => formatAmount(n, exercise.unit)}
+        format={(n) => amount(n * barUnit(exercise.unit), exercise)}
+        axis={(n) => formatAmount(n * barUnit(exercise.unit), exercise.unit)}
         kind={exercise.unit === 'seconds' ? 'seconds' : 'number'}
         empty="Nothing logged {span}. Log it on Today and it appears here."
         height={wide.current ? 380 : 220}

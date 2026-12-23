@@ -15,6 +15,7 @@
   import type { Progress as ProgressData } from './lib/progress'
   import WeekDialog from './lib/weekly/WeekDialog.svelte'
   import type { Weekly } from './lib/weekly/weekly'
+  import { units } from './lib/units.svelte'
   import Wrapped from './lib/wrapped/Wrapped.svelte'
   import Today from './lib/Today.svelte'
 
@@ -38,6 +39,12 @@
   let adding = $state(false)
 
   const person = $derived(people.find((p) => p.id === personId))
+  // Like own CSS, the units are those of whoever uses this login or phone.
+  const user = $derived(people.find((p) => p.id === me.person_id))
+  $effect.pre(() => {
+    units.distance = user?.distance_unit ?? 'km'
+    units.weight = user?.weight_unit ?? 'kg'
+  })
   /** The tab that is shown. Someone without running sees Today instead. */
   const view = $derived(tab === 'running' && person && !person.running ? 'today' : tab)
   async function load() {

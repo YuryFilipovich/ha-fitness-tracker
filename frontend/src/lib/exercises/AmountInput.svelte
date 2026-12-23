@@ -1,6 +1,7 @@
 <script lang="ts">
   import { typedNumber } from '../key'
-  import type { Unit } from './log'
+  import { toField, toSaved } from '../units.svelte'
+  import { shownUnit, type Unit } from './log'
 
   let { unit, amount, label, onchange }: {
     unit: Unit
@@ -9,16 +10,16 @@
     onchange: (amount: number | null) => void
   } = $props()
 
-  // Kilometres and kilograms are typed with decimals and stored as metres and grams.
-  const decimal = $derived(unit === 'kilometres' || unit === 'weight')
-  const suffix = $derived({ reps: '', seconds: '', metres: 'm', kilometres: 'km', weight: 'kg' }[unit])
+  // Long distances and weights are typed with decimals and stored as metres and grams.
+  const shown = $derived(shownUnit(unit))
+  const suffix = $derived(shown ?? (unit === 'metres' ? 'm' : ''))
   let typed = $state('')
-  const thousandths = (text: string) => {
+  const saved = (text: string) => {
     const n = typedNumber(text)
-    return n === null || Number.isNaN(n) ? null : Math.round(n * 1000)
+    return n === null || Number.isNaN(n) ? null : toSaved(n, shown!)
   }
   // What was typed stays as it is, such as "12.", until something else changes the amount.
-  const text = $derived(!decimal ? (amount ?? '') : thousandths(typed) === amount ? typed : amount === null ? '' : amount / 1000)
+  const text = $derived(!shown ? (amount ?? '') : saved(typed) === amount ? typed : amount === null ? '' : toField(amount, shown))
 
   let first = $state<HTMLInputElement>()
 
@@ -52,8 +53,8 @@
       bind:this={first}
       class="number"
       type="text"
-      inputmode={decimal ? 'decimal' : 'numeric'}
-      pattern={decimal ? undefined : '[0-9]*'}
+      inputmode={shown ? 'decimal' : 'numeric'}
+      pattern={shown ? undefined : '[0-9]*'}
       autocomplete="off"
       aria-label={label}
       placeholder="0"
@@ -61,7 +62,7 @@
       onfocus={(e) => e.currentTarget.select()}
       oninput={(e) => {
         typed = e.currentTarget.value
-        onchange(decimal ? thousandths(typed) : digits(typed))
+        onchange(shown ? saved(typed) : digits(typed))
       }}
     />
     {#if suffix}<span aria-hidden="true">{suffix}</span>{/if}

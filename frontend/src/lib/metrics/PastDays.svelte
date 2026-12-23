@@ -3,6 +3,7 @@
   import { api, explain } from '../api'
   import { clock } from '../clock.svelte'
   import { firstDate } from '../exercises/log'
+  import { distance, factorOf, units } from '../units.svelte'
   import { typedNumber, typedWhole } from '../key'
 
   type Field = 'steps' | 'distance_km' | 'sleep_min'
@@ -35,7 +36,7 @@
   let busy = $state(false)
   let open = $state('') // date being edited
   let undo = $state<{ date: string; change: Change } | null>(null)
-  let form = $state({ steps: '', km: '', hours: '', minutes: '' })
+  let form = $state({ steps: '', distance: '', hours: '', minutes: '' })
   let formError = $state('')
 
   const base = $derived(`api/people/${personId}/days`)
@@ -133,6 +134,10 @@
     document.querySelector(`[data-date="${date}"]`)?.scrollIntoView({ block: 'center' })
   }
 
+  /** Saved in km, which need not be a round number of miles. */
+  const distanceField = (km: number | null) =>
+    km === null ? '' : units.distance === 'km' ? String(km) : String(Number((km / (factorOf('mi') / 1000)).toFixed(2)))
+
   function edit(d: Day) {
     if (open === d.date) {
       open = ''
@@ -142,7 +147,7 @@
     formError = ''
     form = {
       steps: d.steps?.toString() ?? '',
-      km: d.distance_km?.toString() ?? '',
+      distance: distanceField(d.distance_km),
       hours: d.sleep_min === null ? '' : String(Math.floor(d.sleep_min / 60)),
       minutes: d.sleep_min === null ? '' : String(d.sleep_min % 60),
     }
@@ -164,20 +169,23 @@
     e.preventDefault()
     if (!editing) return
     const steps = typedWhole(form.steps)
-    const km = typedNumber(form.km)
+    const typed = typedNumber(form.distance)
     const hours = typedNumber(form.hours)
     const minutes = typedNumber(form.minutes)
     error = ''
     formError = Number.isNaN(steps)
       ? 'Steps must be a whole number.'
-      : [km, hours, minutes].some((n) => Number.isNaN(n))
+      : [typed, hours, minutes].some((n) => Number.isNaN(n))
         ? 'Use numbers only.'
         : ''
     if (formError) return
     const sleep = hours === null && minutes === null ? null : Math.round((hours ?? 0) * 60 + (minutes ?? 0))
     const change: Change = {}
     if (steps !== editing.steps) change.steps = steps
-    if (km !== editing.distance_km) change.distance_km = km
+    // The rounded number in the field is no change by itself.
+    if (form.distance !== distanceField(editing.distance_km)) {
+      change.distance_km = typed === null ? null : Number(((typed * factorOf(units.distance)) / 1000).toFixed(4))
+    }
     // An emptied night means "no sleep recorded", which is stored as 0.
     if (sleep !== editing.sleep_min) change.sleep_min = sleep ?? 0
     if (Object.keys(change).length === 0) {
@@ -227,7 +235,7 @@
             {:else}<strong>{d.steps.toLocaleString('en-GB')}</strong> steps{/if}
             <span class="muted small">
               {[
-                d.distance_km === null ? '' : `${d.distance_km.toFixed(1)} km`,
+                d.distance_km === null ? '' : distance(d.distance_km * 1000),
                 d.sleep_min === null || !tracksSleep ? '' : `sleep ${sleepText(d.sleep_min)}`,
               ]
                 .filter(Boolean)
@@ -239,7 +247,7 @@
         {#if open === d.date}
           <form onsubmit={save}>
             <label>Steps <input inputmode="numeric" autocomplete="off" bind:value={form.steps} /></label>
-            <label>Distance, km <input inputmode="decimal" autocomplete="off" bind:value={form.km} /></label>
+            <label>Distance, {units.distance} <input inputmode="decimal" autocomplete="off" bind:value={form.distance} /></label>
             {#if tracksSleep}
               <label>Sleep, hours <input inputmode="numeric" autocomplete="off" bind:value={form.hours} /></label>
               <label>Sleep, minutes <input inputmode="numeric" autocomplete="off" bind:value={form.minutes} /></label>

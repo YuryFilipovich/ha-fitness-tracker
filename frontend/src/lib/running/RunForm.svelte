@@ -4,6 +4,7 @@
   import Dialog from '../Dialog.svelte'
   import DaySwitch from '../exercises/DaySwitch.svelte'
   import { newKey, typedNumber } from '../key'
+  import { distance as distanceText, toField, toSaved, units } from '../units.svelte'
   import { clockTime, paceOf, type Run } from './running'
 
   let { personId, today, date, run, onsaved, ondelete, onclose }: {
@@ -23,7 +24,8 @@
   const uid = $props.id()
   const two = (n: number) => String(n).padStart(2, '0')
   let day = $state(untrack(() => run?.date ?? date ?? today))
-  let distance = $state(start ? String(start.distance_m / 1000) : '')
+  const filled = start ? toField(start.distance_m, units.distance) : ''
+  let distance = $state(filled)
   let h = $state(start && start.seconds >= 3600 ? String(Math.floor(start.seconds / 3600)) : '')
   let m = $state(start ? String(Math.floor((start.seconds % 3600) / 60)) : '')
   let s = $state(start ? two(start.seconds % 60) : '')
@@ -32,7 +34,8 @@
   let busy = $state(false)
   let problem = $state('')
 
-  const metres = $derived(Math.round((typedNumber(distance) ?? 0) * 1000))
+  // An untouched field keeps its metres, also if they were typed in the other unit.
+  const metres = $derived(start && distance === filled ? start.distance_m : toSaved(typedNumber(distance) ?? 0, units.distance))
   const seconds = $derived((typedNumber(h) ?? 0) * 3600 + (typedNumber(m) ?? 0) * 60 + (typedNumber(s) ?? 0))
   const valid = $derived(metres > 0 && seconds > 0 && Number.isInteger(seconds))
   const pace = $derived(valid ? paceOf({ distance_m: metres, seconds }) : 0)
@@ -54,7 +57,7 @@
         method: start ? 'PUT' : 'POST',
         body: start ? body : { key, ...body },
       })
-      onsaved(`${(metres / 1000).toLocaleString('en-GB')} km saved`)
+      onsaved(`${distanceText(metres, 3)} saved`)
     } catch (err) {
       problem = `Not saved. ${explain(err)}`
     } finally {
@@ -68,7 +71,7 @@
     <div class="days"><DaySwitch date={day} {today} disabled={busy} onchange={(d) => (day = d)} /></div>
 
     <div class="field">
-      <label for="{uid}-km">Distance, km</label>
+      <label for="{uid}-km">Distance, {units.distance}</label>
       <!-- svelte-ignore a11y_autofocus -->
       <input
         id="{uid}-km"
@@ -104,7 +107,7 @@
     </fieldset>
 
     <output class={['pace', { muted: !valid }]}>
-      {valid ? `${clockTime(pace)} per km · ${(3600 / pace).toFixed(1)} km/h` : 'The pace appears here.'}
+      {valid ? `${clockTime(pace)} per ${units.distance} · ${(3600 / pace).toFixed(1)} ${units.distance === 'mi' ? 'mph' : 'km/h'}` : 'The pace appears here.'}
     </output>
 
     <div class="extra">

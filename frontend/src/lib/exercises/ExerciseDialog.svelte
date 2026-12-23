@@ -47,7 +47,7 @@
     <label>Name <input bind:value={form.name} required maxlength="40" autocomplete="off" /></label>
     <fieldset>
       <legend>Measured by</legend>
-      {#each measures as m (m.unit)}
+      {#each measures() as m (m.unit)}
         <label class="measure">
           <input type="radio" name="unit" value={m.unit} bind:group={form.unit} disabled={start?.used && !sameStorage(start.unit, m.unit)} />
           <span>{m.name}<small class="muted">{m.example}</small></span>

@@ -41,6 +41,7 @@ type Person struct {
 	GoalYear int `json:"goal_year"`
 	// Running is whether this person wants to see anything about runs.
 	Running bool `json:"running"`
+	Units
 }
 
 type input struct {
@@ -65,6 +66,7 @@ func Register(mux *http.ServeMux, db *sql.DB, sensors SensorLister, now func() t
 	mux.HandleFunc("POST /api/people", a.create)
 	mux.HandleFunc("PUT /api/people/{person_id}", a.update)
 	mux.HandleFunc("PUT /api/people/{person}/running", a.setRunning)
+	mux.HandleFunc("PUT /api/people/{person}/units", a.setUnits)
 	mux.HandleFunc("GET /api/me", a.me)
 	mux.HandleFunc("PUT /api/me", a.link)
 	mux.HandleFunc("GET /api/sensors", a.listSensors)
@@ -77,7 +79,7 @@ func (a *api) goalYear() int {
 func (a *api) list(w http.ResponseWriter, r *http.Request) {
 	year := a.goalYear()
 	rows, err := a.db.QueryContext(r.Context(), `
-		SELECT p.id, p.name, p.colour, p.step_sensor, p.distance_sensor, p.sleep_sensor, p.running, g.target
+		SELECT p.id, p.name, p.colour, p.step_sensor, p.distance_sensor, p.sleep_sensor, p.running, p.distance_unit, p.weight_unit, g.target
 		FROM people p LEFT JOIN step_goals g ON g.person_id = p.id AND g.year = ?
 		ORDER BY p.id`, year)
 	if err != nil {
@@ -88,7 +90,7 @@ func (a *api) list(w http.ResponseWriter, r *http.Request) {
 	people := []Person{}
 	for rows.Next() {
 		p := Person{GoalYear: year}
-		if err := rows.Scan(&p.ID, &p.Name, &p.Colour, &p.StepSensor, &p.DistanceSensor, &p.SleepSensor, &p.Running, &p.StepGoal); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Colour, &p.StepSensor, &p.DistanceSensor, &p.SleepSensor, &p.Running, &p.Units.Distance, &p.Units.Weight, &p.StepGoal); err != nil {
 			web.ServerError(w, err)
 			return
 		}
@@ -168,9 +170,10 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, id int64) {
 		_, err = tx.Exec(`INSERT INTO step_goals (person_id, year, target) VALUES (?, ?, ?)
 			ON CONFLICT (person_id, year) DO UPDATE SET target = excluded.target`, id, year, *in.StepGoal)
 	}
-	var running bool
+	saved := Person{ID: id, input: in, GoalYear: year}
 	if err == nil {
-		err = tx.QueryRow(`SELECT running FROM people WHERE id = ?`, id).Scan(&running)
+		err = tx.QueryRow(`SELECT running, distance_unit, weight_unit FROM people WHERE id = ?`, id).
+			Scan(&saved.Running, &saved.Units.Distance, &saved.Units.Weight)
 	}
 	if err == nil {
 		err = tx.Commit()
@@ -179,7 +182,7 @@ func (a *api) save(w http.ResponseWriter, r *http.Request, id int64) {
 		web.ServerError(w, err)
 		return
 	}
-	web.JSON(w, status, Person{ID: id, input: in, GoalYear: year, Running: running})
+	web.JSON(w, status, saved)
 }
 
 // setRunning shows or hides everything about runs for one person. The runs stay saved.

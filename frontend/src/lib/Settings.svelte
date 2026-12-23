@@ -10,6 +10,7 @@
   import ImportCard from './importer/ImportCard.svelte'
   import { visible, type Me, type Person } from './people'
   import RunningSwitch from './running/RunningSwitch.svelte'
+  import UnitSettings from './UnitSettings.svelte'
   import type { Weekly } from './weekly/weekly'
 
   let {
@@ -68,6 +69,9 @@
 
 <h2 class="next">Exercises</h2>
 {#key person.id}<ExerciseSettings {person} onchange={() => { listed++; onexercises() }} />{/key}
+
+<h2 class="next">Units</h2>
+{#if mine}<UnitSettings owner={mine} onchange={onsaved} />{/if}
 
 <h2 class="next">Look</h2>
 <OwnCss owner={mine?.name ?? ''} />

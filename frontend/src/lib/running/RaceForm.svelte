@@ -3,6 +3,7 @@
   import { api, explain } from '../api'
   import Dialog from '../Dialog.svelte'
   import { newKey, typedNumber } from '../key'
+  import { toField, toSaved, units } from '../units.svelte'
   import type { Race } from './running'
 
   let { personId, race, onsaved, ondelete, onclose }: {
@@ -14,33 +15,39 @@
   } = $props()
 
   const presets = [
-    { name: '5 km', km: '5' },
-    { name: '10 km', km: '10' },
-    { name: 'Half marathon', km: '21.0975' },
-    { name: 'Marathon', km: '42.195' },
+    { name: '5 km', metres: 5000 },
+    { name: '10 km', metres: 10_000 },
+    { name: 'Half marathon', metres: 21_098 },
+    { name: 'Marathon', metres: 42_195 },
   ]
-  const metresOf = (km: string) => Math.round((typedNumber(km) ?? 0) * 1000)
 
   const start = untrack(() => race)
   const key = newKey()
   const uid = $props.id()
   let name = $state(start?.name ?? '')
   let date = $state(start?.date ?? '')
-  let distance = $state(start ? String(start.distance_m / 1000) : '21.0975')
+  /** What the field was last filled with. Untouched, it stands for exactly these metres. */
+  let filled = $state(untrack(() => fill(start?.distance_m ?? 21_098)))
+  let distance = $state(untrack(() => filled.text))
+  const metres = $derived(distance === filled.text ? filled.metres : toSaved(typedNumber(distance) ?? 0, units.distance))
+
+  function fill(metres: number) {
+    return { text: toField(metres, units.distance), metres }
+  }
   let busy = $state(false)
   let problem = $state('')
 
   async function save(e: SubmitEvent) {
     e.preventDefault()
     if (busy) return
-    if (!(metresOf(distance) > 0)) {
+    if (!(metres > 0)) {
       problem = 'Enter the distance as a number.'
       return
     }
     busy = true
     problem = ''
     try {
-      const body = { name, date, distance_m: metresOf(distance) }
+      const body = { name, date, distance_m: metres }
       await api(`api/people/${personId}/races${start ? `/${start.id}` : ''}`, {
         method: start ? 'PUT' : 'POST',
         body: start ? body : { key, ...body },
@@ -59,14 +66,17 @@
     <label>Name <input bind:value={name} required maxlength="80" autocomplete="off" /></label>
     <label>Date <input type="date" bind:value={date} required /></label>
     <div class="field">
-      <label for="{uid}-km">Distance, km</label>
+      <label for="{uid}-km">Distance, {units.distance}</label>
       <div class="presets" role="group" aria-label="Common distances">
         {#each presets as p}
           <button
             type="button"
             class="btn"
-            aria-pressed={metresOf(distance) === metresOf(p.km)}
-            onclick={() => (distance = p.km)}>{p.name}</button
+            aria-pressed={metres === p.metres}
+            onclick={() => {
+              filled = fill(p.metres)
+              distance = filled.text
+            }}>{p.name}</button
           >
         {/each}
       </div>

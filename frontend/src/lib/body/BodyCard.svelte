@@ -39,7 +39,7 @@
     if (!body) return []
     const { entries, today } = body
     const from = span ? addDays(today, -span) : (entries[0]?.date ?? today)
-    return kinds.flatMap((kind) => {
+    return kinds().flatMap((kind) => {
       const all = points(entries, kind.id)
       if (!all.length) return []
       const shown = all.filter((p) => p.date >= from)
@@ -94,12 +94,12 @@
       {#if table}
         <div class="scroll">
           <table>
-            <thead><tr><th>Day</th>{#each kinds as k}<th>{k.name}</th>{/each}<td></td></tr></thead>
+            <thead><tr><th>Day</th>{#each kinds() as k}<th>{k.name}</th>{/each}<td></td></tr></thead>
             <tbody>
               {#each [...body.entries].reverse() as e (e.date)}
                 <tr>
                   <th scope="row">{longDate(e.date)}</th>
-                  {#each kinds as k}<td>{e[k.id] === null ? '–' : format(e[k.id]!, k)}</td>{/each}
+                  {#each kinds() as k}<td>{e[k.id] === null ? '–' : format(e[k.id]!, k)}</td>{/each}
                   <td><button type="button" class="view" aria-label="Edit {longDate(e.date)}" onclick={() => (editing = e.date)}>Edit</button></td>
                 </tr>
               {/each}

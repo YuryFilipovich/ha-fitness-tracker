@@ -195,3 +195,16 @@ func TestChallenge(t *testing.T) {
 		t.Errorf("not deleted: %+v", got.Challenges)
 	}
 }
+
+func TestSharedTargetInMiles(t *testing.T) {
+	a := newApp(t)
+	a.call("PUT", "1/household", `{"joined":true}`, 200)
+	a.as("ben").call("PUT", "2/household", `{"joined":true}`, 200)
+	form := `{"key":"%s","name":"Run","mode":"together","measure":"%s","target":%s,"from":"2027-03-10","to":"2027-03-12","people":[1]}`
+	a.call("POST", "2/challenges", fmt.Sprintf(form, "a", "steps", "10.5"), 400)
+	a.call("POST", "2/challenges", fmt.Sprintf(form, "b", "run_km", "160.934"), 200)
+	got := a.call("POST", "2/challenges", fmt.Sprintf(form, "c", "steps", "5000"), 200)
+	if len(got.Challenges) != 2 || *got.Challenges[0].Target != 5000 || *got.Challenges[1].Target != 160.934 {
+		t.Errorf("targets: %+v", got.Challenges)
+	}
+}

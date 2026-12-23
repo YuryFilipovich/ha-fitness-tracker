@@ -4,6 +4,7 @@
   import Dialog from './Dialog.svelte'
   import { addDays } from './exercises/log'
   import Icon from './Icon.svelte'
+  import { units } from './units.svelte'
   import { longDate, type Progress } from './progress'
 
   /** `progress` is only watched: new records may bring new badges. */
@@ -19,7 +20,7 @@
 
   $effect(() => {
     void progress
-    api<Badge[]>(`api/people/${personId}/badges`).then(
+    api<Badge[]>(`api/people/${personId}/badges?distance=${units.distance}`).then(
       (got) => {
         list = got
         error = ''

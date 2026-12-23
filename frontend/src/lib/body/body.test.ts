@@ -12,7 +12,7 @@ test('the trend averages the seven days up to each value', () => {
 })
 
 test('typed values are checked before they are sent', () => {
-  const [weight, waist] = kinds
+  const [weight, waist] = kinds()
   expect(fromField('80,4', weight)).toBe(80_400)
   expect(fromField('91.3', waist)).toBe(913)
   expect(fromField(' ', weight)).toBeNull()

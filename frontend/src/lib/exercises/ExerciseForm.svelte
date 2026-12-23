@@ -17,7 +17,8 @@
     timerAmount,
     toLog,
   } from './draft'
-  import { describe, emptyLog, formatAmount, formatTotal, formatDate, isEmpty, sameLog, sum, type DayExercise, type Log } from './log'
+  import { toField, toSaved, units, type ShownUnit } from '../units.svelte'
+  import { shownUnit, describe, emptyLog, formatAmount, formatTotal, formatDate, isEmpty, sameLog, sum, type DayExercise, type Log } from './log'
 
   type SaveResult = { ok: true } | { ok: false; message: string } | { ok: false; changedTo: Log }
 
@@ -47,8 +48,9 @@
   let field = $state<AmountInput>()
 
   const timed = unit === 'seconds'
-  const steps = { reps: [-1, 1, 5], weight: [-1, 1, 5], seconds: [-5, 5, 15], metres: [-25, 25, 100], kilometres: [-500, 500, 1000] }[unit]
-  const weightSteps = [-2500, 2500, 5000]
+  const steps = { reps: [-1, 1, 5], weight: [-1, 1, 5], seconds: [-5, 5, 15], metres: [-25, 25, 100], kilometres: [-0.5, 0.5, 1] }[unit]
+  // Plates come in 2.5 kg and 5 lb.
+  const weightSteps = $derived(units.weight === 'lb' ? [-5, 5, 10] : [-2.5, 2.5, 5])
   const log = $derived(toLog(draft))
   const amount = $derived(currentAmount(draft))
   const running = $derived(draft.timer !== null)
@@ -64,10 +66,10 @@
         : formatTotal(saveTotal, exercise),
   )
 
-  const signed = (by: number) => {
-    const n = Math.abs(unit === 'kilometres' || Math.abs(by) >= 2500 ? by / 1000 : by)
-    return by > 0 ? `+${n}` : `−${n}`
-  }
+  const signed = (by: number) => (by > 0 ? `+${by}` : `−${-by}`)
+  /** Steps in what is shown, so that 45 lb and 5 lb are exactly 50 lb. */
+  const stepped = (stored: number | null, by: number, shown: ShownUnit) =>
+    toSaved(Math.max(0, Number(((stored === null ? 0 : Number(toField(stored, shown))) + by).toFixed(3))), shown)
 
   $effect(() => saveDraft(...where, $state.snapshot(draft)))
 
@@ -101,7 +103,9 @@
 
   function step(by: number) {
     settle()
-    setCurrentAmount(draft, Math.max(0, (currentAmount(draft) ?? 0) + by))
+    const shown = weighted ? null : shownUnit(unit)
+    const now = currentAmount(draft)
+    setCurrentAmount(draft, shown ? stepped(now, by, shown) : Math.max(0, (now ?? 0) + by))
   }
 
   function setWeight(grams: number | null) {
@@ -214,7 +218,7 @@
         >
           <small>Set {i + 1}</small>
           {#if set && draft.weights?.[i]}
-            <b>{set} × {draft.weights[i] / 1000}</b>
+            <b>{set} × {toField(draft.weights[i], units.weight)}</b>
           {:else}
             <b>{running && i === draft.selected ? formatAmount(shown ?? 0, unit) : set ? formatAmount(set, weighted ? 'reps' : unit) : '–'}</b>
           {/if}
@@ -250,7 +254,7 @@
         <AmountInput
           unit="weight"
           amount={draft.weights![draft.selected]}
-          label="{fieldName}, weight in kg"
+          label="{fieldName}, weight in {units.weight}"
           onchange={(n) => setWeight(n || null)}
         />
         <div class="steps">
@@ -258,8 +262,8 @@
             <button
               type="button"
               class="btn"
-              aria-label="{signed(by)} kg"
-              onclick={() => setWeight(Math.max(0, (draft.weights![draft.selected] ?? 0) + by) || null)}>{signed(by)}</button
+              aria-label="{signed(by)} {units.weight}"
+              onclick={() => setWeight(stepped(draft.weights![draft.selected], by, units.weight) || null)}>{signed(by)}</button
             >
           {/each}
         </div>

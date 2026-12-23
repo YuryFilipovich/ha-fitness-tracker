@@ -2,7 +2,8 @@
   import { addDays } from '../exercises/log'
   import { longDate, plural, shortDate } from '../progress'
   import Icon from '../Icon.svelte'
-  import { clockTime, daysBetween, estimate, kilometres, longest, paceOf, resultOf, type Race, type Run } from './running'
+  import { distance, distanceNumber, factorOf, inDistance, units } from '../units.svelte'
+  import { clockTime, daysBetween, estimate, longest, paceOf, resultOf, type Race, type Run } from './running'
 
   let { race, runs, today, onedit }: { race: Race; runs: Run[]; today: string; onedit: () => void } = $props()
 
@@ -26,9 +27,9 @@
   const right = 26
   const x = $derived((metres: number) => left + (width - left - right) * Math.min(1, metres / race.distance_m))
   const marks = $derived.by(() => {
-    const total = race.distance_m / 1000
+    const total = inDistance(race.distance_m)
     const step = total > 30 ? 10 : total > 12 ? 5 : total > 6 ? 2 : 1
-    return Array.from({ length: Math.ceil(total / step) }, (_, i) => i * step).filter((km) => total - km > step * 0.45)
+    return Array.from({ length: Math.ceil(total / step) }, (_, i) => i * step).filter((n) => total - n > step * 0.45)
   })
 </script>
 
@@ -36,7 +37,7 @@
   <header>
     <div>
       <h2>{race.name}</h2>
-      <p class="muted">{longDate(race.date)} · {kilometres(race.distance_m)} km</p>
+      <p class="muted">{longDate(race.date)} · {distance(race.distance_m)}</p>
     </div>
     <button type="button" class="btn" aria-label="Edit {race.name}" onclick={onedit}>Edit</button>
   </header>
@@ -44,7 +45,7 @@
   {#if result}
     <div>
       <p class="hero">{clockTime(result.seconds)}</p>
-      <p class="muted">Finished, at {clockTime(paceOf(result))} per km. Well done!</p>
+      <p class="muted">Finished, at {clockTime(paceOf(result))} per {units.distance}. Well done!</p>
     </div>
   {:else if days > 0}
     <div>
@@ -64,16 +65,16 @@
   {/if}
 
   <div class="road" bind:clientWidth={width}>
-    <svg {width} {height} role="img" aria-label="Longest run {kilometres(best?.distance_m ?? 0)} of {kilometres(race.distance_m)} km">
+    <svg {width} {height} role="img" aria-label="Longest run {distanceNumber(best?.distance_m ?? 0)} of {distance(race.distance_m)}">
       <line class="lane" x1={left} x2={width - right} y1="44" y2="44" />
       {#if best}<line class="done" x1={left} x2={x(best.distance_m)} y1="44" y2="44" />{/if}
       {#each recent as r (r.id)}
         <circle class="run" cx={x(r.distance_m)} cy="44" r="3" />
       {/each}
-      {#each marks as km}
-        <text x={x(km * 1000)} y="76" text-anchor="middle">{km}</text>
+      {#each marks as n}
+        <text x={x(n * factorOf(units.distance))} y="76" text-anchor="middle">{n}</text>
       {/each}
-      <text x={width - right} y="76" text-anchor="middle">{kilometres(race.distance_m)}</text>
+      <text x={width - right} y="76" text-anchor="middle">{distanceNumber(race.distance_m)}</text>
       <g class="flag" transform="translate({width - right}, 44)">
         <path d="M0 0V-30" /><path class="cloth" d="M0 -30h18l-5 6l5 6h-18z" />
       </g>
@@ -84,7 +85,7 @@
             class="label"
             x={Math.min(Math.max(x(best.distance_m), 42), width - 74)}
             y="20"
-            text-anchor="middle">{kilometres(best.distance_m)} km</text
+            text-anchor="middle">{distance(best.distance_m)}</text
           >
         {/if}
       {/if}
@@ -94,7 +95,7 @@
   <dl>
     <div>
       <dt>Longest run</dt>
-      <dd>{best ? `${kilometres(best.distance_m)} km` : 'None yet'}</dd>
+      <dd>{best ? distance(best.distance_m) : 'None yet'}</dd>
       {#if best}<small class="muted">{Math.round(share * 100)}% of the race, on {shortDate(best.date)}</small>{/if}
     </div>
     {#if !result && days >= 0}
@@ -103,15 +104,15 @@
         <dd>{guess ? clockTime(guess.seconds) : 'Not known yet'}</dd>
         <small class="muted">
           {guess
-            ? `A rough guide from your ${kilometres(guess.from.distance_m)} km on ${shortDate(guess.from.date)}`
-            : `Needs a run of ${kilometres(Math.max(3000, race.distance_m / 4))} km or more from the last 90 days`}
+            ? `A rough guide from your ${distance(guess.from.distance_m)} on ${shortDate(guess.from.date)}`
+            : `Needs a run of ${distance(Math.max(3000, race.distance_m / 4))} or more from the last 90 days`}
         </small>
       </div>
       {#if guess}
         <div>
           <dt>Pace for that</dt>
-          <dd>{clockTime(guess.seconds / (race.distance_m / 1000))}</dd>
-          <small class="muted">per km</small>
+          <dd>{clockTime(guess.seconds / inDistance(race.distance_m))}</dd>
+          <small class="muted">per {units.distance}</small>
         </div>
       {/if}
     {/if}

@@ -151,3 +151,39 @@ func TestRunningIsOnUntilSwitchedOff(t *testing.T) {
 		t.Errorf("unknown person: %d", code)
 	}
 }
+
+func TestUnitsBelongToThePerson(t *testing.T) {
+	call := newCaller(t, time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC))
+	_, p := call("u1", "POST", "/api/people", `{"name":"Ann","colour":"#ff7a1a"}`)
+	if p["distance_unit"] != "km" || p["weight_unit"] != "kg" {
+		t.Fatalf("a new person: %v", p)
+	}
+	call("u1", "PUT", "/api/me", `{"person_id":1}`)
+	if code, _ := call("u2", "PUT", "/api/people/1/units", `{"distance_unit":"mi","weight_unit":"lb"}`); code != 403 {
+		t.Errorf("someone else got %d", code)
+	}
+	for _, bad := range []string{`{}`, `{"distance_unit":"ft","weight_unit":"lb"}`, `{"distance_unit":"mi"}`} {
+		if code, _ := call("u1", "PUT", "/api/people/1/units", bad); code != 400 {
+			t.Errorf("%s got %d", bad, code)
+		}
+	}
+	if code, _ := call("u1", "PUT", "/api/people/1/units", `{"distance_unit":"mi","weight_unit":"kg"}`); code != 200 {
+		t.Fatalf("units got %d", code)
+	}
+	// Editing the profile keeps them.
+	if _, p := call("u1", "PUT", "/api/people/1", `{"name":"Anna","colour":"#ff7a1a"}`); p["distance_unit"] != "mi" || p["weight_unit"] != "kg" {
+		t.Errorf("after an edit: %v", p)
+	}
+	_, list := call("u1", "GET", "/api/people", "")
+	if p := list["list"].([]any)[0].(map[string]any); p["distance_unit"] != "mi" {
+		t.Errorf("list: %v", p)
+	}
+}
+
+func TestDistanceText(t *testing.T) {
+	for want, u := range map[string]Units{"12.3 km": {"km", "kg"}, "7.7 mi": {"mi", "kg"}} {
+		if got := u.DistanceText(12340); got != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
+	}
+}

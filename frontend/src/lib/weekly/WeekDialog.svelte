@@ -5,7 +5,8 @@
   import { addDays, formatTotal } from '../exercises/log'
   import Icon from '../Icon.svelte'
   import type { Person } from '../people'
-  import { dayName, hours, km, plural, shortDate, whole } from '../progress'
+  import { dayName, hours, plural, shortDate, whole } from '../progress'
+  import { distance } from '../units.svelte'
   import { headline, isEmpty, type Week, type Weekly } from './weekly'
 
   let { person, weekly, onseen, onclose }: {
@@ -47,9 +48,9 @@
       { name: 'Active days', value: `${w.active_days} of 7`, colour: 'var(--accent)' },
       ...(w.target_days !== null ? [{ name: 'Target reached', value: plural(w.target_days, 'day'), colour: 'var(--steps)' }] : []),
       ...(w.best_day ? [{ name: `Best day, ${dayName(w.best_day.date).split(' ')[0].replace(',', '')}`, value: whole(w.best_day.value), colour: 'var(--steps)' }] : []),
-      ...(w.distance_km ? [{ name: 'Distance', value: km(w.distance_km), colour: 'var(--steps)' }] : []),
+      ...(w.distance_km ? [{ name: 'Distance', value: distance(w.distance_km * 1000), colour: 'var(--steps)' }] : []),
       ...(w.exercise_days ? [{ name: 'Exercise', value: plural(w.exercise_days, 'day'), colour: 'var(--exercise)' }] : []),
-      ...(w.runs && person.running ? [{ name: plural(w.runs, 'run'), value: km(w.run_m / 1000), colour: 'var(--run)' }] : []),
+      ...(w.runs && person.running ? [{ name: plural(w.runs, 'run'), value: distance(w.run_m), colour: 'var(--run)' }] : []),
       ...(w.sleep_min !== null && person.sleep_sensor ? [{ name: 'Sleep a night', value: hours(w.sleep_min), colour: 'var(--sleep)' }] : []),
       ...(w.streak ? [{ name: 'Active streak', value: plural(w.streak, 'day'), colour: 'var(--accent)' }] : []),
     ]

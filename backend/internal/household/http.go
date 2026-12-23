@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -48,7 +49,7 @@ type challenge struct {
 	Name      string        `json:"name"`
 	Mode      string        `json:"mode"`
 	Measure   string        `json:"measure"`
-	Target    *int64        `json:"target"`
+	Target    *float64      `json:"target"` // in km for run_km, which may be a part of one
 	From      string        `json:"from"`
 	To        string        `json:"to"`
 	State     string        `json:"state"` // upcoming, running or finished
@@ -199,7 +200,7 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 // ones ending last first. People who left the household do not appear.
 func (h handler) challenges(ctx context.Context, person int64, members []member, today string) ([]challenge, error) {
 	rows, err := h.db.QueryContext(ctx, `
-		SELECT c.id, c.name, c.mode, c.measure, c.target, c.first_day, c.last_day, c.created_by, p.person_id, p.status
+		SELECT c.id, c.name, c.mode, c.measure, COALESCE(c.target_m / 1000.0, c.target), c.first_day, c.last_day, c.created_by, p.person_id, p.status
 		  FROM challenges c JOIN challenge_people p ON p.challenge_id = c.id AND p.status <> 'declined'
 		 WHERE EXISTS (SELECT 1 FROM challenge_people me
 		                WHERE me.challenge_id = c.id AND me.person_id = ? AND me.status <> 'declined')
@@ -268,14 +269,14 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Key     string  `json:"key"`
-		Name    string  `json:"name"`
-		Mode    string  `json:"mode"`
-		Measure string  `json:"measure"`
-		Target  *int64  `json:"target"`
-		From    string  `json:"from"`
-		To      string  `json:"to"`
-		People  []int64 `json:"people"` // whom to invite, without the creator
+		Key     string   `json:"key"`
+		Name    string   `json:"name"`
+		Mode    string   `json:"mode"`
+		Measure string   `json:"measure"`
+		Target  *float64 `json:"target"`
+		From    string   `json:"from"`
+		To      string   `json:"to"`
+		People  []int64  `json:"people"` // whom to invite, without the creator
 	}
 	if !web.Decode(w, r, &in) {
 		return
@@ -305,6 +306,8 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 		problem = "A shared target needs something that can be added up."
 	case in.Mode == "together" && (in.Target == nil || *in.Target < 1 || *in.Target > 100_000_000):
 		problem = "Enter the target to reach together."
+	case in.Target != nil && in.Measure != "run_km" && *in.Target != math.Trunc(*in.Target):
+		problem = "Enter the target as a whole number."
 	case in.Mode == "versus" && in.Target != nil:
 		problem = "Only a shared challenge has a target."
 	case !day.Valid(in.From) || !day.Valid(in.To):
@@ -324,10 +327,19 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusBadRequest, problem)
 		return
 	}
+	var target, metres *int64
+	if in.Target != nil {
+		whole := int64(math.Round(*in.Target))
+		target = &whole
+		if in.Measure == "run_km" {
+			exact := int64(math.Round(*in.Target * 1000))
+			metres = &exact
+		}
+	}
 	if err := h.insert(r.Context(), person, in.People,
-		`INSERT INTO challenges (name, mode, measure, target, first_day, last_day, created_by, client_key)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (client_key) DO NOTHING`,
-		in.Name, in.Mode, in.Measure, in.Target, in.From, in.To, person, in.Key); err != nil {
+		`INSERT INTO challenges (name, mode, measure, target, target_m, first_day, last_day, created_by, client_key)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (client_key) DO NOTHING`,
+		in.Name, in.Mode, in.Measure, target, metres, in.From, in.To, person, in.Key); err != nil {
 		web.ServerError(w, err)
 		return
 	}

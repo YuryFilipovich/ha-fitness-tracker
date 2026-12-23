@@ -191,10 +191,10 @@ func (a api) put(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case in.WeightG != nil && (*in.WeightG < minGrams || *in.WeightG > maxGrams):
-		web.Error(w, http.StatusBadRequest, "Weight must be from 20 to 400 kg.")
+		web.Error(w, http.StatusBadRequest, "Weight must be from 20 to 400 kg (45 to 880 lb).")
 		return
 	case in.WaistMM != nil && (*in.WaistMM < minMM || *in.WaistMM > maxMM):
-		web.Error(w, http.StatusBadRequest, "Waist must be from 30 to 250 cm.")
+		web.Error(w, http.StatusBadRequest, "Waist must be from 30 to 250 cm (12 to 98 in).")
 		return
 	}
 	var err error

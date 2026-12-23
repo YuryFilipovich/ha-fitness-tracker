@@ -5,6 +5,7 @@
   import { addDays } from '../exercises/log'
   import { newKey, typedWhole } from '../key'
   import { shortDate } from '../progress'
+  import { distanceWord, toSaved, units } from '../units.svelte'
   import { measures, type Household, type Measure, type Member } from './household'
   import { visible } from '../people'
 
@@ -46,13 +47,13 @@
   )
   const suggested = $derived.by(() => {
     if (mode === 'together') {
-      const what = { steps: 'steps', run_km: 'km of running', exercise_days: 'exercise days', active_days: 'active days', usual: '' }[measure]
+      const what = { steps: 'steps', run_km: `${units.distance} of running`, exercise_days: 'exercise days', active_days: 'active days', usual: '' }[measure]
       return target ? `${target} ${what} together` : 'Together'
     }
     return {
       usual: 'Who beats their usual steps?',
       steps: 'Most steps',
-      run_km: 'Most kilometres run',
+      run_km: `Most ${distanceWord()} run`,
       exercise_days: 'Most exercise days',
       active_days: 'Most active days',
     }[measure]
@@ -84,7 +85,8 @@
             name: typedName.trim() || suggested,
             mode,
             measure,
-            target: mode === 'together' ? goal : null,
+            // Running is sent in km.
+            target: mode !== 'together' || !goal ? null : measure === 'run_km' ? toSaved(goal, units.distance, 'target') / 1000 : goal,
             from,
             to,
             people: $state.snapshot(invited),
@@ -120,7 +122,7 @@
 
     {#if mode === 'together'}
       <label>
-        Target together{measure === 'run_km' ? ', km' : measure === 'steps' ? ', steps' : ', days'}
+        Target together{measure === 'run_km' ? `, ${units.distance}` : measure === 'steps' ? ', steps' : ', days'}
         <input inputmode="numeric" autocomplete="off" bind:value={target} required />
       </label>
     {/if}

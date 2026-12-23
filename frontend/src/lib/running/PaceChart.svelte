@@ -1,6 +1,7 @@
 <script lang="ts">
   import { longDate, shortDate } from '../progress'
-  import { clockTime, daysBetween, kilometres, paceOf, paceTrend, type Run } from './running'
+  import { distance, units } from '../units.svelte'
+  import { clockTime, daysBetween, paceOf, paceTrend, type Run } from './running'
 
   /** One dot per run, faster is higher, and a line for the average of five runs. */
   let { runs }: { runs: Run[] } = $props()
@@ -56,7 +57,7 @@
       {#if trend.length}
         <p class="figure">{clockTime(trend.at(-1)!.average)}</p>
         <p class="muted small">
-          per km {trend.length > 1 ? `on average in the last ${Math.min(5, trend.length)} runs` : 'in your first run'}
+          per {units.distance} {trend.length > 1 ? `on average in the last ${Math.min(5, trend.length)} runs` : 'in your first run'}
         </p>
       {/if}
     </div>
@@ -73,7 +74,7 @@
       <table>
         <tbody>
           {#each [...trend].reverse() as t (t.run.id)}
-            <tr><th scope="row">{longDate(t.run.date)}</th><td>{clockTime(paceOf(t.run))} per km</td></tr>
+            <tr><th scope="row">{longDate(t.run.date)}</th><td>{clockTime(paceOf(t.run))} per {units.distance}</td></tr>
           {/each}
         </tbody>
       </table>
@@ -109,9 +110,9 @@
       {#if active !== null && trend[active]}
         {const r = $derived(trend[active].run)}
         <div class="tip" role="status" style:left="{Math.min(Math.max(x(r.date), 84), width - 84)}px">
-          <strong>{clockTime(paceOf(r))} per km</strong>
+          <strong>{clockTime(paceOf(r))} per {units.distance}</strong>
           <span>{longDate(r.date)}</span>
-          <span>{kilometres(r.distance_m, 2)} km in {clockTime(r.seconds)}</span>
+          <span>{distance(r.distance_m, 2)} in {clockTime(r.seconds)}</span>
         </div>
       {/if}
     </div>

@@ -136,7 +136,6 @@ export const when = (date: string, today: string) =>
 export const whole = (n: number) => Math.round(n).toLocaleString('en-GB')
 export const compact = (n: number) =>
   n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}M` : n >= 10_000 ? `${+(n / 1000).toFixed(1)}K` : n.toLocaleString('en-GB')
-export const km = (n: number) => `${n.toLocaleString('en-GB', { maximumFractionDigits: 1 })} km`
 export const hours = (min: number) => `${Math.floor(Math.round(min) / 60)} h ${Math.round(min) % 60} min`
 export const amount = (n: number, x: Measure) => formatTotal(Math.round(n), x)
 export const plural = (n: number, word: string) => `${n.toLocaleString('en-GB')} ${word}${n === 1 ? '' : 's'}`

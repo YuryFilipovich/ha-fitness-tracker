@@ -1,5 +1,6 @@
 import { addDays } from '../exercises/log'
 import { weekday } from '../progress'
+import { inDistance } from '../units.svelte'
 
 export type Run = {
   id: number
@@ -12,9 +13,6 @@ export type Run = {
 export type Race = { id: number; name: string; date: string; distance_m: number }
 export type RunningData = { today: string; runs: Run[]; races: Race[] }
 
-export const kilometres = (m: number, digits = 1) =>
-  (m / 1000).toLocaleString('en-GB', { maximumFractionDigits: digits })
-
 /** 48:05, or 2:03:11 from an hour on. */
 export function clockTime(seconds: number): string {
   const s = Math.round(seconds)
@@ -24,8 +22,8 @@ export function clockTime(seconds: number): string {
   return h ? `${h}:${rest}` : rest
 }
 
-/** Seconds per kilometre. */
-export const paceOf = (r: Pick<Run, 'distance_m' | 'seconds'>) => r.seconds / (r.distance_m / 1000)
+/** Seconds per kilometre or mile. */
+export const paceOf = (r: Pick<Run, 'distance_m' | 'seconds'>) => r.seconds / inDistance(r.distance_m)
 
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 
@@ -53,7 +51,7 @@ export function longestYet(runs: Run[]): Set<number> {
   return ids
 }
 
-/** The Monday and distance of the week with the most kilometres. */
+/** The Monday and distance of the week with the longest distance. */
 export function biggestWeek(runs: Run[]): { monday: string; metres: number } | null {
   const weeks = new Map<string, number>()
   for (const r of runs) {
@@ -99,7 +97,7 @@ export function paceTrend(runs: Run[]): { run: Run; average: number }[] {
     const last = ordered.slice(Math.max(0, i - 4), i + 1)
     return {
       run,
-      average: last.reduce((a, r) => a + r.seconds, 0) / (last.reduce((a, r) => a + r.distance_m, 0) / 1000),
+      average: last.reduce((a, r) => a + r.seconds, 0) / inDistance(last.reduce((a, r) => a + r.distance_m, 0)),
     }
   })
 }

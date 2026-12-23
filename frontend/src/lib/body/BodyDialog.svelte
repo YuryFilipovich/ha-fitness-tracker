@@ -3,7 +3,8 @@
   import { api, explain } from '../api'
   import Dialog from '../Dialog.svelte'
   import DaySwitch from '../exercises/DaySwitch.svelte'
-  import { fromField, kinds, type Body, type Entry } from './body'
+  import { toField } from '../units.svelte'
+  import { fromField, kinds as measured, type Body, type Entry } from './body'
 
   let { path, body, date, onsaved, onclose }: {
     path: string
@@ -15,6 +16,7 @@
     onclose: () => void
   } = $props()
 
+  const kinds = $derived(measured())
   let day = $state(untrack(() => date))
   let fields = $state<string[]>(['', ''])
   let busy = $state(false)
@@ -26,12 +28,15 @@
   // The last values help to spot a slip of the finger.
   const last = $derived(kinds.map((k) => body.entries.findLast((e) => e.date < day && e[k.id] !== null)?.[k.id]))
 
-  const fill = () => kinds.map((k) => (entry[k.id] === null ? '' : String(entry[k.id]! / k.factor)))
+  const fill = () => kinds.map((k) => (entry[k.id] === null ? '' : toField(entry[k.id]!, k.unit, 'single')))
   fields = untrack(fill)
+  /** As filled in. What nobody changed is kept as saved, also if it was typed in another unit. */
+  let filled = untrack(fill)
 
   function move(to: string) {
     day = to
     fields = fill()
+    filled = fill()
     problem = ''
   }
 
@@ -52,7 +57,7 @@
   function save(e: SubmitEvent) {
     e.preventDefault()
     if (busy) return
-    const values = kinds.map((k, i) => fromField(fields[i], k))
+    const values = kinds.map((k, i) => (fields[i] === filled[i] ? entry[k.id] : fromField(fields[i], k)))
     const wrong = values.find((v) => typeof v === 'string')
     if (wrong) problem = String(wrong)
     else if (values.every((v) => v === null)) problem = 'Enter your weight, your waist or both.'
@@ -73,7 +78,7 @@
             inputmode="decimal"
             autocomplete="off"
             autofocus={i === 0}
-            placeholder={last[i] ? String(last[i] / k.factor) : ''}
+            placeholder={last[i] ? toField(last[i], k.unit, 'single') : ''}
             bind:value={fields[i]}
             onfocus={(e) => e.currentTarget.select()}
           />

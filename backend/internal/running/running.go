@@ -146,7 +146,7 @@ func (h handler) saveRun(w http.ResponseWriter, r *http.Request) {
 	case in.Date > day.Of(h.now()):
 		problem = "The date is in the future."
 	case in.DistanceM < 100 || in.DistanceM > maxMetres:
-		problem = "Enter a distance between 0.1 and 300 km."
+		problem = "Enter a distance between 0.1 and 300 km (0.07 and 186 mi)."
 	case in.Seconds < 1 || in.Seconds > maxSeconds:
 		problem = "Enter a time of up to 48 hours."
 	case pace < fastest || pace > slowest:
@@ -190,7 +190,7 @@ func (h handler) saveRace(w http.ResponseWriter, r *http.Request) {
 	case !day.Valid(in.Date):
 		problem = "Choose the day of the race."
 	case in.DistanceM < 100 || in.DistanceM > maxMetres:
-		problem = "Enter a distance between 0.1 and 300 km."
+		problem = "Enter a distance between 0.1 and 300 km (0.07 and 186 mi)."
 	}
 	if problem != "" {
 		web.Error(w, http.StatusBadRequest, problem)
