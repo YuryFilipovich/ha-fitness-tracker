@@ -1,6 +1,6 @@
 # Fitness Tracker for Home Assistant
 
-Steps, sleep, exercises and runs for everyone in your home, on your own Home Assistant. Set a step goal for the year, keep a streak, challenge each other, and see your year as a story in December.
+Steps, sleep, exercises and runs for everyone in your home, on your own Home Assistant. Set a step goal for the year, keep a streak, challenge each other, walk a real route on a map, and see your year as a story in December.
 
 There is no account to create and no cloud: the app runs next to Home Assistant, opens in its sidebar with the login you already have, and keeps all records in its own storage on your device.
 
@@ -40,7 +40,7 @@ It works on a phone and on a PC, in a dark and a light look that follows your de
 
 ### Make it yours
 
-Each person decides what the app shows them, in **Settings**:
+Each person decides what the app shows them, in **Settings**, behind the gear at the top:
 
 - **Sensors and step goal:** all optional. Without a sleep sensor, sleep is left out everywhere.
 - **Exercises:** choose which ones you see, and in which order.
@@ -50,7 +50,7 @@ Each person decides what the app shows them, in **Settings**:
 - **Rest, sick and holiday days:** can be switched off. Marked days are kept.
 - **Comparison and challenges:** off until you turn them on. Each challenge has to be accepted.
 - **Virtual journeys:** off until you turn them on. A journey together counts your distance only from the day you join until you leave, and a race from its first day. The search for own routes asks two public OpenStreetMap servers, only when you press its buttons, and can be switched off in the app’s configuration.
-- **Weekly summary, sensors and reminders:** off until you turn them on. Choose your own phone, the times and which reminders you want.
+- **Weekly summary, sensors and reminders:** off until you turn them on. Choose your own phone, the times and which reminders you want. Reminders use the notifications of the Home Assistant app, which can reach the phone through Google's servers.
 - **Units:** kilometres or miles, and kilograms or pounds. Switching changes no record.
 - **Look:** change it with [your own CSS](docs/custom-css.md), just for you.
 - **Your records:** download everything as CSV files.
@@ -67,6 +67,8 @@ You need Home Assistant Operating System on a 64-bit PC or a 64-bit ARM device s
 2. Install **Fitness Tracker** and start it.
 3. Turn on **Show in sidebar**, open **Fitness**, add yourself and choose your sensors.
 
+New versions show an **Update** button in Home Assistant. See the [guide](fitness_tracker/README.md) for sensors that work and everyday use, and the [changelog](fitness_tracker/CHANGELOG.md) for what is new.
+
 ### Sensors to choose on an iPhone
 
 On an iPhone, Apple Health sensors are off until you turn them on in the Home Assistant app, under **Settings > Companion app > Sensors > Apple Health Sensors**. Turn on these three and choose them for yourself in Fitness Tracker:
@@ -79,12 +81,11 @@ On an iPhone, Apple Health sensors are off until you turn them on in the Home As
 
 `<your_phone>` stands for the name of your phone in Home Assistant. Some installations leave that part out, and a sensor you renamed keeps your name. Start typing `health_steps` in the field to find yours. The [Home Assistant documentation](https://companion.home-assistant.io/docs/core/sensors) describes all of them.
 
-New versions show an **Update** button in Home Assistant. See the [guide](fitness_tracker/README.md) for sensors that work and everyday use, and the [changelog](fitness_tracker/CHANGELOG.md) for what is new.
-
 ## Your data
 
 - Records are part of Home Assistant backups. Uninstalling the app deletes them.
 - Everyone who can open the app sees and can edit every profile. It is made for people who trust each other. The exceptions are weight and waist, and why a day was off, which only the login they belong to can see. They are still part of the backups, so whoever can open a backup can read them.
+- Two optional features send something out of your home: reminders, and the search for your own routes. Both are described above. Apart from what a reminder says, such as the steps left, your records stay at home.
 - This repository holds only code. Never put real sensor names, addresses or health data in an issue, a commit or a test; tests use `sensor.example_*`.
 
 ## Develop
@@ -112,7 +113,13 @@ Pull requests are welcome. Please open an issue first for anything larger than a
 
 ### Release
 
-Set `version` in `fitness_tracker/config.yaml`, describe the change in `fitness_tracker/CHANGELOG.md` and push both to `main`. GitHub Actions runs the tests and publishes the container. A version that is already published is never replaced. For the few minutes until it is published, Home Assistant may offer an update it cannot download yet; trying again later works.
+Home Assistant offers an update as soon as `main` has a new version number, so publish the container first:
+
+1. On a branch, set `version` in `fitness_tracker/config.yaml` and describe the change in `fitness_tracker/CHANGELOG.md`.
+2. On GitHub, open **Actions > Release > Run workflow** and choose that branch. It runs the tests and publishes the container for both processor types.
+3. When it has succeeded, push the same commit to `main`.
+
+A version that is already published is never replaced. A push to `main` runs the same workflow and publishes a version that is still missing.
 
 ## Licence
 

@@ -34,7 +34,7 @@ On an iPhone, Apple Health sensors are off until you turn them on in the Home As
 - **Running**, a page of Progress, shows your pace, your records and a countdown to your race. Runs are typed in, because Home Assistant does not receive workouts from the phone.
 - **Together** shows everyone who takes part side by side, and lets them start challenges. It appears once you turn on the comparison in Settings.
 - **Journey** moves you along a real route by the distance you walk. It appears once you turn on virtual journeys in Settings, see below.
-- **Wrapped** shows your year as cards that you can save as images. It appears on 15 December 2027 and opens on 15 December of each later year.
+- **Wrapped**, a page of Progress, shows your year as cards that you can save as images. Today tells you when a new one is ready. It appears on 15 December 2027 and opens on 15 December of each later year.
 - **Days**, a page of Progress, lists past days, to correct steps, distance and sleep.
 
 ## Rest, sick and holiday days
@@ -87,6 +87,8 @@ Choose your phone in Settings, under **Reminders**. It appears there once you ar
 
 A reminder disappears from the phone once it is done. If Home Assistant or the app is off at the chosen time, it is sent up to an hour later and otherwise left out.
 
+Reminders use the notifications of the Home Assistant app. Their text, such as the steps that are left, can pass through [Google's notification service](https://companion.home-assistant.io/docs/notifications/notification-details), also on an iPhone.
+
 ## Virtual journeys
 
 Turn on **Virtual journeys** in Settings, open **Journey** and choose one of eleven routes, from 116 km (Kraków to Zakopane) to about 23,000 km around the world, or make your own.
@@ -95,7 +97,6 @@ Turn on **Virtual journeys** in Settings, open **Journey** and choose one of ele
 - **How long a route is:** it follows real roads and paths of OpenStreetMap, and all their short pieces are added up. It is one good way on foot, not an official trail, so the length can differ from what a guidebook says.
 - **Corrections count too:** when you correct a past day, the marker moves.
 - **Alone, together or as a race:** you can be on one journey of each kind at the same time, and the same steps move them all. Together, everyone’s distance is added up and there is one marker. In a race, each person walks the whole way and has their own marker. For both, everyone turns on **Compare with the household** and accepts the invitation. The others see how far you walked for it until you leave. Together counts from the day you join. A race counts from the same first day for everyone, also for someone who answers later.
-
 - **Around the world:** from Lisbon to Lisbon on foot through Europe, Asia and North America. The Bosphorus, the Caspian Sea, the Pacific and the Atlantic are crossed by ship. A crossing adds no distance: when you reach the port, you continue on the other side. At 8 km a day the whole way takes about eight years, so it is a good one to walk together.
 
 ### Your own routes
@@ -142,6 +143,7 @@ Settings, **App**, **Import past days** reads steps, distance and sleep from the
 
 - Everyone who can open the app sees and can edit every profile. Weight and waist are the exception: only the login they belong to sees them, also in the download. The same goes for the reason of a day off. Anyone who uses that same login, or can open a Home Assistant backup, can read them too.
 - All data stays in the app's own storage and is part of Home Assistant backups. The app stops for a moment during a backup so that the file is copied cleanly.
+- Two optional features send something out of your home: reminders, and the search for your own routes. Both are described above. Apart from what a reminder says, your records stay at home.
 - Uninstalling the app deletes its data.
 
 The journey maps use data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License, and [Natural Earth](https://www.naturalearthdata.com). [Details](https://github.com/YuryFilipovich/ha-fitness-tracker/blob/main/backend/internal/journey/routes/LICENSE.md).
