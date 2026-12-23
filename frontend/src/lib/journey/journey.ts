@@ -341,9 +341,7 @@ Answer only with JSON in exactly this form, without any other text:
 [{"name": "Example", "lat": 50.12, "lon": 19.34, "about": "What is interesting here."}]`
 }
 
-/** Never 100% before the end. */
-export const percent = (metres: number, length: number) =>
-  metres >= length ? 100 : Math.min(99, Math.floor((metres / length) * 100))
+export { percent } from '../progress'
 
 /** "3 weeks", "5 months" or "1½ years" for a number of days. */
 export function duration(days: number): string {

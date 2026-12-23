@@ -3,11 +3,12 @@ package progress
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
 
@@ -19,9 +20,14 @@ type dayJSON struct {
 	Steps      *int64   `json:"steps"`
 	DistanceKm *float64 `json:"distance_km"`
 	SleepMin   *int64   `json:"sleep_min"`
+	StepTarget int64    `json:"step_target"` // 0 without a goal in that year
 	TargetMet  bool     `json:"target_met"`
 	Exercised  bool     `json:"exercised"`
 	Off        bool     `json:"off"` // a day off; why is only told by package daysoff
+}
+
+func toJSON(d Day) dayJSON {
+	return dayJSON{d.Date, d.Steps, d.DistanceKm, d.SleepMin, d.StepTarget, d.StepTargetMet(), d.Exercised(), d.Off}
 }
 
 type exerciseJSON struct {
@@ -53,22 +59,34 @@ type answer struct {
 	LastSync *string     `json:"last_sync"`
 }
 
-// Register adds GET /api/people/{person}/progress.
+// Register adds the progress routes:
+//
+//	GET /api/people/{person}/progress
+//	GET /api/people/{person}/progress/{date}   one day, also from before the graphs begin
 func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
-	mux.HandleFunc("GET /api/people/{person}/progress", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseInt(r.PathValue("person"), 10, 64)
-		if err == nil {
-			err = db.QueryRowContext(r.Context(), `SELECT id FROM people WHERE id = ?`, id).Scan(&id)
-		}
-		var numErr *strconv.NumError
-		if errors.Is(err, sql.ErrNoRows) || errors.As(err, &numErr) {
-			web.Error(w, http.StatusNotFound, "This person does not exist.")
+	mux.HandleFunc("GET /api/people/{person}/progress/{date}", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := people.FromPath(w, r, db)
+		if !ok {
 			return
 		}
-		var a *answer
-		if err == nil {
-			a, err = build(r.Context(), db, id, today(now()))
+		date := r.PathValue("date")
+		if !day.Valid(date) || date > today(now()) {
+			web.Error(w, http.StatusBadRequest, "The date must look like 2027-03-02 and not be in the future.")
+			return
 		}
+		days, err := Load(r.Context(), db, id, date, date)
+		if err != nil {
+			web.ServerError(w, err)
+			return
+		}
+		web.JSON(w, http.StatusOK, toJSON(days[0]))
+	})
+	mux.HandleFunc("GET /api/people/{person}/progress", func(w http.ResponseWriter, r *http.Request) {
+		id, ok := people.FromPath(w, r, db)
+		if !ok {
+			return
+		}
+		a, err := build(r.Context(), db, id, today(now()))
 		if err != nil {
 			web.ServerError(w, err)
 			return
@@ -109,12 +127,17 @@ func build(ctx context.Context, db *sql.DB, person int64, today string) (*answer
 	year = max(year, firstGoalYear)
 	if target := goals[year]; target > 0 {
 		var done int64
+		var reached *string
 		for _, d := range all {
 			if d.Date >= strconv.Itoa(year)+"-01-01" && d.Date < today && d.Steps != nil {
 				done += *d.Steps
+				if done >= target && reached == nil {
+					reached = &d.Date
+				}
 			}
 		}
 		goal := Goal(year, target, done, today)
+		goal.Reached = reached
 		a.Goal = &goal
 		steps := FindStreak(all, today, Day.StepTargetMet)
 		a.Streaks.Steps = &steps
@@ -126,7 +149,7 @@ func build(ctx context.Context, db *sql.DB, person int64, today string) (*answer
 	}
 	a.Days = make([]dayJSON, len(shown))
 	for i, d := range shown {
-		a.Days[i] = dayJSON{d.Date, d.Steps, d.DistanceKm, d.SleepMin, d.StepTargetMet(), d.Exercised(), d.Off}
+		a.Days[i] = toJSON(d)
 	}
 	if err := db.QueryRowContext(ctx,
 		`SELECT MAX(synced_at) FROM sensor_readings WHERE person_id = ?`, person).Scan(&a.LastSync); err != nil {

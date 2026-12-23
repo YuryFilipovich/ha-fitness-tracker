@@ -46,11 +46,9 @@
     older = null
     olderError = ''
     if (!date || !progress || date >= progress.days[0].date) return
-    api<{ days: Omit<ProgressDay, 'target_met' | 'exercised' | 'off'>[] }>(
-      `api/people/${person.id}/days?from=${date}&to=${date}`,
-    ).then(
-      ({ days }) => {
-        if (shown?.date === date) older = { ...days[0], target_met: false, exercised: false, off: false }
+    api<ProgressDay>(`api/people/${person.id}/progress/${date}`).then(
+      (got) => {
+        if (shown?.date === date) older = got
       },
       (err) => {
         if (shown?.date === date) olderError = explain(err)

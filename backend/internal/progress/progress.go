@@ -235,7 +235,8 @@ type GoalStatus struct {
 	Status       string  `json:"status"`     // on_track, ahead or behind
 	Left         int64   `json:"left"`
 	NeededPerDay int64   `json:"needed_per_day"`
-	Finish       *string `json:"finish"` // projected date; nil without steps
+	Finish       *string `json:"finish"`  // projected date; nil without steps and once the target is reached
+	Reached      *string `json:"reached"` // the day the target was reached; nil until then
 }
 
 // Goal works out the status of a yearly target on the morning of today.
@@ -267,8 +268,9 @@ func Goal(year int, target, done int64, today string) GoalStatus {
 	if daysLeft := n - completed; daysLeft > 0 {
 		g.NeededPerDay = int64(math.Ceil(float64(g.Left) / float64(daysLeft)))
 	}
-	if done > 0 && completed > 0 {
-		need := math.Ceil(float64(target) / (float64(done) / float64(completed)))
+	if done > 0 && done < target && completed > 0 {
+		// Whole numbers, because a rounding error would move the date by a day.
+		need := (target*int64(completed) + done - 1) / done
 		// Further away than this is no useful forecast.
 		if need <= 3660 {
 			finish := time.Date(year, 1, int(need), 0, 0, 0, 0, time.UTC).Format(time.DateOnly)

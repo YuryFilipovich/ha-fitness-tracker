@@ -16,7 +16,7 @@
 
   const isToday = $derived(day.date === today)
   const steps = $derived(day.steps)
-  const target = $derived(progress.goal?.daily_target ?? 0)
+  const target = $derived(day.step_target)
   const share = $derived(target ? Math.min(1, (steps ?? 0) / target) : 0)
   const week = $derived(progress.days
       .filter((d) => d.date <= day.date)

@@ -17,6 +17,7 @@
     summarise,
     whole,
     type ExerciseHistory,
+    type How,
     type Progress,
     type ProgressDay,
     type Range,
@@ -62,7 +63,7 @@
   /** Only the days that the bars stand for, because every bar looks through all of them. */
   const shownDays = $derived(progress.days.filter((d) => d.date >= list[0].from))
 
-  function bars(value: (d: ProgressDay) => number | null, how: 'sum' | 'average'): Bar[] {
+  function bars(value: (d: ProgressDay) => number | null, how: How): Bar[] {
     return list.map((b) => {
       const t = summarise(b, shownDays, value, how, progress.today)
       const note =
@@ -70,11 +71,13 @@
           ? undefined
           : how === 'average'
             ? `a day, from ${plural(t.count, 'day')}`
-            : `on ${plural(t.count, 'day')}`
+            : how === 'nights'
+              ? `a night, from ${plural(t.count, 'night')}`
+              : `on ${plural(t.count, 'day')}`
       return { label: b.label, title: b.title, value: t.value, note }
     })
   }
-  const total = (value: (d: ProgressDay) => number | null, how: 'sum' | 'average') =>
+  const total = (value: (d: ProgressDay) => number | null, how: How) =>
     summarise(whole30, shownDays, value, how, progress.today).value ?? 0
 
   const steps = (d: ProgressDay) => d.steps
@@ -133,7 +136,7 @@
         <div>
           <h2>{whole(goal.target)} steps in {goal.year}</h2>
           <p class="hero">
-            {goal.started ? `${((goal.done / goal.target) * 100).toFixed(1)}%` : `Starts in ${plural(untilStart, 'day')}`}
+            {goal.started ? `${(Math.floor((goal.done * 1000) / goal.target) / 10).toFixed(1)}%` : `Starts in ${plural(untilStart, 'day')}`}
           </p>
         </div>
         {#if status}
@@ -151,7 +154,11 @@
       {#if goal.started}<dl>
         <div><dt>Done up to yesterday</dt><dd>{whole(goal.done)}</dd></div>
         <div><dt>Needed per day</dt><dd>{whole(goal.needed_per_day)}</dd></div>
-        <div><dt>Finish at this pace</dt><dd>{goal.finish ? longDate(goal.finish) : 'Not known yet'}</dd></div>
+        {#if goal.reached}
+          <div><dt>Goal reached on</dt><dd>{longDate(goal.reached)}</dd></div>
+        {:else}
+          <div><dt>Finish at this pace</dt><dd>{goal.finish ? longDate(goal.finish) : 'Not known yet'}</dd></div>
+        {/if}
       </dl>{/if}
     {:else}
       {#if thisYear}
@@ -206,9 +213,9 @@
     <div class="quarter">
       <Bars
         title="Sleep"
-        figure={hours(total(sleep, 'average'))}
+        figure={hours(total(sleep, 'nights'))}
         caption="a night on average {span}"
-        bars={bars(sleep, 'average')}
+        bars={bars(sleep, 'nights')}
         colour="var(--sleep)"
         format={hours}
         axis={(n) => `${+(n / 60).toFixed(1)} h`}

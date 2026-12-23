@@ -35,7 +35,11 @@ func TestGoalEdges(t *testing.T) {
 	if g := Goal(2027, 365_000, 59_000, "2027-03-02"); g.Status != "on_track" {
 		t.Errorf("exactly one day behind: %+v", g)
 	}
-	if g := Goal(2027, 100, 120, "2027-12-31"); g.Left != 0 || g.NeededPerDay != 0 {
+	// Exactly a fifth of the goal after a fifth of the year.
+	if g := Goal(2027, 7_118_000, 1_423_600, "2027-03-15"); *g.Finish != "2027-12-31" {
+		t.Errorf("even pace finishes on %s", *g.Finish)
+	}
+	if g := Goal(2027, 100, 120, "2027-12-31"); g.Left != 0 || g.NeededPerDay != 0 || g.Finish != nil {
 		t.Errorf("reached: %+v", g)
 	}
 }
@@ -238,4 +242,50 @@ func TestProgressUsesIndexes(t *testing.T) {
 			t.Errorf("%s\nis read with: %s", query, plan)
 		}
 	}
+}
+
+func TestReachedGoalAndSingleDay(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`INSERT INTO people (id, name, colour) VALUES (1, 'Ann', '#ffffff');
+		INSERT INTO step_goals VALUES (1, 2027, 365000), (1, 2028, 3660000);
+		INSERT INTO daily_metrics (person_id, date, steps_auto) VALUES
+			(1, '2027-05-01', 200000), (1, '2027-05-02', 165000), (1, '2027-05-20', 900), (1, '2028-06-01', 5000);
+		INSERT INTO days_off (person_id, date, reason, ha_user_id) VALUES (1, '2027-05-20', 'rest', '')`); err != nil {
+		t.Fatal(err)
+	}
+	get := func(today, path string, code int, out any) {
+		t.Helper()
+		mux := http.NewServeMux()
+		Register(mux, db, func() time.Time { d, _ := time.Parse(time.DateOnly, today); return d.Add(12 * time.Hour) })
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/people/1/progress"+path, nil))
+		if w.Code != code {
+			t.Fatal(w.Code, w.Body)
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var a answer
+	get("2027-06-30", "", 200, &a)
+	if a.Goal.Reached == nil || *a.Goal.Reached != "2027-05-02" || a.Goal.Finish != nil {
+		t.Errorf("goal: %+v", a.Goal)
+	}
+	// A year later the day still has the target of its own year.
+	var d dayJSON
+	get("2028-06-01", "/2027-05-20", 200, &d)
+	if d.StepTarget != 1000 || d.TargetMet || !d.Off || *d.Steps != 900 {
+		t.Errorf("day: %+v", d)
+	}
+	get("2028-06-01", "/2028-06-01", 200, &d)
+	if d.StepTarget != 10000 {
+		t.Errorf("today: %+v", d)
+	}
+	var e map[string]string
+	get("2028-06-01", "/2028-06-02", 400, &e)
+	get("2028-06-01", "/soon", 400, &e)
 }

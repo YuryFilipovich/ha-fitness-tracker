@@ -79,19 +79,36 @@ export function standings(c: Challenge, members: Member[]): Standing[] {
     .sort((a, b) => b.score - a.score)
 }
 
+/** What a shared challenge has reached. Running is added up in whole metres, so 0.1 + 0.2 km is 0.3 km. */
+export function together(list: Standing[], measure: Measure): number {
+  const add = (scale: number) => list.reduce((a, s) => a + Math.round(s.score * scale), 0) / scale
+  return add(measure === 'run_km' ? 1000 : 1)
+}
+
+/** The shared total in words. A distance is rounded down, so that it never looks like a target that is still ahead. */
+export function soFar(total: number, target: number, measure: Measure): string {
+  if (measure !== 'run_km' || total >= target) return formatScore(total, measure)
+  return gap(Math.floor(inShown(total, measure) * 10 + 1e-6) / 10, measure)
+}
+
 /** One line on how a challenge stands. */
 export function verdict(c: Challenge, members: Member[]): string {
   const list = standings(c, members)
   if (c.state === 'upcoming') return ''
   if (c.mode === 'together') {
-    const total = list.reduce((a, s) => a + s.score, 0)
+    const total = together(list, c.measure)
     if (total >= c.target!) return 'Target reached together!'
-    const left = `${gap(inShown(c.target! - total, c.measure), c.measure)} to go`
+    const missing = inShown(c.target! - total, c.measure)
+    // Rounded up, because "0 km to go" would be wrong until the target is reached.
+    const left = `${gap(c.measure === 'run_km' ? Math.ceil(missing * 10 - 1e-6) / 10 : missing, c.measure)} to go`
     return c.state === 'finished' ? `Not reached this time, ${left.replace(' to go', '')} short.` : left
   }
   if (list.length < 2) {
     if (c.state === 'finished') return 'There was nobody to compare with.'
-    if (c.measure === 'usual' && list.length === 0) return 'The first scores appear tomorrow.'
+    const accepted = c.people.filter((p) => p.status === 'accepted')
+    if (accepted.some((p) => p.course?.length === 0)) return 'The first scores appear tomorrow.'
+    // Without earlier steps there will be no score. The card says for whom.
+    if (accepted.length === c.people.length && accepted.length > 1 && accepted.filter((p) => p.course).length < 2) return 'There are not enough scores to compare.'
     return 'Waiting for a second score.'
   }
   const top = shown(list[0].score, c.measure)

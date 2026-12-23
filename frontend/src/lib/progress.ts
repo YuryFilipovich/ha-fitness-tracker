@@ -7,6 +7,8 @@ export type ProgressDay = {
   steps: number | null
   distance_km: number | null
   sleep_min: number | null
+  /** 0 without a step goal in that year. */
+  step_target: number
   target_met: boolean
   exercised: boolean
   /** A rest, sick or holiday day, which pauses the streaks. */
@@ -31,7 +33,10 @@ export type Goal = {
   status: 'on_track' | 'ahead' | 'behind'
   left: number
   needed_per_day: number
+  /** Projected date, until the target is reached. */
   finish: string | null
+  /** The day the target was reached. */
+  reached: string | null
 }
 export type Progress = {
   today: string
@@ -100,17 +105,19 @@ export function buckets(range: Range, today: string): Bucket[] {
   })
 }
 
+export type How = 'sum' | 'average' | 'nights'
 export type Total = { value: number | null; count: number }
 
 /**
- * Adds up or averages the recorded days of a bucket; null without any. An average
- * leaves out the unfinished today, unless there is nothing else.
+ * Adds up or averages the recorded days of a bucket; null without any. An average of
+ * days leaves out the unfinished today, unless there is nothing else. An average of
+ * nights keeps it, because the night to today is over.
  */
 export function summarise(
   bucket: Bucket,
   days: ProgressDay[],
   value: (day: ProgressDay) => number | null,
-  how: 'sum' | 'average',
+  how: How,
   today: string,
 ): Total {
   let recorded = days.filter((d) => d.date >= bucket.from && d.date <= bucket.to && value(d) !== null)
@@ -130,6 +137,10 @@ export function ticks(max: number, kind: 'number' | 'seconds' | 'minutes' = 'num
   const step = steps.find((s) => max / s <= 4) ?? Math.ceil(max / 4)
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step)
 }
+
+/** Whole per cent, rounded down, so that 100 is only shown once it is reached. */
+export const percent = (done: number, target: number) =>
+  done >= target ? 100 : Math.min(99, Math.floor((done * 100) / target)) // 29 / 100 * 100 is less than 29
 
 /** "today", "yesterday" or "on 18 Dec". */
 export const when = (date: string, today: string) =>

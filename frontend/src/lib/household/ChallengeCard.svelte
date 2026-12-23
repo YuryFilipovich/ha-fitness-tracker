@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { plural, shortDate } from '../progress'
+  import { percent, plural, shortDate } from '../progress'
   import { daysBetween } from '../running/running'
   import CourseChart from './CourseChart.svelte'
-  import { formatScore, measures, standings, verdict, type Challenge, type Member } from './household'
+  import { formatScore, measures, soFar, standings, together, verdict, type Challenge, type Member } from './household'
   import { visible } from '../people'
 
   let { challenge, members, today, me, mayChange, busy, onanswer, ondelete }: {
@@ -17,7 +17,7 @@
   } = $props()
 
   const list = $derived(standings(challenge, members))
-  const total = $derived(list.reduce((a, s) => a + s.score, 0))
+  const total = $derived(together(list, challenge.measure))
   const highest = $derived(Math.max(...list.map((s) => s.score), 1))
   const mine = $derived(challenge.people.find((p) => p.person_id === me)?.status)
   const nameOf = (id: number | null) => members.find((m) => m.id === id)?.name
@@ -67,7 +67,7 @@
       <div
         class="shared"
         role="img"
-        aria-label="{formatScore(total, challenge.measure)} of {formatScore(goal, challenge.measure)}"
+        aria-label="{soFar(total, goal, challenge.measure)} of {formatScore(goal, challenge.measure)}"
       >
         {#each list as s (s.member.id)}
           {#if s.score > 0}
@@ -76,7 +76,7 @@
         {/each}
       </div>
       <p class="muted">
-        {formatScore(total, challenge.measure)} of {formatScore(goal, challenge.measure)} · {Math.floor((total / goal) * 100)}%
+        {soFar(total, goal, challenge.measure)} of {formatScore(goal, challenge.measure)} · {percent(total, goal)}%
       </p>
     {/if}
     {#if challenge.state !== 'upcoming' && list.length}

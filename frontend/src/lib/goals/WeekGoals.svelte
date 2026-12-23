@@ -2,7 +2,7 @@
   import { formatTotal } from '../exercises/log'
   import { apiIfChanged } from '../api'
   import Icon from '../Icon.svelte'
-  import { plural, shortDate, weekday } from '../progress'
+  import { percent, plural, shortDate, weekday } from '../progress'
   import { remaining, type WeeklyGoals } from './goals'
 
   let { personId, date, today, refreshes, onopen }: {
@@ -56,15 +56,15 @@
     <ul>
       {#each week.goals as g (g.exercise_id)}
         {const share = $derived(g.done / g.target)}
-        {const percent = $derived(share >= 1 ? 100 : Math.min(99, Math.floor(share * 100)))}
+        {const done = $derived(percent(g.done, g.target))}
         <li>
-          <button type="button" onclick={() => onopen(g.slug)} aria-label="{g.name}: {percent}%, {formatTotal(g.done, g)} of {formatTotal(g.target, g)}">
+          <button type="button" onclick={() => onopen(g.slug)} aria-label="{g.name}: {done}%, {formatTotal(g.done, g)} of {formatTotal(g.target, g)}">
             <span class="dial">
               <svg viewBox="0 0 80 80" aria-hidden="true">
                 <circle cx="40" cy="40" r={R} class="track" />
                 {#if share > 0}<circle cx="40" cy="40" r={R} class="fill" stroke-dasharray="{round * Math.min(1, share)} {round}" />{/if}
               </svg>
-              {#if share >= 1}<Icon name="check" size={28} />{:else}<strong>{percent}%</strong>{/if}
+              {#if share >= 1}<Icon name="check" size={28} />{:else}<strong>{done}%</strong>{/if}
             </span>
             <span class="text">
               <strong>{g.name}</strong>

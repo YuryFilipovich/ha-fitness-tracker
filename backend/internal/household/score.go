@@ -80,7 +80,10 @@ func (r record) course(measure, from, to string) []float64 {
 		case "exercise_days":
 			total += one(d.Exercised())
 		case "run_km":
-			total += float64(d.RunM) / 1000
+			// Added up in whole metres, because tenths of a kilometre leave rounding errors.
+			total += float64(d.RunM)
+			out = append(out, total/1000)
+			continue
 		case "usual":
 			if d.Date == r.today {
 				return out

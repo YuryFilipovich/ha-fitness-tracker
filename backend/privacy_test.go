@@ -135,7 +135,7 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 				t.Errorf("%s: %q sees days off as %s", when, user, out)
 			}
 			for _, path := range []string{
-				"people/1/days-off", "me", "people", "people/1/progress", "people/1/wrapped?year=2027", "people/1/household", "people/2/household",
+				"people/1/days-off", "me", "people", "people/1/progress", "people/1/progress/2027-12-18", "people/1/wrapped?year=2027", "people/1/household", "people/2/household",
 				"people/1/badges", "people/1/running", "people/1/export", "people/1/weekly-goals", "people/1/imports",
 				"people/1/exercises", "people/1/exercise-days/2027-12-19", "people/1/days", "people/1/sensor-status",
 				"people/1/home", "people/1/weekly", "people/1/journeys", "people/2/journeys", "people/1/weeks/2027-12-13",

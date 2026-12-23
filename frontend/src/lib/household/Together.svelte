@@ -55,6 +55,7 @@
   }
 
   function empty(m: Measure): string {
+    if (m === 'run_km') return 'Running is turned off'
     if (m === 'usual') return chosen === 'last_week' ? 'Too few earlier days' : 'Not enough days yet'
     return 'No steps saved'
   }

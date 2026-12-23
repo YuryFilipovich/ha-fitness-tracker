@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { buckets, compact, summarise, ticks, weekday, type ProgressDay } from './progress'
+import { buckets, compact, percent, summarise, ticks, weekday, type ProgressDay } from './progress'
 
 const day = (date: string, steps: number | null): ProgressDay => ({
-  date, steps, distance_km: null, sleep_min: null, target_met: false, exercised: false, off: false,
+  date, steps, distance_km: null, sleep_min: null, step_target: 0, target_met: false, exercised: false, off: false,
 })
 const steps = (d: ProgressDay) => d.steps
 
@@ -25,6 +25,22 @@ test('a week matches a hand count', () => {
   expect(summarise(week, days, steps, 'average', '2027-03-04')).toEqual({ value: 11_500, count: 2 })
   expect(summarise(week, days.slice(4), steps, 'average', '2027-03-04')).toEqual({ value: 100, count: 1 })
   expect(summarise(week, [], steps, 'sum', '2027-03-04')).toEqual({ value: null, count: 0 })
+})
+
+test('an average of nights includes the one that ended today', () => {
+  const week = buckets('weeks', '2027-03-04')[11]
+  const nights = [420, 440, 460, 480].map((n, i) => ({ ...day(`2027-03-0${i + 1}`, null), sleep_min: n }))
+  expect(summarise(week, nights, (d) => d.sleep_min, 'nights', '2027-03-04')).toEqual({ value: 450, count: 4 })
+})
+
+test('per cent are exact and never 100 too early', () => {
+  for (let target = 1; target <= 400; target++) {
+    for (let done = 0; done < target; done++) {
+      const p = percent(done, target)
+      if (p * target > done * 100 || (p + 1) * target <= done * 100) throw new Error(`${done} of ${target} is not ${p}%`)
+    }
+  }
+  expect([percent(29, 100), percent(999_999, 1_000_000), percent(5, 5), percent(9, 5)]).toEqual([29, 99, 100, 100])
 })
 
 test('months stop at the current one and include their last day', () => {

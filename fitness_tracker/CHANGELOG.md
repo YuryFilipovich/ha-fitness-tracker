@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.5
+
+A check of Today, Progress and Together. A separate program calculated the streaks, goals, records, badges, weeks and challenges of invented people again. Nothing you saved changes.
+
+- Fixed: a shared running challenge could stay at "0 km to go" although the target was reached.
+- Fixed: some percentages of weekly goals and shared challenges were one too low, such as 28% for 29 of 100.
+- Fixed: once the yearly step goal is reached, Progress shows the day it happened. Before, "Finish at this pace" went on showing a calculated date.
+- Fixed: "Finish at this pace" could be a day late for someone exactly on pace.
+- Fixed: the average sleep under Progress left out last night, although that night is over.
+- Fixed: a day of an earlier year was compared with this year's step target on Today, and its mark as a day off was missing.
+- Fixed: a challenge in steps compared with usual announced scores for tomorrow, even if nobody had enough earlier days for one.
+- Fixed: Together said "No steps saved" under Running for someone who turned running off.
+
 ## 0.9.4
 
 The distances, milestones and arrivals of all three kinds of journeys were calculated again by a separate program and agree. These parts around them were wrong:
