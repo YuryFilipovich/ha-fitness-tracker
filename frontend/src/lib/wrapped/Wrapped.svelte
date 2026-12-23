@@ -225,7 +225,7 @@
   }
   .track {
     /* As wide as the screen allows, as tall as the window leaves room for. */
-    --card: min(100%, max(260px, (100dvh - 21rem) * 0.8), 600px);
+    --card: min(100%, max(260px, (100dvh - 25.5rem) * 0.8), 600px);
     display: flex;
     gap: 1.25rem;
     padding-inline: calc((100% - var(--card)) / 2);

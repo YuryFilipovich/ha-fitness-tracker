@@ -45,8 +45,7 @@
 </script>
 
 <div data-part="exercise-list" class="card">
-  <p class="muted">What {person.name} sees, in this order. Everyone else has their own choice. Exercises that others add wait here as hidden, and
-    hiding one keeps its records.</p>
+  <p class="muted small">What {person.name} sees on Today, in this order. Hiding an exercise keeps its records.</p>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <ul aria-label="Exercise list">
     {#each list as x, i (x.id)}
@@ -89,6 +88,9 @@
 {/if}
 
 <style>
+  .small {
+    font-size: 0.875rem;
+  }
   .card {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

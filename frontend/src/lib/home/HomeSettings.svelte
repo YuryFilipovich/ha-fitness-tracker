@@ -20,10 +20,8 @@
   )
 </script>
 
-<h2 class="next">Weekly summary</h2>
 <WeeklyCard {person} {weekly} mayChange={home?.may_change ?? true} onchange={onweekly} />
 
-<h2 class="next">Home Assistant</h2>
 {#if error}
   <p class="error" role="alert">{error}</p>
 {:else if !home}
@@ -33,8 +31,9 @@
     Sensors and reminders belong to another login here, so only {person.name} can see and change them.
   </p>
 {:else}
-  <SensorsCard {person} bind:sensors={home.sensors} />
   <RemindersCard {person} saved={home.reminders} phones={home.phones ?? []} phonesError={home.phones_error} weekly={weekly.on} />
+  <h2 class="next">Dashboards and automations</h2>
+  <SensorsCard {person} bind:sensors={home.sensors} />
 {/if}
 
 <style>

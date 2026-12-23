@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext } from '@playwright/test'
+import { openSettings } from './open'
 
 // These steps build on each other, like a first evening with the app.
 test.describe.configure({ mode: 'serial' })
@@ -22,7 +23,7 @@ test('the first login adds a person with goal and sensors', async ({ page, conte
 
   await expect(page.getByRole('navigation')).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page, 'People')
   await expect(page.getByText('5,000,000 steps in')).toBeVisible()
   await expect(page.getByText('The app opens on Zoë.')).toBeVisible()
   expect(problems).toEqual([])
@@ -48,7 +49,7 @@ test('a second login gets its own person', async ({ page, context, baseURL }) =>
 test('editing keeps the sensors and can switch the goal off', async ({ page, context, baseURL }) => {
   await logIn(context, baseURL!, 'user-1:Zoë')
   await page.goto('')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page, 'People')
   await page.getByRole('button', { name: 'Edit Zoë' }).click()
   await expect(page.getByLabel('Steps sensor')).toHaveValue('sensor.example_steps')
   await page.getByLabel(/Step goal/).fill('')
@@ -67,7 +68,7 @@ test('without a login the phone remembers the person', async ({ page }) => {
 test('a lost connection keeps what was typed', async ({ page, context, baseURL }) => {
   await logIn(context, baseURL!, 'user-1:Zoë')
   await page.goto('')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page, 'People')
   await page.getByRole('button', { name: 'Add a person' }).click()
   await page.getByLabel('Name').fill('Cid')
   await context.setOffline(true)
@@ -82,7 +83,7 @@ test('a lost connection keeps what was typed', async ({ page, context, baseURL }
 test('sensors with other names and units are explained and saved', async ({ page, context, baseURL }) => {
   await logIn(context, baseURL!, 'user-2:Bob')
   await page.goto('')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await openSettings(page, 'People')
   await page.getByRole('button', { name: 'Edit Bob' }).click()
   await page.getByLabel('Distance sensor').fill('sensor.example_power')
   await expect(page.getByText('This sensor has the unit “W”')).toBeVisible()

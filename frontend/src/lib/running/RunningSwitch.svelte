@@ -24,8 +24,8 @@
 
 <div data-part="running-switch" class="card">
   <Switch
-    title="Show running for {person.name}"
-    about="The Running tab, runs on Today and running badges. When it is off, saved runs and races are kept and still count for streaks."
+    title="Running"
+    about="Runs, races and pace, under Progress and on Today. Saved runs are kept when it is off."
     on={person.running}
     disabled={busy}
     onchange={set}

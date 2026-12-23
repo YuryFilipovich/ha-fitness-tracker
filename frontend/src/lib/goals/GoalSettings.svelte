@@ -85,7 +85,7 @@
 
 <div data-part="goal-settings" class="card">
   <Switch
-    title="Weekly goals for {person.name}"
+    title="Weekly goals"
     about="A ring on Today for each exercise you set a goal for. Weeks run from Monday to Sunday."
     on={on === true}
     disabled={busy || on === null}

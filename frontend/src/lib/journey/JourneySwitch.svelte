@@ -43,9 +43,9 @@
 
 <div data-part="journey-switch" class="card">
   <Switch
-    title="Virtual journeys for {person.name}"
+    title="Virtual journeys"
     about={data.may_change
-      ? 'The distance you walk moves you along a real route on a map. Switching it off keeps your journeys. To stop counting for a shared one, leave it first.'
+      ? 'Adds the Journey tab, where your distance moves you along a real route. To stop counting in a shared journey, leave it first.'
       : `This profile belongs to another login, so only ${person.name} can change this.`}
     on={data.on}
     disabled={busy || !data.may_change}

@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { open, openSettings, tab } from './open'
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
-const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name })
 const done = (page: Page) => page.locator('canvas').getAttribute('data-metres').then(Number)
 
 async function person(request: APIRequestContext, name: string, together = false) {
@@ -38,13 +38,13 @@ test('a journey alone, from the switch in Settings to the next milestone', async
 
   await expect(tab(page, 'Today')).toBeVisible()
   await expect(tab(page, 'Journey')).toBeHidden()
-  await tab(page, 'Settings').tap()
-  await page.getByRole('switch', { name: /Virtual journeys for Jon/ }).tap()
+  await openSettings(page, 'Features')
+  await page.getByRole('switch', { name: /Virtual journeys/ }).tap()
   await page.getByLabel('Length of a step, cm').fill('60')
   await page.getByLabel('Length of a step, cm').blur()
   await expect(tab(page, 'Journey')).toBeVisible()
 
-  await tab(page, 'Journey').tap()
+  await open(page, 'Journey')
   await button(page, 'Choose a route').tap()
   const form = page.getByRole('dialog')
   await expect(form.getByRole('radio')).toHaveCount(11)
@@ -67,7 +67,7 @@ test('a journey alone, from the switch in Settings to the next milestone', async
 
   // A later day moves the marker on, and Today shows where it is.
   await jon.walk(1, 30_000, 21)
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   await page.locator('[data-part="journey-card"]').tap()
   await expect(card).toContainText('36 km of 116 km')
   await expect(page.getByRole('region', { name: 'New' })).toContainText('You reached Myślenice')
@@ -90,7 +90,7 @@ test('a journey together counts each person from the day they join', async ({ pa
   await openAs(page, kim.id)
   await kim.send('put', 'journeys', { on: true, step_mm: null })
   await page.reload()
-  await tab(page, 'Journey').tap()
+  await open(page, 'Journey')
   await button(page, 'Choose a route').tap()
   const form = page.getByRole('dialog')
   await form.getByRole('button', { name: /^Together/ }).tap()
@@ -105,8 +105,8 @@ test('a journey together counts each person from the day they join', async ({ pa
   await expect(tab(page, 'Journey')).toContainText('1')
   await page.getByRole('region', { name: 'Invitation: Warsaw to Kraków' }).getByRole('button', { name: 'Take part' }).tap()
   await lea.send('post', 'runs', { key: `lea-${lea.id}`, date: lea.date(0), distance_m: 40_000, seconds: 14_000, pulse: null, note: '' })
-  await tab(page, 'Today').tap()
-  await tab(page, 'Journey').tap()
+  await open(page, 'Today')
+  await open(page, 'Journey')
   await expect(page.getByRole('region', { name: 'Who walks' })).toContainText(/Lea\s*40 km/)
   await expect(page.getByRole('region', { name: 'Warsaw to Kraków' })).toContainText('40 km today')
 
@@ -127,7 +127,7 @@ test('an own route from a search, with milestones, becomes a race', async ({ pag
   const ned = await person(request, 'Ned', true)
   await ola.send('put', 'journeys', { on: true, step_mm: null })
   await openAs(page, ola.id)
-  await tab(page, 'Journey').tap()
+  await open(page, 'Journey')
   await button(page, 'Choose a route').tap()
   const form = page.getByRole('dialog')
   await form.getByRole('button', { name: /^Race/ }).tap()
@@ -177,9 +177,9 @@ test('an own route from a search, with milestones, becomes a race', async ({ pag
   for (const [who, metres] of [[ola, 12_000], [ned, 30_000]] as const)
     await who.send('post', 'runs', { key: `race-${who.id}`, date: who.date(0), distance_m: metres, seconds: 9000, pulse: null, note: '' })
   await button(page, 'Ola').tap()
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   await expect(page.locator('[data-part="journey-card"]')).toContainText('2nd of 2 in the race')
-  await tab(page, 'Journey').tap()
+  await open(page, 'Journey')
   await expect(race.getByRole('listitem').first()).toContainText(/1\s*Ned\s*30 km today\s*30 km/)
   await expect(page.getByRole('region', { name: 'Over the Baltic' })).toContainText('12 km of 78 km')
   await expect(page.locator('.rival')).toHaveCount(1)
@@ -193,7 +193,7 @@ test('an own route from a GPX file', async ({ page, request }) => {
   await gil.send('put', 'journeys', { on: true, step_mm: null })
   await gil.walk(1, null, 6)
   await openAs(page, gil.id)
-  await tab(page, 'Journey').tap()
+  await open(page, 'Journey')
   await button(page, 'Choose a route').tap()
   const form = page.getByRole('dialog')
   await form.getByRole('button', { name: 'Make your own route' }).tap()
@@ -220,7 +220,7 @@ test('around the world, a ship takes over at the coast', async ({ page, request 
   for (let back = 60; back > 0; back--) await eva.walk(back, null, 100)
   await eva.send('post', 'journeys', { key: `eva-${eva.id}`, route: 'around-the-world', kind: 'solo', from: eva.date(60), people: [] })
   await openAs(page, eva.id)
-  await tab(page, 'Journey').tap()
+  await open(page, 'Journey')
   await expect(page.locator('canvas')).toHaveAttribute('data-metres', '6000000')
   await expect(page.getByText('By ship: no distance')).toBeVisible()
   const stops = page.getByRole('region', { name: 'Milestones' })
@@ -242,7 +242,7 @@ test.describe('on a PC', () => {
     await max.send('post', 'journeys', { key: `max-${max.id}`, route: 'warsaw-krakow', kind: 'solo', from: max.date(1), people: [] })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await openAs(page, max.id)
-    await tab(page, 'Journey').click()
+    await open(page, 'Journey')
     await expect(page.locator('canvas')).toHaveAttribute('data-metres', '30000')
     const at = async () => {
       await page.waitForTimeout(100)
@@ -290,7 +290,7 @@ test.describe('on a PC', () => {
     for (const route of ['krakow-zakopane', 'warsaw-krakow'])
       await ida.send('post', 'journeys', { key: `${route}-${ida.id}`, route, kind: 'solo', from: ida.date(4), people: [] })
     await openAs(page, ida.id)
-    await tab(page, 'Journey').click()
+    await open(page, 'Journey')
     await expect(page.locator('canvas')).toHaveAttribute('data-metres', '320000')
     await page.getByRole('button', { name: /Kraków to Zakopane/ }).click()
     await expect(page.getByRole('region', { name: 'Kraków to Zakopane' })).toContainText('Arrived on')

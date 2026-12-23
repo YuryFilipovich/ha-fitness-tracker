@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
+import { gear } from './open'
 
 // iPhones size date fields their own way (RenderThemeIOS in WebKit), which made Today
 // wider than the screen. No other browser does, so it is imitated here. The app also
@@ -68,11 +69,13 @@ for (const width of [320, 390, 430, 720, 1000, 1280]) {
     const tooWide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     // The many long names in the bar at the top can cover what is below it, so no real taps.
     const press = (button: Locator) => button.evaluate((el: HTMLElement) => el.click())
-    for (const tab of await tabs.all()) {
-      await press(tab)
+    const names = ['Today', 'Progress', 'Running', 'Days', 'Together', 'Journey', 'Settings', 'Exercises', 'Reminders', 'People', 'App']
+    for (const name of names) {
+      if (name === 'Running') await press(tabs.filter({ hasText: 'Progress' }))
+      await press(name === 'Settings' ? gear(page) : tabs.filter({ hasText: name }))
       await expect(page.locator('main .card, main .item').first()).toBeVisible()
       await page.waitForLoadState('networkidle')
-      expect.soft(await tooWide(), await tab.innerText()).toBe(0)
+      expect.soft(await tooWide(), name).toBe(0)
     }
     const dialog = page.getByRole('dialog')
     await press(tabs.filter({ hasText: 'Journey' }))
@@ -102,8 +105,9 @@ test('the smallest phone does not split ordinary words', async ({ page }) => {
   for (const [tab, place, word] of [
     ['Progress', 'button', 'Table'],
     ['Progress', 'dt', 'Exercise'],
-    ['Settings', 'li span', 'Crunches'],
+    ['Exercises', 'li span', 'Crunches'],
   ]) {
+    if (tab === 'Exercises') await gear(page).click()
     await tabs.filter({ hasText: tab }).click()
     const found = page.locator(`main ${place}`).filter({ hasText: word }).first()
     await expect(found).toBeVisible()

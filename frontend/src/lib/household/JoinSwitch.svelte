@@ -25,9 +25,9 @@
 
 <div data-part="household" class="card">
   <Switch
-    title="Compare {person.name} with the household"
+    title="Compare with the household"
     about={household.may_change
-      ? 'Off until you turn it on. Only people who turned it on see each other here, and each challenge asks first.'
+      ? 'Adds the Together tab, with challenges. Only people who turned it on see each other.'
       : `This profile belongs to another login, so only ${person.name} can change this.`}
     on={household.joined}
     disabled={busy || !household.may_change}

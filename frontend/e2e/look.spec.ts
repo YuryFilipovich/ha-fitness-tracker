@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { gear, open, openSettings } from './open'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name })
 const radius = (page: Page) => page.locator('.card').first().evaluate((el) => getComputedStyle(el).borderTopLeftRadius)
 const editor = (page: Page) => page.getByLabel('Your CSS')
 
@@ -17,7 +17,8 @@ async function person(page: Page, request: APIRequestContext, name: string, css 
 
 test('own CSS is tried, kept and removed again', async ({ page, request }) => {
   await person(page, request, 'Lena')
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'App')
+  await button(page, 'Write your own CSS').tap()
   await button(page, 'Start with an example').tap()
   expect(await radius(page)).toBe('20px')
   await button(page, 'Try it').tap()
@@ -28,7 +29,7 @@ test('own CSS is tried, kept and removed again', async ({ page, request }) => {
   await editor(page).fill('.card { border-radius: 3px }')
   await button(page, 'Try it').tap()
   // The trial goes on while looking around.
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   expect(await radius(page)).toBe('3px')
   // Keep stays in view until it is really saved, so that nobody leaves too early.
   await page.route('**/css', async (route) => {
@@ -44,7 +45,7 @@ test('own CSS is tried, kept and removed again', async ({ page, request }) => {
   await button(page, 'Ben').tap()
   expect(await radius(page)).toBe('3px')
 
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'App')
   await button(page, 'Use the default look').tap()
   await expect(button(page, 'Use the default look')).toBeHidden()
   expect(await radius(page)).toBe('20px')
@@ -57,24 +58,26 @@ test('own CSS is tried, kept and removed again', async ({ page, request }) => {
 test('a trial that hides everything ends by itself', async ({ page, request }) => {
   await page.clock.install()
   const id = await person(page, request, 'Mia')
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'App')
+  await button(page, 'Write your own CSS').tap()
   await editor(page).fill('body * { display: none !important }')
   await button(page, 'Try it').tap()
-  await expect(tab(page, 'Settings')).toBeHidden()
+  await expect(gear(page)).toBeHidden()
   await page.clock.runFor(31_000)
-  await expect(tab(page, 'Settings')).toBeVisible()
+  await expect(gear(page)).toBeVisible()
   expect((await (await request.get(`api/people/${id}/css`)).json()).css).toBe('')
 })
 
 test('CSS that hides the way back cannot be kept', async ({ page, request }) => {
   await person(page, request, 'Nora')
-  await tab(page, 'Settings').tap()
-  for (const css of ['#own-css { opacity: 0 }', 'nav { display: none }', 'nav { pointer-events: none }', 'nav { translate: 0 -5000px }']) {
+  await openSettings(page, 'App')
+  await button(page, 'Write your own CSS').tap()
+  for (const css of ['#own-css { opacity: 0 }', 'nav { display: none }', 'nav { pointer-events: none }', 'nav { translate: 0 -5000px }', '.gear { display: none }', '[data-part=header] { display: none }']) {
     await editor(page).fill(css)
     await button(page, 'Try it').tap()
     await button(page, 'Keep').tap()
     await expect(page.getByRole('alert')).toContainText('Not saved')
-    await expect(tab(page, 'Settings')).toBeVisible()
+    await expect(gear(page)).toBeVisible()
   }
   await editor(page).fill('not css')
   await button(page, 'Try it').tap()
@@ -93,8 +96,8 @@ test('saved CSS that hides the way back is left out', async ({ page, request }) 
 
 test('own CSS that is fine stays, on every tab', async ({ page, request }) => {
   await person(page, request, 'Petra', '.card { border-radius: 3px } nav { position: static !important } main { animation: in 0.6s } @keyframes in { from { opacity: 0 } }')
-  for (const name of ['Settings', 'Today', 'Running']) {
-    await tab(page, name).tap()
+  for (const show of [() => openSettings(page), () => open(page, 'Today'), () => open(page, 'Running')]) {
+    await show()
     await page.waitForTimeout(2500)
     await expect(page.getByRole('alert')).toBeHidden()
   }

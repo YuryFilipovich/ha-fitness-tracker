@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { open, openSettings } from './open'
 
 test('on a PC the form opens beside the list and works with the keyboard', async ({ page }) => {
   await page.goto('')
@@ -27,7 +28,8 @@ test('the screens use the width, at several window sizes', async ({ page }) => {
   for (const width of [720, 900, 1100, 1293, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     for (const name of ['Today', 'Progress', 'Running', 'Days', 'Settings']) {
-      await page.getByRole('navigation').getByRole('button', { name }).click()
+      if (name === 'Settings') await openSettings(page)
+      else await open(page, name)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
       const main = (await page.locator('main').boundingBox())!
       expect(Math.abs(main.x - (width - main.x - main.width))).toBeLessThanOrEqual(1) // equal margins

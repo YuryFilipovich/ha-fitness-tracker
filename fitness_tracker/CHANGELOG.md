@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+
+- Fewer tabs: Today, Progress, Together and Journey. Running, Days and Wrapped are now pages of Progress, and a gear at the top opens Settings.
+- Settings has five short pages instead of one long one: Features, Exercises, Reminders, People and App. Every setting is still there and keeps its value.
+- Today tells you when a new Wrapped is ready.
+
 ## 0.9.0
 
 Everything here is part of virtual journeys, which stay off until you turn them on in Settings.

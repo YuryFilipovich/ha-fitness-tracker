@@ -12,7 +12,8 @@
   import PastDays from './lib/metrics/PastDays.svelte'
   import { phoneChoice, visible, type Me, type Person } from './lib/people'
   import PersonForm from './lib/PersonForm.svelte'
-  import Settings from './lib/Settings.svelte'
+  import Settings, { type Section } from './lib/Settings.svelte'
+  import Tabs from './lib/Tabs.svelte'
   import Progress from './lib/Progress.svelte'
   import Running from './lib/running/Running.svelte'
   import type { Progress as ProgressData } from './lib/progress'
@@ -25,18 +26,23 @@
   let people = $state<Person[]>([])
   let me = $state<Me>({ user: null, person_id: null, time_zone: '' })
   let personId = $state<number | null>(null)
+  /** At most four, so that they stay easy to tell apart and to hit on a phone. */
   const tabs = [
     { id: 'today', name: 'Today' },
     { id: 'progress', name: 'Progress' },
-    { id: 'running', name: 'Running' },
     { id: 'together', name: 'Together' },
     { id: 'journey', name: 'Journey' },
-    { id: 'wrapped', name: 'Wrapped' },
-    { id: 'days', name: 'Days' },
-    { id: 'settings', name: 'Settings' },
   ] as const
-  let tab = $state<(typeof tabs)[number]['id']>('today')
-  /** A past day chosen in the calendar, opened on the Days tab. */
+  /** The pages of Progress. */
+  const pages = [
+    { id: 'progress', name: 'Overview' },
+    { id: 'running', name: 'Running' },
+    { id: 'days', name: 'Days' },
+    { id: 'wrapped', name: 'Wrapped' },
+  ] as const
+  let tab = $state<(typeof tabs)[number]['id'] | (typeof pages)[number]['id'] | 'settings'>('today')
+  let section = $state<Section>('features')
+  /** A past day chosen in the calendar, opened under Days. */
   let openDate = $state('')
   let ready = $state(false)
   let error = $state('')
@@ -49,8 +55,8 @@
     units.distance = user?.distance_unit ?? 'km'
     units.weight = user?.weight_unit ?? 'kg'
   })
-  /** The tab that is shown. Someone without running sees Today instead. */
-  const view = $derived(tab === 'running' && person && !person.running ? 'today' : tab)
+  /** The tab that is shown. Someone without running sees the overview instead. */
+  const view = $derived(tab === 'running' && person && !person.running ? 'progress' : tab)
   async function load() {
     error = ''
     try {
@@ -118,9 +124,11 @@
     ).length ?? 0,
   )
   const shownTabs = $derived(
-    tabs.filter((t) =>
-        (t.id !== 'wrapped' || wrappedOpen) && (t.id !== 'together' || household?.joined) && (t.id !== 'journey' || journeys?.on || journeyInvitations) && (t.id !== 'running' || person?.running)),
+    tabs.filter((t) => (t.id !== 'together' || household?.joined) && (t.id !== 'journey' || journeys?.on || journeyInvitations)),
   )
+  const shownPages = $derived(pages.filter((p) => (p.id !== 'wrapped' || wrappedOpen) && (p.id !== 'running' || person?.running)))
+  /** The page of Progress that is open, if any. */
+  const page = $derived(pages.find((p) => p.id === view)?.id)
   let latest = 0
   /** Belong to `progress`, `household`, `weekly` and `journeys`, so that an unchanged answer is not sent and drawn again. */
   let tags = { progress: '', household: '', weekly: '', journeys: '' }
@@ -201,7 +209,7 @@
 
   // Own CSS must never take away the way back to the setting that removes it.
   $effect(() => {
-    if (ready && person && tab && ownCss.applied) return ownCss.watch()
+    if (ready && person && tab && section && ownCss.applied) return ownCss.watch()
   })
 
   function go(to: typeof tab, date = '') {
@@ -224,6 +232,9 @@
           </button>
         {/each}
       </div>
+      <button class="gear" data-tab="settings" data-needed aria-label="Settings" title="Settings" aria-current={view === 'settings' ? 'page' : undefined} onclick={() => go('settings')}>
+        <Icon name="settings" size={24} />
+      </button>
     </header>
   {/if}
 
@@ -238,7 +249,7 @@
     {#if ownCss.hidden && ready && person}
       <div class="card notice" role="alert">
         <p>Your own CSS hides buttons that are needed to change it back, so the app shows its default look.</p>
-        {#if view !== 'settings'}<button class="btn" onclick={() => go('settings')}>Open Settings</button>{/if}
+        {#if view !== 'settings' || section !== 'app'}<button class="btn" onclick={() => { section = 'app'; go('settings') }}>Open Settings</button>{/if}
       </div>
     {/if}
 
@@ -264,9 +275,10 @@
       </div>
     {:else}
       {#if progressError && view !== 'settings'}<p class="error" role="alert">{progressError}</p>{/if}
+      {#if page}<Tabs label="Pages of Progress" tabs={shownPages} open={page} onopen={(id) => go(id)} />{/if}
       {#key person.id}
         {#if view === 'today'}
-          <Today {person} {progress} {refreshes} {weekly} {journeys} onjourney={() => go('journey')} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} onoff={(date) => (offFor = date)} />
+          <Today {person} {progress} {refreshes} {weekly} {journeys} onjourney={() => go('journey')} onwrapped={wrappedOpen ? () => go('wrapped') : undefined} onweek={() => (weekOpen = true)} onsaved={() => refresh()} onopen={(date) => go('days', date)} onoff={(date) => (offFor = date)} />
         {:else if view === 'progress'}
           {#if progress}
             <Progress personId={person.id} own={me.user !== null && me.person_id === person.id} {progress} onweek={weekly?.ready ? () => (weekOpen = true) : undefined} sleep={person.sleep_sensor !== ''} onopen={(date) => (date === progress!.today ? go('today') : go('days', date))} onoff={person.days_off ? () => (offFor = progress!.today) : undefined} />
@@ -292,19 +304,19 @@
         {:else if view === 'days'}
           <div class="narrow"><PastDays personId={person.id} {openDate} now={progress?.today} sleep={person.sleep_sensor !== ''} {off} onoff={person.days_off ? (date) => (offFor = date) : undefined} /></div>
         {:else}
-          <div class="narrow"><Settings {people} {me} {person} {household} {weekly} {journeys} onjourneys={journeysChanged} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} ondaysoff={saved} onsaved={saved} onlink={link} /></div>
+          <div class="narrow"><Settings bind:section {people} {me} {person} {household} {weekly} {journeys} onjourneys={journeysChanged} onhousehold={changed} onweekly={weeklyChanged} onexercises={() => refresh()} onrunning={(p) => { saved(p); refresh() }} ondaysoff={saved} onsaved={saved} onlink={link} /></div>
         {/if}
       {/key}
     {/if}
   </main>
 
   {#if ready && person}
-    <nav data-part="nav" aria-label="Main" style:--tabs={shownTabs.length}>
+    <nav data-part="nav" aria-label="Main">
       {#each shownTabs as t (t.id)}
         <button
           data-tab={t.id}
-          data-needed={t.id === 'settings' ? '' : undefined}
-          aria-current={view === t.id ? 'page' : undefined}
+          data-needed={t.id === 'today' ? '' : undefined}
+          aria-current={view === t.id || (t.id === 'progress' && page) ? 'page' : undefined}
           onclick={() => go(t.id)}
         >
           <Icon name={t.id} />{t.name}
@@ -332,9 +344,29 @@
     overflow-x: clip;
   }
   header {
+    display: flex;
+    align-items: start;
+    gap: 0.5rem;
     padding: 0.75rem 1rem 0;
   }
+  .gear {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+  }
+  .gear[aria-current] {
+    background: var(--surface-2);
+    color: var(--accent);
+  }
   .people {
+    flex: 1;
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem;
@@ -421,8 +453,7 @@
     border: 0;
     background: none;
     color: var(--muted);
-    /* Smaller where many tabs share a narrow phone, so that no name runs into the next. */
-    font-size: min(0.75rem, 100vw / var(--tabs) / 4.6);
+    font-size: 0.75rem;
   }
   .count {
     position: absolute;
@@ -496,7 +527,7 @@
       padding: 0.75rem 0 3rem;
     }
   }
-  /* Home Assistant's own menu takes part of a PC window. With seven tabs and a few
+  /* Home Assistant's own menu takes part of a PC window. With four tabs and a few
      people one bar gets too narrow, so the people move above it. */
   @media (min-width: 720px) and (max-width: 1000px) {
     .app {
@@ -510,14 +541,6 @@
     header,
     .people {
       justify-content: start;
-    }
-  }
-  @media (min-width: 720px) and (max-width: 1239px) {
-    nav button {
-      padding: 0 0.7rem;
-    }
-    nav button :global(svg) {
-      display: none;
     }
   }
 </style>

@@ -31,15 +31,15 @@ On an iPhone, Apple Health sensors are off until you turn them on in the Home As
 
 - **Today** shows your steps, last night's sleep, your exercises and your runs. Log an exercise as sets or as one total, and use the timer for holds such as a plank. **Yesterday** and **Other day** change earlier days. With weekly goals, each one has a ring that fills from Monday to Sunday; choose it to log that exercise.
 - **Progress** shows your goal, streaks, graphs, records and badges. A day is active when you reach the daily step target, or log an exercise or a run. **Weight and waist** are here too once you turn them on: the dots are your entries, the line is the average of seven days.
-- **Running** shows your pace, your records and a countdown to your race. Runs are typed in, because Home Assistant does not receive workouts from the phone.
+- **Running**, a page of Progress, shows your pace, your records and a countdown to your race. Runs are typed in, because Home Assistant does not receive workouts from the phone.
 - **Together** shows everyone who takes part side by side, and lets them start challenges. It appears once you turn on the comparison in Settings.
 - **Journey** moves you along a real route by the distance you walk. It appears once you turn on virtual journeys in Settings, see below.
 - **Wrapped** shows your year as cards that you can save as images. It appears on 15 December 2027 and opens on 15 December of each later year.
-- **Days** lists past days, to correct steps, distance and sleep.
+- **Days**, a page of Progress, lists past days, to correct steps, distance and sleep.
 
 ## Rest, sick and holiday days
 
-Choose **Rest, sick or holiday?** under your streak, on Today or Progress, or in an opened day on Days. Mark one day or a period, also afterwards or up to a year ahead.
+Choose **Rest, sick or holiday?** under your streak, on Today or Progress, or in an opened day under Days. Mark one day or a period, also afterwards or up to a year ahead.
 
 - A marked day pauses all your streaks: it does not end them and does not add to them. If you reach the step target or log an exercise anyway, the day counts as usual, so marking a day never makes a streak shorter.
 - Badges, the streak sensor, the weekly summary and Wrapped follow the same rule. Reminders about steps and streaks are not sent on a marked day.
@@ -48,7 +48,7 @@ Choose **Rest, sick or holiday?** under your streak, on Today or Progress, or in
 
 ## Use your day in Home Assistant
 
-Turn on **Sensors in Home Assistant** in Settings. The app then adds these sensors and updates them every minute. `anna` stands for the name you had when you first turned them on.
+Turn on **Sensors in Home Assistant** in Settings, under **Reminders**. The app then adds these sensors and updates them every minute. `anna` stands for the name you had when you first turned them on.
 
 | Sensor | Value |
 | --- | --- |
@@ -79,7 +79,7 @@ Keep `from: "off"`. After a restart of Home Assistant the sensors are missing fo
 
 ## Reminders
 
-Choose your phone under **Reminders on your phone** in Settings. It appears there once you are signed in to the Home Assistant app on it and allowed notifications. Then choose what you want and when:
+Choose your phone in Settings, under **Reminders**. It appears there once you are signed in to the Home Assistant app on it and allowed notifications. Then choose what you want and when:
 
 - **Steps left:** how many steps are missing to today's target. Not sent when the target is reached, or when no steps have arrived today.
 - **Streak at risk:** when a streak of two days or more would end today.
@@ -113,6 +113,8 @@ The routes are for fun and not checked for walking them in real life.
 
 ## Settings for each person
 
+The gear at the top opens Settings. **Features** holds what you can switch on and off, **Exercises** your list and weekly goals, **Reminders** what is sent to your phone and to Home Assistant, **People** the profiles, and **App** units, records and your own look.
+
 - **Running** can be switched off. Saved runs are kept and still count for streaks.
 - **Rest, sick and holiday days** can be switched off. Marked days are kept and still pause your streaks.
 - **Weekly goals** are off until you turn them on. Then enter a goal for the exercises you choose: minutes for time, and kilograms or pounds lifted (repetitions times weight) for weights.
@@ -128,7 +130,7 @@ If someone's CSS makes the app unusable, turn off **Allow own CSS** on this app'
 
 ## Import past days
 
-Settings, **Your records**, **Import past days** reads steps, distance and sleep from the export of Apple Health, Samsung Health, Garmin, Fitbit or Google Fit, or from a CSV file. The window explains how to get each file.
+Settings, **App**, **Import past days** reads steps, distance and sleep from the export of Apple Health, Samsung Health, Garmin, Fitbit or Google Fit, or from a CSV file. The window explains how to get each file.
 
 - The file stays on the device you choose it on. Only the totals of each day go to Home Assistant.
 - Only empty days are filled, unless you allow more. Values corrected by hand have a question of their own.

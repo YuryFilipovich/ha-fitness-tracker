@@ -21,7 +21,7 @@ test('the guide lists the variables of the app', () => {
 })
 
 test('the guide lists the parts of the app', () => {
-  expect(names('Parts')).toEqual(find(sources, /data-part="([^"]+)"/g))
+  expect(names('Parts')).toEqual(find(sources, / (?:data-)?part="([^"]+)"/g))
 })
 
 test('the classes in the guide exist', () => {

@@ -24,8 +24,8 @@
 
 <div data-part="days-off-switch" class="card">
   <Switch
-    title="Rest, sick and holiday days for {person.name}"
-    about="A button under your streak marks days that pause it. When it is off, marked days are kept and still pause your streaks."
+    title="Rest, sick and holiday days"
+    about="A button under your streak marks days that pause it. Marked days still count as such when it is off."
     on={person.days_off}
     disabled={busy}
     onchange={set}

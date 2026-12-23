@@ -1,16 +1,14 @@
 <script lang="ts">
-  import { addDays } from '../exercises/log'
-  import Icon from '../Icon.svelte'
-  import { shortDate } from '../progress'
-  import type { Weekly } from './weekly'
+  import Icon from './Icon.svelte'
 
-  let { weekly, onopen }: { weekly: Weekly; onopen: () => void } = $props()
+  /** Something new to look at, at the top of Today. */
+  let { part, title, about, onopen }: { part: string; title: string; about: string; onopen: () => void } = $props()
 </script>
 
-<button type="button" data-part="week-ready" onclick={onopen}>
+<button type="button" data-part={part} onclick={onopen}>
   <span>
-    <strong>Your week is ready</strong>
-    <small>{shortDate(weekly.ready)} – {shortDate(addDays(weekly.ready, 6))}</small>
+    <strong>{title}</strong>
+    <small>{about}</small>
   </span>
   <Icon name="right" />
 </button>

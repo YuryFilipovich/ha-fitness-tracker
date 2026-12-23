@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { open, openSettings } from './open'
 
-const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name })
 const login = (page: Page, id: string, baseURL: string) =>
   page.context().addCookies([{ name: 'login', value: encodeURIComponent(`${id}:${id}`), url: new URL(baseURL).origin }])
 
@@ -42,7 +42,7 @@ test('sick days marked afterwards bring a streak back, and can be undone', async
 
   // From the list of past days, one missed day at a time.
   await dialog.getByRole('button', { name: 'Close' }).tap()
-  await tab(page, 'Days').tap()
+  await open(page, 'Days')
   await page.locator(`[data-date="${ago(3)}"] .day`).tap()
   await page.getByRole('button', { name: 'Rest, sick or holiday?' }).tap()
   await expect(dialog.getByLabel('First day')).toHaveValue(ago(3))
@@ -51,9 +51,9 @@ test('sick days marked afterwards bring a streak back, and can be undone', async
   await dialog.getByRole('button', { name: 'Close' }).tap()
   await expect(page.locator(`[data-date="${ago(3)}"] .when`)).toContainText('day off')
 
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'Features')
   await page.getByRole('switch', { name: /Rest, sick and holiday days/ }).tap()
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   await expect(streaks).toBeVisible()
   await expect(streaks.getByRole('button')).toHaveCount(0)
 })

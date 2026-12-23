@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
+import { open, openSettings, tab } from './open'
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
-const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name })
 
 test('a run is logged on Today, then edited, deleted and brought back', async ({ page }) => {
   await page.goto('')
@@ -26,7 +26,7 @@ test('a run is logged on Today, then edited, deleted and brought back', async ({
   // The run makes today an active day.
   await expect(page.getByRole('region', { name: 'Streaks' })).toContainText('1 day')
 
-  await tab(page, 'Running').tap()
+  await open(page, 'Running')
   const list = page.getByRole('region', { name: 'All runs' })
   await list.getByRole('button', { name: /10.5 km/ }).tap()
   await expect(page.getByLabel('Hours')).toHaveValue('1')
@@ -55,7 +55,7 @@ test('a race counts down', async ({ page, request }) => {
 
   await page.goto('')
   await button(page, 'Paul').tap()
-  await tab(page, 'Running').tap()
+  await open(page, 'Running')
   await button(page, 'Add a race').tap()
   await page.getByLabel('Name').fill('Half marathon')
   await page.getByLabel('Date').fill(race)
@@ -81,30 +81,30 @@ test('running can be switched off and on without losing runs', async ({ page, re
   await expect(list.filter({ hasText: 'Another run' })).toBeVisible()
   await expect(list.last()).toContainText('Your own exercise')
 
-  await tab(page, 'Settings').tap()
-  const toggle = page.getByRole('switch', { name: 'Show running for Wera' })
+  await openSettings(page, 'Features')
+  const toggle = page.getByRole('switch', { name: /^Running/ })
   await expect(toggle).toBeChecked()
   await toggle.tap()
   await expect(toggle).not.toBeChecked()
   await expect(tab(page, 'Running')).toHaveCount(0)
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   await expect(list.last()).toContainText('Your own exercise')
   await expect(list.filter({ hasText: /\brun/i })).toHaveCount(0)
-  await tab(page, 'Progress').tap()
+  await open(page, 'Progress')
   const badges = page.getByRole('region', { name: 'Badges' })
   await expect(badges).toContainText(/Exercise days(New)? 1 day/) // the saved run still counts
   await expect(badges).not.toContainText('Longest run')
 
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'Features')
   await toggle.tap()
-  await tab(page, 'Running').tap()
+  await open(page, 'Running')
   await expect(page.getByRole('main')).toContainText('5 km')
 
-  // Someone else who has it off sees Today when they are chosen on the Running tab.
+  // Someone else who has it off sees the overview when they are chosen on the Running page.
   await request.put(`api/people/${id}/running`, { data: { running: false } })
   await page.reload()
   await page.getByRole('button', { name: 'Ben', exact: true }).tap()
-  await tab(page, 'Running').tap()
+  await open(page, 'Running')
   await page.getByRole('button', { name: 'Wera', exact: true }).tap()
-  await expect(tab(page, 'Today')).toHaveAttribute('aria-current', 'page')
+  await expect(tab(page, 'Overview')).toHaveAttribute('aria-current', 'page')
 })

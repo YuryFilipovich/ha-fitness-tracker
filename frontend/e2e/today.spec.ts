@@ -68,6 +68,7 @@ test('without a sleep sensor sleep appears nowhere', async ({ page }) => {
 test('a past day takes "7,402" steps, and undo still works after loading more days', async ({ page, request }) => {
   const { id, ago } = await idOf(request, 'Paul')
   await open(page, 'Paul')
+  await page.getByRole('navigation').getByRole('button', { name: 'Progress' }).click()
   await page.getByRole('navigation').getByRole('button', { name: 'Days' }).click()
   const card = page.locator('[data-part="past-day"]')
   await page.getByLabel('Or open a date').fill(ago(40))

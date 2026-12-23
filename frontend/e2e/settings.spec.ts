@@ -1,15 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
+import { open, openSettings } from './open'
 
 // One after another, because they add to the same list.
 test.describe.configure({ mode: 'default' })
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
-const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name })
 
 test('own exercises can be added, moved and hidden', async ({ page }) => {
   await page.goto('')
   await button(page, 'Tom').tap()
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'Exercises')
   await button(page, 'Add an exercise').tap()
   await page.getByLabel('Name').fill('Pull-ups')
   await button(page, 'Save exercise').tap()
@@ -20,13 +20,13 @@ test('own exercises can be added, moved and hidden', async ({ page }) => {
   await button(page, 'Hide Wall sit').tap()
   await expect(list).toContainText('hidden')
 
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   await expect(button(page, /Wall sit/)).toBeHidden()
   await button(page, /Pull-ups/).tap()
   await page.getByLabel('Set 1').fill('8')
   await button(page, 'Save 8 reps').tap()
   await expect(button(page, /Pull-ups/)).toContainText('8')
-  await tab(page, 'Progress').tap()
+  await open(page, 'Progress')
   await expect(page.getByRole('region', { name: 'Badges' })).toContainText('Exercise days')
 })
 
@@ -73,7 +73,7 @@ test('every way to measure can be logged and is shown in its own unit', async ({
   await expect(page.getByLabel('Set 2, weight')).toHaveValue('62.5')
   await button(page, 'Back').tap()
 
-  await tab(page, 'Progress').tap()
+  await open(page, 'Progress')
   const records = page.getByRole('region', { name: 'Records' })
   await expect(records).toContainText(/Bench press, heaviest set\s*62.5 kg/)
   await expect(records).toContainText(/Cycling, best day\s*12.9 km/)
@@ -85,17 +85,17 @@ test('every way to measure can be logged and is shown in its own unit', async ({
   await uma.tap()
   await expect(button(page, /Push-ups/)).toBeVisible()
   await expect(bench).toHaveCount(0)
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'Exercises')
   await button(page, 'Show Bench press').tap()
   await expect(button(page, 'Hide Bench press')).toBeVisible()
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   await expect(bench).toBeVisible()
 })
 
 test('all records download as one file', async ({ page }) => {
   await page.goto('')
   await button(page, 'Anna').tap()
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'App')
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download Anna’s records' }).click()])
   expect(file.suggestedFilename()).toMatch(/^Fitness Anna \d{4}-\d\d-\d\d\.zip$/)
 })

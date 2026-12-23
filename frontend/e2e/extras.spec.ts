@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { open, openSettings } from './open'
 
 // Weekly goals, private measurements and the import, each for a person of its own.
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
-const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name })
 
 async function person(page: Page, name: string, more = {}) {
   const answer = await page.request.post('api/people', { data: { name, colour: '#338ced', ...more } })
@@ -24,7 +24,7 @@ test('a weekly goal shows a ring that fills with the log', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Exercises' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Weekly goals' })).toHaveCount(0)
 
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'Exercises')
   await page.getByRole('switch', { name: /Weekly goals/ }).tap()
   const goal = (name: string) => page.getByRole('list', { name: 'Weekly goals' }).getByLabel(name, { exact: true })
   await goal('Push-ups').fill('40')
@@ -33,7 +33,7 @@ test('a weekly goal shows a ring that fills with the log', async ({ page }) => {
   await goal('Crunches').focus()
   await expect(page.getByText('Enter a whole number above 0.')).toBeVisible()
 
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   const rings = page.getByRole('region', { name: 'Weekly goals' })
   await expect(rings.getByRole('listitem')).toHaveCount(2)
   await expect(rings).toContainText('0:00 of 2:30')
@@ -43,7 +43,7 @@ test('a weekly goal shows a ring that fills with the log', async ({ page }) => {
   await expect(rings.getByRole('button', { name: 'Push-ups: 62%, 25 of 40' })).toContainText('15 to go')
 
   // Switched off, the rings go and the goals wait.
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'Exercises')
   await page.getByRole('switch', { name: /Weekly goals/ }).tap()
   await expect(goal('Push-ups')).toHaveCount(0)
   await page.getByRole('switch', { name: /Weekly goals/ }).tap()
@@ -56,14 +56,14 @@ test('measurements are only for the login of their owner', async ({ page, browse
   await login(page, 'nell', baseURL!)
   expect((await page.request.put('api/me', { data: { person_id: id } })).ok()).toBe(true)
   await page.goto('')
-  await tab(page, 'Progress').tap()
+  await open(page, 'Progress')
   await expect(page.getByRole('region', { name: 'Records' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Measurements' })).toHaveCount(0)
 
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'Features')
   await page.getByRole('switch', { name: /Weight and waist/ }).tap()
   await expect(page.getByRole('switch', { name: /Weight and waist/ })).toBeChecked()
-  await tab(page, 'Progress').tap()
+  await open(page, 'Progress')
   const card = page.getByRole('region', { name: 'Measurements' })
   await card.getByRole('button', { name: 'Add measurements' }).tap()
   const dialog = page.getByRole('dialog')
@@ -86,10 +86,10 @@ test('measurements are only for the login of their owner', async ({ page, browse
   expect((await other.request.get(`api/people/${id}/body`)).status()).toBe(403)
   await other.goto('')
   await button(other, 'Nell').tap()
-  await tab(other, 'Settings').tap()
+  await openSettings(other, 'Features')
   await expect(other.getByRole('switch', { name: /Weight and waist/ })).toBeDisabled()
   await expect(other.getByText('only Nell can turn this on')).toBeVisible()
-  await tab(other, 'Progress').tap()
+  await open(other, 'Progress')
   await expect(other.getByRole('region', { name: 'Records' })).toBeVisible()
   await expect(other.getByRole('region', { name: 'Measurements' })).toHaveCount(0)
   await other.context().close()
@@ -99,7 +99,7 @@ test('an import shows what it would change and can be undone', async ({ page }) 
   const id = await person(page, 'Ivy', { step_sensor: 'sensor.example_imported' })
   expect((await page.request.put(`api/people/${id}/days/2026-11-02`, { data: { steps: 4000 } })).ok()).toBe(true)
   await openAs(page, id)
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'App')
   await button(page, 'Import past days for Ivy').tap()
   const dialog = page.getByRole('dialog')
   const choose = (name: string, text: string) =>

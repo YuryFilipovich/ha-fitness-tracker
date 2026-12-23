@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { open, openSettings } from './open'
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
-const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name })
 
 /** Miles or Kilometres, Pounds or Kilograms. */
 async function choose(page: Page, ...names: string[]) {
-  await tab(page, 'Settings').tap()
+  await openSettings(page, 'App')
   for (const name of names) {
     await button(page, name).tap()
     await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true')
@@ -42,13 +42,13 @@ test('switching units changes what is shown and no record', async ({ page, baseU
 
   // Everything saved in metric units, with a goal and a set.
   await page.goto('')
-  await choose(page)
+  await openSettings(page, 'Exercises')
   await page.getByRole('switch', { name: /Weekly goals/ }).tap()
   const goal = page.getByRole('list', { name: 'Weekly goals' }).getByLabel('Rowing', { exact: true })
   await goal.fill('30')
   await goal.blur()
   await expect(page.getByText('km a week')).toBeVisible()
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   await page.getByRole('region', { name: 'Exercises' }).getByRole('button', { name: /^Deadlift/ }).tap()
   await page.getByLabel('Set 1, repetitions').fill('8')
   await page.getByLabel('Set 1, weight in kg').fill('60')
@@ -57,12 +57,13 @@ test('switching units changes what is shown and no record', async ({ page, baseU
   const before = await saved()
 
   await choose(page, 'Miles', 'Pounds')
+  await openSettings(page, 'Exercises')
   await expect(goal).toHaveValue('18.64')
   await goal.focus()
   await goal.blur()
 
   // Forms opened and saved without a change must not round anything.
-  await tab(page, 'Running').tap()
+  await open(page, 'Running')
   const list = page.getByRole('region', { name: 'All runs' })
   await expect(list).toContainText('3.11 mi')
   await expect(list).toContainText('8:03 /mi')
@@ -70,7 +71,7 @@ test('switching units changes what is shown and no record', async ({ page, baseU
   await expect(page.getByLabel('Distance, mi')).toHaveValue('3.11')
   await button(page, 'Save run').tap()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await tab(page, 'Progress').tap()
+  await open(page, 'Progress')
   const card = page.getByRole('region', { name: 'Measurements' })
   await expect(card).toContainText('157.4 lb')
   await expect(card).toContainText('31.6 in')
@@ -79,7 +80,7 @@ test('switching units changes what is shown and no record', async ({ page, baseU
   await expect(page.getByLabel('Weight, lb')).toHaveValue('157.41')
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).tap()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await tab(page, 'Days').tap()
+  await open(page, 'Days')
   await page.getByRole('button', { name: /Yesterday/ }).tap()
   await expect(page.getByLabel('Distance, mi')).toHaveValue('3.23')
   await button(page, 'Save').tap()
@@ -87,7 +88,7 @@ test('switching units changes what is shown and no record', async ({ page, baseU
   expect(await saved()).toBe(before)
 
   // What is typed in miles and pounds reads back the same.
-  await tab(page, 'Today').tap()
+  await open(page, 'Today')
   const today_ = page.getByRole('region', { name: 'Exercises' })
   await expect(today_).toContainText('8 × 132.28 lb')
   await today_.getByRole('button', { name: /^Deadlift/ }).tap()
@@ -104,12 +105,12 @@ test('switching units changes what is shown and no record', async ({ page, baseU
 
   // The units follow the login to other profiles, and nobody else gets them.
   await button(page, 'Rita').tap()
-  await tab(page, 'Running').tap()
+  await open(page, 'Running')
   await expect(page.getByRole('region', { name: 'All runs' })).toContainText('6.56 mi')
   const rita = (await (await page.request.get('api/people')).json()).find((p: { name: string }) => p.name === 'Rita')
   expect(rita.distance_unit).toBe('km')
 
   await choose(page, 'Kilometres', 'Kilograms')
-  await tab(page, 'Running').tap()
+  await open(page, 'Running')
   await expect(page.getByRole('region', { name: 'All runs' })).toContainText('10.55 km')
 })

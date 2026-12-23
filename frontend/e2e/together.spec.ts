@@ -1,21 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
+import { open, openSettings, tab } from './open'
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
-const tab = (page: Page, name: string) => page.getByRole('navigation').getByRole('button', { name })
 
 test('comparing is off until each person joins, and a challenge has to be accepted', async ({ page }) => {
   await page.goto('')
   await button(page, 'Rita').tap()
   await expect(tab(page, 'Today')).toBeVisible()
   await expect(tab(page, 'Together')).toBeHidden()
-  await tab(page, 'Settings').tap()
-  await page.getByRole('switch', { name: /Compare Rita/ }).tap()
-  await tab(page, 'Together').tap()
+  await openSettings(page, 'Features')
+  await page.getByRole('switch', { name: /Compare with the household/ }).tap()
+  await open(page, 'Together')
   await expect(page.getByText('Nobody else takes part yet')).toBeVisible()
   await expect(page.getByText('Tom')).toHaveCount(1) // only as a profile to switch to
 
   await button(page, 'Tom').tap()
-  await page.getByRole('switch', { name: /Compare Tom/ }).tap()
+  await page.getByRole('switch', { name: /Compare with the household/ }).tap()
   await expect(page.getByRole('region', { name: 'Steps', exact: true })).toContainText('Rita')
 
   await button(page, 'Rita').tap()
@@ -34,11 +34,11 @@ test('comparing is off until each person joins, and a challenge has to be accept
   await expect(challenge.getByRole('list')).toContainText('Tom')
 
   // Leaving takes Tom out of everything at once.
-  await tab(page, 'Settings').tap()
-  await page.getByRole('switch', { name: /Compare Tom/ }).tap()
+  await openSettings(page, 'Features')
+  await page.getByRole('switch', { name: /Compare with the household/ }).tap()
   await expect(tab(page, 'Together')).toBeHidden()
   await button(page, 'Rita').tap()
-  await tab(page, 'Together').tap()
+  await open(page, 'Together')
   await expect(page.getByText('Nobody else takes part yet')).toBeVisible()
   await expect(challenge.getByRole('list')).not.toContainText('Tom')
 })

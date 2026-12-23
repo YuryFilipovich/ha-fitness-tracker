@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api, explain } from '../api'
   import type { Person } from '../people'
+  import { plural } from '../progress'
   import Switch from '../Switch.svelte'
   import type { SensorsSetting } from './home'
 
@@ -32,22 +33,31 @@
   />
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if sensors.on}
-    <ul aria-label="Sensors in Home Assistant">
-      {#each sensors.list as s (s.entity_id)}
-        <li>
-          <span>{s.name}<small class="muted">{s.entity_id}</small></span>
-          <strong>{s.state}</strong>
-        </li>
-      {/each}
-    </ul>
-    <small class="muted">
-      Updated every minute. Search for these names when you add a card or an automation.
-      {#if !person.step_goal || !person.step_sensor}Sensors for steps need a step goal and a steps sensor.{/if}
-    </small>
+    <details>
+      <summary>{plural(sensors.list.length, 'sensor')}</summary>
+      <ul aria-label="Sensors in Home Assistant">
+        {#each sensors.list as s (s.entity_id)}
+          <li>
+            <span>{s.name}<small class="muted">{s.entity_id}</small></span>
+            <strong>{s.state}</strong>
+          </li>
+        {/each}
+      </ul>
+      <small class="muted">
+        Updated every minute. Search for these names when you add a card or an automation.
+        {#if !person.step_goal || !person.step_sensor}Sensors for steps need a step goal and a steps sensor.{/if}
+      </small>
+    </details>
   {/if}
 </div>
 
 <style>
+  summary {
+    min-height: 44px;
+    align-content: center;
+    font-weight: 600;
+    cursor: pointer;
+  }
   .card {
     display: grid;
     gap: 1rem;

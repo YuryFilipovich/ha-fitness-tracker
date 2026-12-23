@@ -2,20 +2,21 @@
   import { api, explain } from './api'
   import DaySwitch from './exercises/DaySwitch.svelte'
   import ExerciseLog from './exercises/ExerciseLog.svelte'
+  import { addDays } from './exercises/log'
   import Icon from './Icon.svelte'
+  import ReadyCard from './ReadyCard.svelte'
   import type { Journeys } from './journey/journey'
   import JourneyCard from './journey/JourneyCard.svelte'
   import WeekGoals from './goals/WeekGoals.svelte'
   import type { Person } from './people'
   import DayRuns from './running/DayRuns.svelte'
-  import { dayName, plural, whole, type Progress, type ProgressDay, type SensorStatus } from './progress'
+  import { dayName, plural, shortDate, whole, type Progress, type ProgressDay, type SensorStatus } from './progress'
   import SleepCard from './SleepCard.svelte'
   import StepsToday from './StepsToday.svelte'
   import Streaks from './Streaks.svelte'
   import type { Weekly } from './weekly/weekly'
-  import WeekReady from './weekly/WeekReady.svelte'
 
-  let { person, progress, refreshes, weekly, journeys, onjourney, onweek, onsaved, onopen, onoff }: {
+  let { person, progress, refreshes, weekly, journeys, onjourney, onweek, onwrapped, onsaved, onopen, onoff }: {
     person: Person
     progress: Progress | null
     /** Goes up with every refresh, also when `progress` stayed the same. */
@@ -24,6 +25,8 @@
     journeys: Journeys | null
     onjourney: () => void
     onweek: () => void
+    /** Opens Wrapped, once there is one. */
+    onwrapped?: () => void
     onsaved: () => void
     /** Opens a past day for correction. */
     onopen: (date: string) => void
@@ -53,6 +56,11 @@
         if (shown?.date === date) olderError = explain(err)
       },
     )
+  })
+  /** The year of a fresh Wrapped, from 15 December until the end of January. Later it waits under Progress. */
+  const wrappedNews = $derived.by(() => {
+    const [year, month] = (progress?.today ?? '').split('-').map(Number)
+    return month === 12 && progress!.today.slice(8) >= '15' ? year : month === 1 ? year - 1 : 0
   })
   const day = $derived(progress?.days.find((d) => d.date === shown?.date) ?? older)
 
@@ -89,7 +97,12 @@
     {day.target_met || day.exercised ? 'Marked as a day off. You were active, so it still counts.' : 'Marked as a day off, so your streaks are paused.'}
   </p>
 {/if}
-{#if weekly?.ready && !weekly.seen}<WeekReady {weekly} onopen={onweek} />{/if}
+{#if onwrapped && wrappedNews}
+  <ReadyCard part="wrapped-ready" title="Your {wrappedNews} Wrapped is ready" about="The year in cards, to keep or share" onopen={onwrapped} />
+{/if}
+{#if weekly?.ready && !weekly.seen}
+  <ReadyCard part="week-ready" title="Your week is ready" about="{shortDate(weekly.ready)} – {shortDate(addDays(weekly.ready, 6))}" onopen={onweek} />
+{/if}
 {#if olderError}<p class="error" role="alert">{olderError}</p>{/if}
 <div class={['columns', { sleeps: person.sleep_sensor }]}>
   {#if progress && day && shown}

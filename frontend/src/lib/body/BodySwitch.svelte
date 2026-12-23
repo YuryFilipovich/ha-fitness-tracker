@@ -37,9 +37,9 @@
 
 <div data-part="body-switch" class="card">
   <Switch
-    title="Weight and waist for {person.name}"
+    title="Weight and waist"
     about={own
-      ? 'A trend line at the bottom of Progress. Only your Home Assistant login can see your measurements. Others do not get them in Together, in Wrapped or in a download.'
+      ? 'A trend line in Progress that only your Home Assistant login can see. It is never part of Together, Wrapped or a download.'
       : me.user
         ? `Private: only ${person.name} can turn this on, with the Home Assistant login that opens the app as ${person.name}.`
         : 'This needs a Home Assistant login, because measurements are private.'}

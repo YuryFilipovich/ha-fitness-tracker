@@ -1,6 +1,6 @@
 # Your own CSS
 
-Open **Settings** in the app and find **Look**. What you write there changes the app for you, on every device on which you use it. Others in the household keep their own look. An empty field means the default look.
+Open **Settings** in the app, choose **App** and find **Look**. What you write there changes the app for you, on every device on which you use it. Others in the household keep their own look. An empty field means the default look.
 
 1. Write or paste your CSS, or choose **Start with an example**.
 2. Choose **Try it**. The new look is shown for 30 seconds, also on the other tabs.
@@ -44,12 +44,14 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 
 | Part | What it is |
 | --- | --- |
-| `header` | The people at the top |
+| `header` | The people and the gear at the top |
 | `nav` | The tabs |
+| `tabs` | The pages inside Progress and Settings |
 | `main` | Everything below or above the tabs |
 | `dialog` | A window over the page |
 | `message` | The short message with **Undo** |
 | `steps`, `sleep`, `weekly-goals`, `exercises` | Today |
+| `wrapped-ready` | The notice on Today about a new Wrapped |
 | `week-ready`, `week` | The notice on Today and the weekly summary itself |
 | `streaks`, `badges`, `goal`, `active-days`, `records` | Streaks, badges and progress |
 | `chart` | A graph with bars |
@@ -62,7 +64,7 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `person`, `running-switch`, `days-off-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `goal-settings`, `body-switch`, `journey-switch`, `exercise-list`, `own-css`, `export`, `import`, `login`, `units` | Settings |
 | `wrapped` | Wrapped, around the cards |
 
-The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The tabs are `today`, `progress`, `running`, `together`, `journey`, `wrapped`, `days` and `settings`.
+The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The names are `today`, `progress`, `together`, `journey` and `settings`, and `running`, `days` and `wrapped` for the pages of Progress.
 
 ## Classes
 
@@ -85,5 +87,5 @@ Only the names on this page stay the same between versions. Others, above all th
 ## If the app becomes unusable
 
 - During a trial, wait 30 seconds.
-- CSS that hides the Settings tab or the CSS field is not saved. If it hides them later, for example on a smaller screen, the app shows its default look there and says why.
+- CSS that hides Today, the gear for Settings or the CSS field is not saved. If it hides them later, for example on a smaller screen, the app shows its default look there and says why.
 - To switch own CSS off for everyone, open the app's **Configuration** tab in Home Assistant, turn off **Allow own CSS** and restart the app. What people wrote is kept.

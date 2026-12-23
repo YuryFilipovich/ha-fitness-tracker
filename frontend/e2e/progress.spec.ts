@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { open } from './open'
 
 const tab = (page: import('@playwright/test').Page, name: string) =>
   page.getByRole('navigation').getByRole('button', { name })
@@ -28,7 +29,7 @@ test('steps and exercises add up to streaks, graphs and records', async ({ page,
   await expect(streaks).toContainText('2 days')
   await expect(streaks).toContainText('Log an exercise or reach your step target today to make it 3.')
 
-  await tab(page, 'Progress').tap()
+  await open(page, 'Progress')
   await expect(page.getByRole('region', { name: 'Records' })).toContainText('12,345')
   const steps = page.getByRole('region', { name: 'Steps', exact: true })
   await expect(steps).toContainText('11,115') // the average of the three recorded days
@@ -43,7 +44,7 @@ test('without any records every graph says what to do', async ({ page }) => {
   await page.goto('')
   await page.getByRole('button', { name: 'Paul' }).tap()
   await expect(page.getByRole('region', { name: 'Streaks' })).toContainText('Log an exercise to start a streak.')
-  await tab(page, 'Progress').tap()
+  await open(page, 'Progress')
   await expect(page.getByText('Your steps appear here after the first sync')).toBeVisible()
   await expect(page.getByText('Your best days and sets are collected here')).toBeVisible()
   await expect(page.getByText('No step goal for this year')).toBeVisible()
