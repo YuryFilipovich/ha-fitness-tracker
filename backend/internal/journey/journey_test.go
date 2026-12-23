@@ -157,6 +157,40 @@ func TestStep(t *testing.T) {
 	}
 }
 
+// The length of a step changes over time, but an old day keeps the one it had.
+func TestOldDaysKeepTheirStep(t *testing.T) {
+	a := newApp(t)
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	for i := range 7 {
+		a.day(1, addDays("2027-01-01", i), 10000, 8.0)
+	}
+	a.day(1, "2026-12-20", 1000, nil) // before the first length: the nearest one there is
+	for i := range 15 {
+		a.day(1, addDays("2027-01-08", i), 10000, nil)
+	}
+	a.today = "2027-01-22"
+	from := func(date string) string { return strings.Replace(start, "2027-03-08", date, 1) }
+	if j := a.ok("anna", "POST", "1/journeys", from("2027-01-08")).Journeys[0]; j.State != "finished" || *j.Finished != "2027-01-22" {
+		t.Fatalf("%+v", j)
+	}
+	// Shorter steps later, and then more than 90 days without any distance.
+	for i := range 20 {
+		a.day(1, addDays("2027-02-01", i), 10000, 6.0)
+	}
+	for _, a.today = range []string{"2027-03-10", "2027-09-01"} {
+		if j := a.ok("anna", "GET", "1/journeys", "").Journeys[0]; j.State != "finished" || *j.Finished != "2027-01-22" {
+			t.Errorf("%s: the arrival changed: %+v", a.today, j)
+		}
+	}
+	if got := a.ok("anna", "GET", "1/journeys", "").Step; got.MM >= 700 || got.Source != "measured" {
+		t.Error(got)
+	}
+	got := a.ok("anna", "POST", "1/journeys", strings.Replace(from("2026-12-20"), `"a"`, `"b"`, 1))
+	if j := got.Journeys[1]; j.State != "finished" || *j.Finished != "2027-01-15" {
+		t.Errorf("%+v", j) // 800 m, seven days of 8 km and eight days of 10,000 steps of 80 cm are 120.8 km
+	}
+}
+
 func TestFollow(t *testing.T) {
 	route := Route{Length: 1000, Stops: []Stop{{At: 0}, {At: 300}, {At: 600}, {At: 1000}}}
 	days := map[int64]map[string]float64{

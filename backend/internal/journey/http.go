@@ -161,9 +161,6 @@ func (h handler) build(r *http.Request, person int64, hidden bool) (*answer, err
 	if !a.On && len(a.Journeys) == 0 {
 		return a, nil // most people, every minute: nothing more to work out
 	}
-	if a.Step, err = stepOf(ctx, h.db, person, today); err != nil {
-		return nil, err
-	}
 
 	spans, err := h.spans(ctx, a.Journeys)
 	if err != nil {
@@ -182,9 +179,15 @@ func (h handler) build(r *http.Request, person int64, hidden bool) (*answer, err
 	days := map[int64]map[string]float64{}
 	pace := map[int64]float64{} // each person's usual metres a day
 	for id, from := range since {
-		step, err := stepOf(ctx, h.db, id, today)
+		step, err := stepsOf(ctx, h.db, id, today)
 		if err != nil {
 			return nil, err
+		}
+		if id == person {
+			a.Step.MM, a.Step.Source = step.on(today), step.source
+			if a.Step.Used, err = stepUsed(ctx, h.db, id, today); err != nil {
+				return nil, err
+			}
 		}
 		if days[id], err = walked(ctx, h.db, id, step, from, today); err != nil {
 			return nil, err

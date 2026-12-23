@@ -14,6 +14,8 @@ const (
 	assumedStep = 700 // millimetres
 	// measureDays is how many such days it takes to measure someone's step.
 	measureDays = 7
+	// stepDays is how far back it looks for them.
+	stepDays = 90
 	// usualDays is how far back the usual pace looks.
 	usualDays = 28
 )
@@ -26,29 +28,83 @@ type Step struct {
 	Used bool `json:"used"`
 }
 
-func stepOf(ctx context.Context, db *sql.DB, person int64, today string) (Step, error) {
+// steps are the lengths of a person's step over time, the oldest first. Each one
+// holds from a day until the next. A new length therefore never changes old days,
+// which would move markers and could even undo an arrival.
+type steps struct {
+	source string
+	list   []stepFrom
+}
+
+type stepFrom struct {
+	date string
+	mm   float64
+}
+
+// on is the length on a day. Days before the first one use that as well.
+func (s steps) on(date string) float64 {
+	i, _ := slices.BinarySearchFunc(s.list, date, func(e stepFrom, date string) int {
+		if e.date <= date {
+			return -1
+		}
+		return 1
+	})
+	return s.list[max(i-1, 0)].mm
+}
+
+// stepsOf works out the length after every finished day that has both steps and
+// distance, from such days in the 90 days up to it.
+func stepsOf(ctx context.Context, db *sql.DB, person int64, today string) (steps, error) {
 	var typed sql.NullInt64
 	err := db.QueryRowContext(ctx, `SELECT (SELECT step_mm FROM journey_settings WHERE person_id = ?)`, person).Scan(&typed)
 	if err != nil {
-		return Step{}, err
+		return steps{}, err
 	}
-	var both, only int
-	var steps, km float64
+	if typed.Valid {
+		return steps{"typed", []stepFrom{{"", float64(typed.Int64)}}}, nil
+	}
 	// Odd days, such as a drive that counted as distance, stay out of the average.
-	err = db.QueryRowContext(ctx, `SELECT COUNT(*) FILTER (WHERE ok), ifnull(SUM(steps) FILTER (WHERE ok), 0),
-		ifnull(SUM(distance_km) FILTER (WHERE ok), 0), COUNT(*) FILTER (WHERE distance_km IS NULL AND steps > 0)
-		FROM (SELECT steps, distance_km, steps >= 1000 AND distance_km * 1000 / steps BETWEEN 0.4 AND 1.2 AS ok
-		        FROM daily_totals WHERE person_id = ? AND date > ? AND date <= ?)`,
-		person, addDays(today, -90), today).Scan(&both, &steps, &km, &only)
-	switch {
-	case err != nil:
-		return Step{}, err
-	case typed.Valid:
-		return Step{float64(typed.Int64), "typed", only > 0}, nil
-	case both >= measureDays:
-		return Step{math.Round(km * 1e6 / steps), "measured", only > 0}, nil
+	rows, err := db.QueryContext(ctx, `SELECT date, steps, distance_km FROM daily_totals
+		WHERE person_id = ? AND date < ? AND steps >= 1000 AND distance_km * 1000 / steps BETWEEN 0.4 AND 1.2
+		ORDER BY date`, person, today)
+	if err != nil {
+		return steps{}, err
 	}
-	return Step{assumedStep, "assumed", only > 0}, nil
+	defer rows.Close()
+	type both struct {
+		date      string
+		steps, km float64
+	}
+	var recent []both
+	s := steps{source: "measured"}
+	for rows.Next() {
+		var d both
+		if err := rows.Scan(&d.date, &d.steps, &d.km); err != nil {
+			return steps{}, err
+		}
+		oldest := addDays(d.date, -stepDays)
+		recent = slices.DeleteFunc(append(recent, d), func(old both) bool { return old.date <= oldest })
+		if len(recent) < measureDays {
+			continue
+		}
+		var count, km float64
+		for _, r := range recent {
+			count, km = count+r.steps, km+r.km
+		}
+		s.list = append(s.list, stepFrom{addDays(d.date, 1), math.Round(km * 1e6 / count)})
+	}
+	if s.list == nil {
+		s = steps{"assumed", []stepFrom{{"", assumedStep}}}
+	}
+	return s, rows.Err()
+}
+
+// stepUsed reports whether any recent day of a person has steps but no distance.
+func stepUsed(ctx context.Context, db *sql.DB, person int64, today string) (used bool, err error) {
+	err = db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM daily_totals
+		WHERE person_id = ? AND date > ? AND date <= ? AND distance_km IS NULL AND steps > 0)`,
+		person, addDays(today, -stepDays), today).Scan(&used)
+	return used, err
 }
 
 // walked returns the metres of each day from one date to another. Days without
@@ -57,14 +113,14 @@ func stepOf(ctx context.Context, db *sql.DB, person int64, today string) (Step, 
 // The distance sensor already includes runs, and so do steps. A typed run
 // therefore never adds to a day. It only replaces a day that is shorter than the
 // run, which happens when the phone stayed at home.
-func walked(ctx context.Context, db *sql.DB, person int64, step Step, from, to string) (map[string]float64, error) {
+func walked(ctx context.Context, db *sql.DB, person int64, step steps, from, to string) (map[string]float64, error) {
 	rows, err := db.QueryContext(ctx, `
-		SELECT date, MAX(SUM(walked), SUM(run)) FROM (
-			SELECT date, ifnull(distance_km * 1000, ifnull(steps, 0) * ?1) AS walked, 0 AS run
-			  FROM daily_totals WHERE person_id = ?2 AND date BETWEEN ?3 AND ?4
+		SELECT date, MAX(distance_km), ifnull(MAX(steps), 0), SUM(run) FROM (
+			SELECT date, distance_km, steps, 0 AS run
+			  FROM daily_totals WHERE person_id = ?1 AND date BETWEEN ?2 AND ?3
 			UNION ALL
-			SELECT date, 0, distance_m FROM runs WHERE person_id = ?2 AND date BETWEEN ?3 AND ?4
-		) GROUP BY date`, step.MM/1000, person, from, to)
+			SELECT date, NULL, NULL, distance_m FROM runs WHERE person_id = ?1 AND date BETWEEN ?2 AND ?3
+		) GROUP BY date`, person, from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -72,11 +128,16 @@ func walked(ctx context.Context, db *sql.DB, person int64, step Step, from, to s
 	days := map[string]float64{}
 	for rows.Next() {
 		var date string
-		var metres float64
-		if err := rows.Scan(&date, &metres); err != nil {
+		var km sql.NullFloat64
+		var count, run float64
+		if err := rows.Scan(&date, &km, &count, &run); err != nil {
 			return nil, err
 		}
-		if metres > 0 {
+		metres := km.Float64 * 1000
+		if !km.Valid {
+			metres = count * step.on(date) / 1000
+		}
+		if metres = max(metres, run); metres > 0 {
 			days[date] = metres
 		}
 	}
