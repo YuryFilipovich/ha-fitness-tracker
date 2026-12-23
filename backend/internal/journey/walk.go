@@ -149,20 +149,29 @@ func follow(route Route, today string, spans []span, days map[int64]map[string]f
 	return c
 }
 
+// firstWalk is the first day on which someone walked, or empty.
+func firstWalk(ctx context.Context, db *sql.DB, person int64) (string, error) {
+	var first string
+	err := db.QueryRowContext(ctx, `SELECT ifnull(MIN(date), '') FROM (
+		SELECT * FROM (SELECT date FROM daily_totals WHERE person_id = ?1 AND ifnull(distance_km, steps) > 0 ORDER BY date LIMIT 1)
+		UNION ALL
+		SELECT * FROM (SELECT date FROM runs WHERE person_id = ?1 ORDER BY date LIMIT 1))`, person).Scan(&first)
+	return first, err
+}
+
 // usual is a person's average distance per day in the last 28 finished days, or
-// since their first record if that is later.
-func usual(days map[string]float64, today string) float64 {
-	from, first, sum := addDays(today, -usualDays), today, 0.0
+// since the first day they walked if that is later.
+func usual(days map[string]float64, first, today string) float64 {
+	from, sum := max(first, addDays(today, -usualDays)), 0.0
 	for date, metres := range days {
 		if date >= from && date < today {
 			sum += metres
-			first = min(first, date)
 		}
 	}
 	if sum == 0 {
 		return 0
 	}
-	return sum / float64(daysBetween(first, today))
+	return sum / float64(daysBetween(from, today))
 }
 
 func addDays(date string, n int) string {

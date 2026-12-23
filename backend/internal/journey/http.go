@@ -121,7 +121,7 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	a, err := h.build(r, person)
+	a, err := h.build(r, person, false)
 	if err != nil {
 		web.ServerError(w, err)
 		return
@@ -129,7 +129,9 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 	web.JSONIfChanged(w, r, a)
 }
 
-func (h handler) build(r *http.Request, person int64) (*answer, error) {
+// build works out the whole answer. With hidden, it includes the journeys of someone
+// who turned them off.
+func (h handler) build(r *http.Request, person int64, hidden bool) (*answer, error) {
 	ctx, today := r.Context(), day.Of(h.now())
 	a := &answer{Today: today, Members: []member{}, Journeys: []journey{}, Routes: []Route{}, Search: h.outside.hosts()}
 	var err error
@@ -153,7 +155,7 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 		return nil, err
 	}
 	a.Routes = own
-	if a.Journeys, err = h.journeys(ctx, person, joined, a.On, routes); err != nil {
+	if a.Journeys, err = h.journeys(ctx, person, joined, a.On || hidden, routes); err != nil {
 		return nil, err
 	}
 	if !a.On && len(a.Journeys) == 0 {
@@ -178,6 +180,7 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 		}
 	}
 	days := map[int64]map[string]float64{}
+	pace := map[int64]float64{} // each person's usual metres a day
 	for id, from := range since {
 		step, err := stepOf(ctx, h.db, id, today)
 		if err != nil {
@@ -186,8 +189,13 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 		if days[id], err = walked(ctx, h.db, id, step, from, today); err != nil {
 			return nil, err
 		}
+		first, err := firstWalk(ctx, h.db, id)
+		if err != nil {
+			return nil, err
+		}
+		pace[id] = usual(days[id], first, today)
 	}
-	a.Usual = metres(usual(days[person], today))
+	a.Usual = metres(pace[person])
 	for i := range a.Journeys {
 		j := &a.Journeys[i]
 		route := routes[j.Route]
@@ -221,14 +229,14 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 					p.Finished = &own.Finished
 				}
 				if p.PersonID == person {
-					j.Usual, j.Others = usual(days[person], today), 0
+					j.Usual, j.Others = pace[person], 0
 				}
 				continue
 			}
 			p.Metres, p.Today = metres(c.ByPerson[p.PersonID]), metres(c.OfToday[p.PersonID])
 			j.Others -= p.Metres
 			if p.Status == "walking" {
-				j.Usual += usual(days[p.PersonID], today)
+				j.Usual += pace[p.PersonID]
 			}
 		}
 		// Rounding leaves a metre or two, which is nobody.
@@ -237,14 +245,10 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 		}
 		j.Usual = metres(j.Usual)
 		if j.State != "finished" && j.Usual >= 100 {
-			start := max(today, j.From)
-			left := route.Length - c.Total
-			if start == today {
-				// Today is still going on, so it counts as a whole usual day.
-				left = route.Length - (c.Total - c.Today)
-				left = math.Max(left-math.Max(j.Usual, c.Today), 0)
-			}
-			arrival := addDays(start, int(math.Ceil(left/j.Usual)))
+			// The day it goes on from is walked too: today, which is not over and counts
+			// as a whole usual day, or the first day.
+			left := route.Length - (c.Total - c.Today) - math.Max(j.Usual, c.Today)
+			arrival := addDays(max(today, j.From), int(math.Ceil(math.Max(left, 0)/j.Usual)))
 			j.Arrival = &arrival
 		}
 	}
@@ -383,7 +387,7 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 		h.get(w, r)
 		return
 	}
-	a, err := h.build(r, person)
+	a, err := h.build(r, person, false)
 	if err != nil {
 		web.ServerError(w, err)
 		return
@@ -493,11 +497,12 @@ func (h handler) reply(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	today := day.Of(h.now())
 	// Someone who turned journeys off sees only invitations, but still walks on others.
-	list, err := h.journeysOf(r, person)
+	a, err := h.build(r, person, true)
 	if err != nil {
 		web.ServerError(w, err)
 		return
 	}
+	list := a.Journeys
 	i := slices.IndexFunc(list, func(j journey) bool { return j.ID == id && j.Kind != "solo" })
 	switch {
 	case i < 0:
@@ -550,36 +555,6 @@ func (h handler) reply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.get(w, r)
-}
-
-// journeysOf returns all journeys of a person, whether or not they are shown.
-func (h handler) journeysOf(r *http.Request, person int64) ([]journey, error) {
-	a, err := h.build(r, person)
-	if err != nil || a.On {
-		return a.journeys(), err
-	}
-	routes, _, err := h.known(r.Context(), person, true)
-	if err != nil {
-		return nil, err
-	}
-	all, err := h.journeys(r.Context(), person, len(a.Members) > 0, true, routes)
-	if err != nil {
-		return nil, err
-	}
-	// Only the invitations were worked out. The rest is taken as unfinished.
-	for i, j := range all {
-		if k := slices.IndexFunc(a.Journeys, func(x journey) bool { return x.ID == j.ID }); k >= 0 {
-			all[i] = a.Journeys[k]
-		}
-	}
-	return all, nil
-}
-
-func (a *answer) journeys() []journey {
-	if a == nil {
-		return nil
-	}
-	return a.Journeys
 }
 
 // leave ends someone's part in one shared journey. The day itself still counts.

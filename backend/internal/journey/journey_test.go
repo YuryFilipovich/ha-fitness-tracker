@@ -326,6 +326,66 @@ func TestLeavingBeforeTheStart(t *testing.T) {
 	}
 }
 
+// A journey that starts later is walked from its first day on, that day included.
+func TestArrivalBeforeTheStart(t *testing.T) {
+	a := newApp(t)
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	for i := range 28 {
+		a.day(1, addDays("2027-02-10", i), 10000, 10.0)
+	}
+	// 115.6 km at 10 km a day take twelve days: the 20th to the 31st.
+	j := a.ok("anna", "POST", "1/journeys", strings.Replace(start, "03-08", "03-20", 1)).Journeys[0]
+	if j.State != "upcoming" || j.Arrival == nil || *j.Arrival != "2027-03-31" {
+		t.Errorf("%+v %v", j, *j.Arrival)
+	}
+	// Reaching the first day changes nothing.
+	a.today = "2027-03-20"
+	for i := range 10 {
+		a.day(1, addDays("2027-03-10", i), 10000, 10.0)
+	}
+	if j = a.ok("anna", "GET", "1/journeys", "").Journeys[0]; j.State != "walking" || *j.Arrival != "2027-03-31" {
+		t.Errorf("%+v %v", j, *j.Arrival)
+	}
+}
+
+// Days without any distance count in the usual pace, unless they are before the first record.
+func TestUsualPace(t *testing.T) {
+	a := newApp(t)
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	for i := range 7 {
+		a.day(1, addDays("2027-03-03", i), 10000, 10.0)
+	}
+	if got := a.ok("anna", "GET", "1/journeys", "").Usual; got != 10000 {
+		t.Errorf("since the first record: %v", got)
+	}
+	a.day(1, "2027-01-01", 10000, 10.0)
+	if got := a.ok("anna", "GET", "1/journeys", "").Usual; got != 2500 {
+		t.Errorf("after three weeks without walking: %v", got)
+	}
+}
+
+// Someone who arrived together and then turned journeys off can join the next one.
+func TestAcceptWhileSwitchedOff(t *testing.T) {
+	a := newApp(t)
+	const shared = `{"key":"1","route":"krakow-zakopane","kind":"household","from":"2027-03-10","people":[2]}`
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	a.ok("anna", "POST", "1/journeys", shared)
+	a.ok("ben", "PUT", "2/journeys/1", `{"accept":true}`)
+	a.day(1, "2027-03-10", 1000, 120.0)
+	a.ok("ben", "PUT", "2/journeys", `{"on":false,"step_mm":null}`)
+	a.ok("anna", "POST", "1/journeys", strings.NewReplacer(`"1"`, `"2"`, "03-10", "03-11").Replace(shared))
+	if got := a.ok("ben", "PUT", "2/journeys/2", `{"accept":true}`); !got.On || len(got.Journeys) != 2 {
+		t.Errorf("%+v", got)
+	}
+	// While that one goes on, a third one is refused, also when it is not shown.
+	a.exec(`INSERT INTO journeys (id, route, kind, first_day, client_key) VALUES (3, 'krakow-zakopane', 'household', '2027-03-11', '3');
+		INSERT INTO journey_people VALUES (3, 2, 'invited')`)
+	a.ok("ben", "PUT", "2/journeys", `{"on":false,"step_mm":null}`)
+	if code, _, _ := a.call("ben", "PUT", "2/journeys/3", `{"accept":true}`); code != 409 {
+		t.Errorf("a second unfinished journey: %d", code)
+	}
+}
+
 // The length of a route is added up in advance. This adds it up again from the
 // points in the app, on a round earth, and checks that everything fits together.
 func TestRoutes(t *testing.T) {
