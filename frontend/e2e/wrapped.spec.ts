@@ -59,19 +59,14 @@ test('another year can be chosen', async ({ page }) => {
   await asked
 })
 
-test('the tab appears on 15 December 2027', async ({ page }) => {
+test('the tab appears on 15 December 2027', async ({ page, request }) => {
   let today = '2027-12-14'
-  await page.route('**/api/people/1/progress', async (route) => {
-    // Without the tag the app always sends the full answer.
-    const { 'if-none-match': _, ...headers } = route.request().headers()
-    const response = await route.fetch({ headers })
-    await route.fulfill({ response, json: { ...(await response.json()), today } })
-  })
-  // Every answer has to be there before the page is loaded again, or its handler fails.
-  const answered = () => page.waitForResponse('**/api/people/1/progress')
+  // Read once beforehand: a request that is still running when the page reloads or the test ends would fail.
+  const progress = await (await request.get('api/people/1/progress')).json()
+  await page.route('**/api/people/1/progress', (route) => route.fulfill({ json: { ...progress, today } }))
   await page.goto('')
-  await Promise.all([answered(), page.getByRole('button', { name: 'Anna' }).click()])
-  await Promise.all([answered(), page.getByRole('button', { name: 'Progress' }).click()])
+  await Promise.all([page.waitForResponse('**/api/people/1/progress'), page.getByRole('button', { name: 'Anna' }).click()])
+  await page.getByRole('button', { name: 'Progress' }).click()
   await expect(page.getByRole('heading').first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Wrapped' })).toHaveCount(0)
   today = '2027-12-15'
