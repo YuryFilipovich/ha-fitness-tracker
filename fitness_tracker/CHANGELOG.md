@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Virtual journeys, off until you turn them on in Settings: what you walk each day moves you along a real route, such as Warsaw to Lisbon (3,463 km), alone or together with your household. Ten routes with a map, milestones and an estimated arrival. The maps are part of the app, so nothing is loaded from other servers, and the download is about 5 MB larger. Map data: © OpenStreetMap contributors and Natural Earth.
+- Rest, sick and holiday days: mark one day or a period, also afterwards or up to a year ahead, and your streaks pause instead of ending. The household sees that a day was off, but not why. Can be switched off in Settings.
+- Miles and pounds: choose the units for distance and weight in Settings, each person for themselves. Inches for the waist come with pounds. Saved records do not change, so you can switch back at any time.
+- The guide names the iPhone sensors to choose for steps, distance and sleep.
+
 ## 0.7.0
 
 Everything new here is off until you turn it on in Settings, and each person decides for themselves. Settings has a new order: what you track comes first.

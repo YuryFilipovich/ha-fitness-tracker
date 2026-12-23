@@ -32,6 +32,8 @@ The people and numbers in the pictures are invented.
 
 It works on a phone and on a PC, in a dark and a light look that follows your device.
 
+![A virtual journey: a marker on the map near Kraków, the distance walked together and the next milestone](docs/images/pc-journey.png)
+
 | Progress | Together |
 | --- | --- |
 | ![Progress: the step goal against an even pace, the streak and a calendar of active days](docs/images/pc-progress.png) | ![Together: an invitation, a shared target and a challenge between two people](docs/images/pc-together.png) |
