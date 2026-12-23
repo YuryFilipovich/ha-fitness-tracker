@@ -7,6 +7,8 @@ import (
 	"math"
 	"slices"
 	"time"
+
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 )
 
 const (
@@ -82,7 +84,7 @@ func stepsOf(ctx context.Context, db *sql.DB, person int64, today string) (steps
 		if err := rows.Scan(&d.date, &d.steps, &d.km); err != nil {
 			return steps{}, err
 		}
-		oldest := addDays(d.date, -stepDays)
+		oldest := day.Add(d.date, -stepDays)
 		recent = slices.DeleteFunc(append(recent, d), func(old both) bool { return old.date <= oldest })
 		if len(recent) < measureDays {
 			continue
@@ -91,7 +93,7 @@ func stepsOf(ctx context.Context, db *sql.DB, person int64, today string) (steps
 		for _, r := range recent {
 			count, km = count+r.steps, km+r.km
 		}
-		s.list = append(s.list, stepFrom{addDays(d.date, 1), math.Round(km * 1e6 / count)})
+		s.list = append(s.list, stepFrom{day.Add(d.date, 1), math.Round(km * 1e6 / count)})
 	}
 	if s.list == nil {
 		s = steps{"assumed", []stepFrom{{"", assumedStep}}}
@@ -103,7 +105,7 @@ func stepsOf(ctx context.Context, db *sql.DB, person int64, today string) (steps
 func stepUsed(ctx context.Context, db *sql.DB, person int64, today string) (used bool, err error) {
 	err = db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM daily_totals
 		WHERE person_id = ? AND date > ? AND date <= ? AND distance_km IS NULL AND steps > 0)`,
-		person, addDays(today, -stepDays), today).Scan(&used)
+		person, day.Add(today, -stepDays), today).Scan(&used)
 	return used, err
 }
 
@@ -257,7 +259,7 @@ func firstWalk(ctx context.Context, db *sql.DB, person int64) (string, error) {
 // usual is a person's average distance per day in the last 28 finished days, or
 // since the first day they walked if that is later.
 func usual(days map[string]float64, first, today string) float64 {
-	from, sum := max(first, addDays(today, -usualDays)), 0.0
+	from, sum := max(first, day.Add(today, -usualDays)), 0.0
 	for date, metres := range days {
 		if date >= from && date < today {
 			sum += metres
@@ -267,11 +269,6 @@ func usual(days map[string]float64, first, today string) float64 {
 		return 0
 	}
 	return sum / float64(daysBetween(from, today))
-}
-
-func addDays(date string, n int) string {
-	t, _ := time.Parse(time.DateOnly, date)
-	return t.AddDate(0, 0, n).Format(time.DateOnly)
 }
 
 func daysBetween(from, to string) int {

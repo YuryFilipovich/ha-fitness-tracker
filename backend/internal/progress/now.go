@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"time"
+
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 )
 
 // Now is where a person stands today, for sensors and reminders. It is worked out
@@ -18,7 +20,7 @@ type Now struct {
 
 // Today returns where a person stands at a moment.
 func Today(ctx context.Context, db *sql.DB, person int64, now time.Time) (*Now, error) {
-	date := today(now)
+	date := day.Of(now)
 	year, err := strconv.Atoi(date[:4])
 	if err != nil {
 		return nil, err
@@ -56,7 +58,7 @@ func StreakOn(ctx context.Context, db *sql.DB, person int64, date, today string)
 // streakBefore reads back from a date until the streak that reaches it is complete.
 func streakBefore(ctx context.Context, db *sql.DB, person int64, date, today string) ([]Day, Streak, error) {
 	for span := 60; ; span *= 4 {
-		days, err := Load(ctx, db, person, addDays(date, 1-span), date)
+		days, err := Load(ctx, db, person, day.Add(date, 1-span), date)
 		if err != nil {
 			return nil, Streak{}, err
 		}

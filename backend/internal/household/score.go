@@ -7,8 +7,7 @@
 package household
 
 import (
-	"time"
-
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 )
 
@@ -43,7 +42,7 @@ func (r record) between(from, to string) []progress.Day {
 // were recorded.
 func (r record) usual(before string) float64 {
 	var sum, n int64
-	for _, d := range r.between(addDays(before, -usualDays), addDays(before, -1)) {
+	for _, d := range r.between(day.Add(before, -usualDays), day.Add(before, -1)) {
 		if d.Steps != nil {
 			sum += *d.Steps
 			n++
@@ -113,23 +112,14 @@ func one(yes bool) float64 {
 	return 0
 }
 
-func addDays(date string, n int) string {
-	t, err := time.Parse(time.DateOnly, date)
-	if err != nil {
-		return date
-	}
-	return t.AddDate(0, 0, n).Format(time.DateOnly)
-}
-
 // period is a stretch of time people are compared over.
 type period struct{ ID, From, To string }
 
 func periods(today string) []period {
-	t, _ := time.Parse(time.DateOnly, today)
-	monday := addDays(today, -(int(t.Weekday())+6)%7)
+	monday := day.Monday(today)
 	return []period{
 		{"week", monday, today},
-		{"last_week", addDays(monday, -7), addDays(monday, -1)},
+		{"last_week", day.Add(monday, -7), day.Add(monday, -1)},
 		{"month", today[:8] + "01", today},
 	}
 }

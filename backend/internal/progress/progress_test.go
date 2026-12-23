@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 )
 
@@ -66,7 +67,7 @@ func TestFindStreak(t *testing.T) {
 	} {
 		var days []Day
 		for i, r := range c.days {
-			d := Day{Date: addDays("2027-03-01", i)}
+			d := Day{Date: day.Add("2027-03-01", i)}
 			d.Off = r == 'o' || r == 'X'
 			if r == 'x' || r == 'X' {
 				d.Amounts = map[int64]int64{1: 10}

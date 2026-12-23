@@ -70,7 +70,7 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 			return
 		}
 		date := r.PathValue("date")
-		if !day.Valid(date) || date > today(now()) {
+		if !day.Valid(date) || date > day.Of(now()) {
 			web.Error(w, http.StatusBadRequest, "The date must look like 2027-03-02 and not be in the future.")
 			return
 		}
@@ -86,7 +86,7 @@ func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 		if !ok {
 			return
 		}
-		a, err := build(r.Context(), db, id, today(now()))
+		a, err := build(r.Context(), db, id, day.Of(now()))
 		if err != nil {
 			web.ServerError(w, err)
 			return
@@ -101,7 +101,7 @@ func build(ctx context.Context, db *sql.DB, person int64, today string) (*answer
 	if a.First, err = FirstDate(ctx, db, person); err != nil {
 		return nil, err
 	}
-	shownFrom := min(today[:4]+"-01-01", addDays(today, 1-historyDays))
+	shownFrom := min(today[:4]+"-01-01", day.Add(today, 1-historyDays))
 	from := shownFrom
 	if a.First != "" {
 		from = min(from, a.First)

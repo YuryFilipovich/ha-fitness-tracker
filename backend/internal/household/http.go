@@ -160,7 +160,7 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 	for _, c := range a.Challenges {
 		from = min(from, c.From)
 	}
-	from = addDays(from, -usualDays)
+	from = day.Add(from, -usualDays)
 	records := map[int64]record{}
 	for _, m := range members {
 		days, err := progress.Load(ctx, h.db, m.ID, from, today)
@@ -333,7 +333,7 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 		problem = "A challenge can start today at the earliest."
 	case in.To < in.From:
 		problem = "The last day is before the first day."
-	case in.To > addDays(in.From, maxChallengeDays-1):
+	case in.To > day.Add(in.From, maxChallengeDays-1):
 		problem = "A challenge can last up to a year."
 	case len(in.People) == 0:
 		problem = "Choose at least one other person."

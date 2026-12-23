@@ -41,3 +41,21 @@ func Valid(s string) bool {
 	_, err := time.Parse(time.DateOnly, s)
 	return err == nil && s >= First
 }
+
+// Add moves a date by whole calendar days. A text that is no date stays as it is.
+func Add(date string, n int) string {
+	t, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return date
+	}
+	return t.AddDate(0, 0, n).Format(time.DateOnly)
+}
+
+// Monday returns the first day of the week that a date is in.
+func Monday(date string) string {
+	t, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return date
+	}
+	return t.AddDate(0, 0, -(int(t.Weekday())+6)%7).Format(time.DateOnly)
+}

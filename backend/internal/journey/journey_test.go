@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 )
@@ -138,7 +139,7 @@ func TestStep(t *testing.T) {
 		t.Error(got)
 	}
 	for i := range 6 {
-		a.day(1, addDays("2027-03-01", i), 10000, 7.8)
+		a.day(1, day.Add("2027-03-01", i), 10000, 7.8)
 	}
 	a.day(1, "2027-03-08", 1000, 60.0) // a drive
 	a.day(1, "2027-03-09", 8000, nil)
@@ -162,11 +163,11 @@ func TestOldDaysKeepTheirStep(t *testing.T) {
 	a := newApp(t)
 	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
 	for i := range 7 {
-		a.day(1, addDays("2027-01-01", i), 10000, 8.0)
+		a.day(1, day.Add("2027-01-01", i), 10000, 8.0)
 	}
 	a.day(1, "2026-12-20", 1000, nil) // before the first length: the nearest one there is
 	for i := range 15 {
-		a.day(1, addDays("2027-01-08", i), 10000, nil)
+		a.day(1, day.Add("2027-01-08", i), 10000, nil)
 	}
 	a.today = "2027-01-22"
 	from := func(date string) string { return strings.Replace(start, "2027-03-08", date, 1) }
@@ -175,7 +176,7 @@ func TestOldDaysKeepTheirStep(t *testing.T) {
 	}
 	// Shorter steps later, and then more than 90 days without any distance.
 	for i := range 20 {
-		a.day(1, addDays("2027-02-01", i), 10000, 6.0)
+		a.day(1, day.Add("2027-02-01", i), 10000, 6.0)
 	}
 	for _, a.today = range []string{"2027-03-10", "2027-09-01"} {
 		if j := a.ok("anna", "GET", "1/journeys", "").Journeys[0]; j.State != "finished" || *j.Finished != "2027-01-22" {
@@ -230,7 +231,7 @@ func TestSoloJourney(t *testing.T) {
 	}
 	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
 	for i := range 28 {
-		a.day(1, addDays("2027-02-10", i), 10000, 10.0)
+		a.day(1, day.Add("2027-02-10", i), 10000, 10.0)
 	}
 	got := a.ok("anna", "POST", "1/journeys", start)
 	if got.Usual != 10000 || len(got.Journeys) != 1 || got.Journeys[0].Usual != 10000 {
@@ -255,7 +256,7 @@ func TestSoloJourney(t *testing.T) {
 	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
 	a.today = "2027-04-30"
 	for i := range 60 {
-		a.day(1, addDays("2027-03-01", i), 10000, 10.0)
+		a.day(1, day.Add("2027-03-01", i), 10000, 10.0)
 	}
 	got = a.ok("anna", "GET", "1/journeys", "")
 	if j := got.Journeys[0]; j.State != "finished" || *j.Finished != "2027-03-19" || j.Metres != Routes[0].Length || j.Arrival != nil ||
@@ -274,7 +275,7 @@ func TestSharedJourney(t *testing.T) {
 	a := newApp(t)
 	for _, p := range []int{1, 2} {
 		for i := range 15 {
-			a.day(p, addDays("2027-03-01", i), 1000, 1.0*float64(p))
+			a.day(p, day.Add("2027-03-01", i), 1000, 1.0*float64(p))
 		}
 	}
 	const shared = `{"key":"s","route":"krakow-zakopane","kind":"household","from":"2027-03-10","people":[2]}`
@@ -371,8 +372,8 @@ func TestCompletedBy(t *testing.T) {
 	}
 	a.today = "2027-04-30"
 	for i := range 40 {
-		a.day(1, addDays("2027-03-08", i), 10000, 10.0)
-		a.day(2, addDays("2027-03-08", i), 5000, 5.0)
+		a.day(1, day.Add("2027-03-08", i), 10000, 10.0)
+		a.day(2, day.Add("2027-03-08", i), 5000, 5.0)
 	}
 	for person, login := range map[int64]string{1: "anna", 2: "ben"} {
 		want := []string{}
@@ -427,7 +428,7 @@ func TestArrivalBeforeTheStart(t *testing.T) {
 	a := newApp(t)
 	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
 	for i := range 28 {
-		a.day(1, addDays("2027-02-10", i), 10000, 10.0)
+		a.day(1, day.Add("2027-02-10", i), 10000, 10.0)
 	}
 	// 115.6 km at 10 km a day take twelve days: the 20th to the 31st.
 	j := a.ok("anna", "POST", "1/journeys", strings.Replace(start, "03-08", "03-20", 1)).Journeys[0]
@@ -437,7 +438,7 @@ func TestArrivalBeforeTheStart(t *testing.T) {
 	// Reaching the first day changes nothing.
 	a.today = "2027-03-20"
 	for i := range 10 {
-		a.day(1, addDays("2027-03-10", i), 10000, 10.0)
+		a.day(1, day.Add("2027-03-10", i), 10000, 10.0)
 	}
 	if j = a.ok("anna", "GET", "1/journeys", "").Journeys[0]; j.State != "walking" || *j.Arrival != "2027-03-31" {
 		t.Errorf("%+v %v", j, *j.Arrival)
@@ -449,7 +450,7 @@ func TestSooner(t *testing.T) {
 	a := newApp(t)
 	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
 	for i := range 28 {
-		a.day(1, addDays("2027-02-10", i), 10000, 10.0)
+		a.day(1, day.Add("2027-02-10", i), 10000, 10.0)
 	}
 	get := func(km float64) journey {
 		t.Helper()
@@ -478,7 +479,7 @@ func TestUsualPace(t *testing.T) {
 	a := newApp(t)
 	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
 	for i := range 7 {
-		a.day(1, addDays("2027-03-03", i), 10000, 10.0)
+		a.day(1, day.Add("2027-03-03", i), 10000, 10.0)
 	}
 	if got := a.ok("anna", "GET", "1/journeys", "").Usual; got != 10000 {
 		t.Errorf("since the first record: %v", got)

@@ -104,7 +104,7 @@ func decide(m Metric, r Reading, prev *Previous, started, now time.Time) decisio
 		if prev == nil {
 			return decision{action: remember, day: today, at: at}
 		}
-		return decision{action: save, day: addDays(today, -1), highest: true, at: at}
+		return decision{action: save, day: day.Add(today, -1), highest: true, at: at}
 	}
 	return decision{action: save, day: today, highest: true, at: at}
 }
@@ -128,7 +128,7 @@ func decideSleep(minutes float64, at, now time.Time) decision {
 		bedtime = atHour(at, 0, earliestBedtimeHour)
 		clearAt = atHour(at, 1, sleepUnclearUntilHour)
 	case hour < sleepUnclearUntilHour:
-		lastNight = addDays(day.Of(at), -1)
+		lastNight = day.Add(day.Of(at), -1)
 		bedtime = atHour(at, -1, earliestBedtimeHour)
 		clearAt = atHour(at, 0, sleepUnclearUntilHour)
 	default:
@@ -144,20 +144,11 @@ func decideSleep(minutes float64, at, now time.Time) decision {
 	if now.Before(clearAt) {
 		return decision{action: wait, waiting: WaitingNight}
 	}
-	return decision{action: save, day: addDays(lastNight, 1), at: at}
+	return decision{action: save, day: day.Add(lastNight, 1), at: at}
 }
 
 // atHour is the given local hour, offset by whole calendar days from t's date.
 func atHour(t time.Time, days, hour int) time.Time {
 	y, m, d := t.In(day.Location).Date()
 	return time.Date(y, m, d+days, hour, 0, 0, 0, day.Location)
-}
-
-// addDays moves a valid YYYY-MM-DD date by whole calendar days.
-func addDays(date string, n int) string {
-	t, err := time.Parse(time.DateOnly, date)
-	if err != nil {
-		return date
-	}
-	return t.AddDate(0, 0, n).Format(time.DateOnly)
 }

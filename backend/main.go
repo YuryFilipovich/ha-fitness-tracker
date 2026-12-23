@@ -35,6 +35,7 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/running"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/styles"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/unchanged"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/wrapped"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/ui"
@@ -69,6 +70,11 @@ func run() error {
 		return err
 	}
 	defer db.Close()
+	changes, err := store.Watch(db)
+	if err != nil {
+		return err
+	}
+	defer changes.Close()
 	client := ha.New(env("FITNESS_HA_URL", ha.DefaultURL), os.Getenv("SUPERVISOR_TOKEN"))
 
 	mux := http.NewServeMux()
@@ -97,9 +103,10 @@ func run() error {
 	})
 	mux.Handle("/", static(ui.Files()))
 
+	today := func() string { return day.Of(time.Now()) }
 	srv := &http.Server{
 		Addr:              env("FITNESS_LISTEN", ":8099"),
-		Handler:           ingress.Guard(allowed, mux),
+		Handler:           ingress.Guard(allowed, unchanged.Skip(changes.Version, today, mux)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
@@ -148,7 +155,6 @@ func static(files fs.FS) http.Handler {
 		} else {
 			w.Header().Set("Cache-Control", "no-cache")
 		}
-		w.Header().Set("X-Content-Type-Options", "nosniff")
 		server.ServeHTTP(w, r)
 	})
 }

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/journey"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
@@ -43,7 +44,7 @@ func newApp(t *testing.T) *app {
 	// Until 7 March Anna walks 10,000 a day and Ben 4,000. This week Anna walks
 	// as usual and Ben half as much again. Today has just begun.
 	for i := range 40 {
-		date := addDays("2027-03-10", -i)
+		date := day.Add("2027-03-10", -i)
 		anna, ben := 10000, 4000
 		if date >= "2027-03-08" {
 			ben = 6000

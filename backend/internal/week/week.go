@@ -53,22 +53,14 @@ func (s *Summary) Empty() bool {
 	return s.Steps == nil && s.DistanceKm == nil && s.SleepMin == nil && s.ExerciseDays == 0
 }
 
-func addDays(date string, n int) string {
-	t, err := time.Parse(time.DateOnly, date)
-	if err != nil {
-		return date
-	}
-	return t.AddDate(0, 0, n).Format(time.DateOnly)
-}
-
 // Build sums up the week that starts on monday, as far as it has passed today.
 func Build(ctx context.Context, db *sql.DB, person int64, monday, today string) (*Summary, error) {
-	s := &Summary{From: monday, To: addDays(monday, 6), Days: []Day{}, Exercises: []Exercise{}, Goals: []goals.Goal{}}
+	s := &Summary{From: monday, To: day.Add(monday, 6), Days: []Day{}, Exercises: []Exercise{}, Goals: []goals.Goal{}}
 	last := min(s.To, today)
 	if last < monday {
 		return s, nil
 	}
-	both, err := progress.Load(ctx, db, person, addDays(monday, -7), last)
+	both, err := progress.Load(ctx, db, person, day.Add(monday, -7), last)
 	if err != nil {
 		return nil, err
 	}
@@ -177,9 +169,9 @@ func add[T int64 | float64](sum **T, n T) {
 // Sunday at the chosen time (HH:MM), the last one before that.
 func Ready(now time.Time, at string) string {
 	now = now.In(day.Location)
-	monday := goals.Monday(now.Format(time.DateOnly))
+	monday := day.Monday(now.Format(time.DateOnly))
 	if now.Weekday() == time.Sunday && now.Format("15:04") >= at {
 		return monday
 	}
-	return addDays(monday, -7)
+	return day.Add(monday, -7)
 }

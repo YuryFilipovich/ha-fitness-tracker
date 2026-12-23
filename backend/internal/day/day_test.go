@@ -46,3 +46,19 @@ func TestUse(t *testing.T) {
 		t.Errorf("an unknown zone gave %v and %v", Location, err)
 	}
 }
+
+func TestAddAndMonday(t *testing.T) {
+	for _, x := range []struct{ got, want string }{
+		{Add("2027-12-31", 1), "2028-01-01"},
+		{Add("2028-03-01", -1), "2028-02-29"},
+		{Add("2027-03-28", 1), "2027-03-29"}, // the clocks change
+		{Add("", 1), ""},
+		{Monday("2027-01-01"), "2026-12-28"},
+		{Monday("2027-01-04"), "2027-01-04"},
+		{Monday("2027-01-10"), "2027-01-04"}, // a Sunday
+	} {
+		if x.got != x.want {
+			t.Errorf("got %q, want %q", x.got, x.want)
+		}
+	}
+}

@@ -27,15 +27,18 @@ type User struct {
 type userKey struct{}
 
 // Guard refuses requests that do not come from allowed, refuses writes started
-// by another website, and stores the user in the request context.
+// by another website, and stores the user in the request context. Another port of the
+// same machine counts as another website too.
 func Guard(allowed netip.Addr, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		peer, err := netip.ParseAddrPort(r.RemoteAddr)
 		if err != nil || peer.Addr().Unmap() != allowed {
 			web.Error(w, http.StatusForbidden, "Open this app from Home Assistant.")
 			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		site := r.Header.Get("Sec-Fetch-Site") // older browsers send none
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && (site == "cross-site" || site == "same-site") {
 			web.Error(w, http.StatusForbidden, "Requests from other websites are not accepted.")
 			return
 		}

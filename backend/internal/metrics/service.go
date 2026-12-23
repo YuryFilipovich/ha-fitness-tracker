@@ -85,6 +85,11 @@ func (s *Service) Poll(ctx context.Context) error {
 			s.setStatus(sn, Status{Condition: NoValue})
 			continue
 		}
+		// Saved, it would stay a record forever, because the highest value of a day counts.
+		if r.Value > most[sn.metric] {
+			s.setStatus(sn, Status{Condition: TooHigh})
+			continue
+		}
 		if err := s.handle(ctx, sn, r, started); err != nil {
 			errs = append(errs, fmt.Errorf("%s of person %d: %w", sn.metric, sn.personID, err))
 		}
@@ -119,6 +124,8 @@ func (s *Service) sensors(ctx context.Context) ([]sensor, error) {
 	}
 	return out, rows.Err()
 }
+
+var most = map[Metric]float64{Steps: MaxSteps, Distance: MaxKm, Sleep: MaxSleepMin}
 
 var autoColumn = map[Metric]string{
 	Steps:    "steps_auto",

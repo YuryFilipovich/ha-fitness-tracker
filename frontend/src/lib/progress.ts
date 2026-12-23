@@ -51,7 +51,7 @@ export type Progress = {
 
 /** What became of the latest reading of a sensor. */
 export type SensorStatus = {
-  condition: 'unread' | 'saved' | 'waiting_restart' | 'waiting_night' | 'no_value' | 'unreachable'
+  condition: 'unread' | 'saved' | 'waiting_restart' | 'waiting_night' | 'no_value' | 'too_high' | 'unreachable'
   value: number | null
   day: string
 }

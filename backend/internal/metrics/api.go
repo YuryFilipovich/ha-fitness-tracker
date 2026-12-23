@@ -18,9 +18,10 @@ const (
 	defaultDays = 14
 	maxDays     = 366
 
-	maxSteps    = 200000
-	maxKm       = 300
-	maxSleepMin = 24 * 60
+	// The most that a day can hold, whether typed, read from a sensor or imported.
+	MaxSteps    = 200_000
+	MaxKm       = 300
+	MaxSleepMin = 24 * 60
 )
 
 // Day is one date with the values that count. Nil means nothing was recorded.
@@ -103,13 +104,13 @@ func (s *Service) listDays(w http.ResponseWriter, r *http.Request) {
 	}
 	from := r.URL.Query().Get("from")
 	if from == "" {
-		from = addDays(to, 1-defaultDays)
+		from = day.Add(to, 1-defaultDays)
 	}
 	if !day.Valid(from) {
 		web.Error(w, http.StatusBadRequest, "Dates must look like 2027-03-02.")
 		return
 	}
-	if from > to || addDays(from, maxDays-1) < to {
+	if from > to || day.Add(from, maxDays-1) < to {
 		web.Error(w, http.StatusBadRequest, "Choose between 1 and 366 days.")
 		return
 	}
@@ -151,7 +152,7 @@ func (s *Service) days(ctx context.Context, id int64, from, to string) ([]Day, e
 		return nil, err
 	}
 	var out []Day
-	for date := to; date >= from; date = addDays(date, -1) {
+	for date := to; date >= from; date = day.Add(date, -1) {
 		d := saved[date]
 		d.Date = date
 		out = append(out, d)
@@ -184,13 +185,13 @@ func (s *Service) putDay(w http.ResponseWriter, r *http.Request) {
 	case date == today && (c.Steps.sent || c.DistanceKm.sent):
 		web.Error(w, http.StatusBadRequest, "Steps and distance can only be corrected for past days.")
 		return
-	case !c.Steps.validWhole(maxSteps):
+	case !c.Steps.validWhole(MaxSteps):
 		web.Error(w, http.StatusBadRequest, "Steps must be a whole number from 0 to 200,000.")
 		return
-	case c.DistanceKm.value != nil && (*c.DistanceKm.value < 0 || *c.DistanceKm.value > maxKm):
+	case c.DistanceKm.value != nil && (*c.DistanceKm.value < 0 || *c.DistanceKm.value > MaxKm):
 		web.Error(w, http.StatusBadRequest, "Distance must be from 0 to 300 km (186 mi).")
 		return
-	case !c.SleepMin.validWhole(maxSleepMin):
+	case !c.SleepMin.validWhole(MaxSleepMin):
 		web.Error(w, http.StatusBadRequest, "Sleep must be from 0 to 24 hours.")
 		return
 	}

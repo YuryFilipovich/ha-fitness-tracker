@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/store"
 )
 
@@ -16,7 +17,7 @@ func TestMonday(t *testing.T) {
 	for date, want := range map[string]string{
 		"2027-03-01": "2027-03-01", "2027-03-07": "2027-03-01", "2027-03-08": "2027-03-08", "2027-01-01": "2026-12-28",
 	} {
-		if got := Monday(date); got != want {
+		if got := day.Monday(date); got != want {
 			t.Errorf("%s: %s", date, got)
 		}
 	}

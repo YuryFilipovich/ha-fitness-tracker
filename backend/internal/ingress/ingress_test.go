@@ -43,8 +43,10 @@ func TestGuard(t *testing.T) {
 	if got.Name != "login" {
 		t.Errorf("name without display name = %q", got.Name)
 	}
-	if code := call("POST", "172.30.32.2:1", map[string]string{"Sec-Fetch-Site": "cross-site"}); code != 403 {
-		t.Errorf("cross-site POST got %d", code)
+	for _, site := range []string{"cross-site", "same-site"} {
+		if code := call("POST", "172.30.32.2:1", map[string]string{"Sec-Fetch-Site": site}); code != 403 {
+			t.Errorf("%s POST got %d", site, code)
+		}
 	}
 	if code := call("POST", "172.30.32.2:1", map[string]string{"Sec-Fetch-Site": "same-origin"}); code != 200 {
 		t.Errorf("same-origin POST got %d", code)

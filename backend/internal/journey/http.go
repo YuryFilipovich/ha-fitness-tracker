@@ -178,10 +178,10 @@ func (h handler) build(r *http.Request, person int64, hidden bool) (*answer, err
 		return nil, err
 	}
 	// Everyone's days are read once, from the earliest day any journey needs.
-	since := map[int64]string{person: addDays(today, -usualDays)}
+	since := map[int64]string{person: day.Add(today, -usualDays)}
 	for _, list := range spans {
 		for _, s := range list {
-			from := min(s.From, addDays(today, -usualDays))
+			from := min(s.From, day.Add(today, -usualDays))
 			if old, ok := since[s.Person]; !ok || from < old {
 				since[s.Person] = from
 			}
@@ -267,7 +267,7 @@ func (h handler) build(r *http.Request, person int64, hidden bool) (*answer, err
 			// as a whole usual day, or the first day.
 			left := route.Length - (c.Total - c.Today)
 			after := int(math.Ceil(math.Max(left-math.Max(j.Usual, c.Today), 0) / j.Usual))
-			arrival := addDays(max(today, j.From), after)
+			arrival := day.Add(max(today, j.From), after)
 			j.Arrival = &arrival
 			if after > 0 && today >= j.From {
 				j.Sooner = math.Ceil(left - float64(after-1)*j.Usual - c.Today)
@@ -433,7 +433,7 @@ func (h handler) create(w http.ResponseWriter, r *http.Request) {
 		problem = "Choose whether you walk alone, together or in a race."
 	case !day.Valid(in.From):
 		problem = "Choose the first day."
-	case in.From > addDays(a.Today, 366):
+	case in.From > day.Add(a.Today, 366):
 		problem = "A journey can start up to a year from now."
 	case in.Kind == "solo" && len(in.People) > 0:
 		problem = "Only a shared journey has other people."

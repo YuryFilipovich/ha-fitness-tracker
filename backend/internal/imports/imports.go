@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	measured "github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/metrics"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
@@ -35,9 +36,9 @@ type metric struct {
 }
 
 var metrics = []metric{
-	{"steps", "steps_auto", "steps_manual", 200_000, true, func(d Day) *float64 { return d.Steps }},
-	{"distance", "distance_km_auto", "distance_km_manual", 300, false, func(d Day) *float64 { return d.DistanceKm }},
-	{"sleep", "sleep_min_auto", "sleep_min_manual", 24 * 60, true, func(d Day) *float64 { return d.SleepMin }},
+	{"steps", "steps_auto", "steps_manual", measured.MaxSteps, true, func(d Day) *float64 { return d.Steps }},
+	{"distance", "distance_km_auto", "distance_km_manual", measured.MaxKm, false, func(d Day) *float64 { return d.DistanceKm }},
+	{"sleep", "sleep_min_auto", "sleep_min_manual", measured.MaxSleepMin, true, func(d Day) *float64 { return d.SleepMin }},
 }
 
 // Day is one date from the file. Nil means that the file has no value.

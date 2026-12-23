@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
-	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
@@ -328,8 +327,8 @@ func (s *Service) weeklyOf(ctx context.Context, person int64) (*weekly, error) {
 	if err != nil || first == "" {
 		return out, err
 	}
-	if ready := week.Ready(s.now(), out.ReadyAt); ready >= goals.Monday(first) {
-		out.Ready, out.First, out.Seen = ready, goals.Monday(first), seen >= ready
+	if ready := week.Ready(s.now(), out.ReadyAt); ready >= day.Monday(first) {
+		out.Ready, out.First, out.Seen = ready, day.Monday(first), seen >= ready
 	}
 	return out, nil
 }
@@ -413,7 +412,7 @@ func (s *Service) getWeek(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	monday, today := r.PathValue("monday"), day.Of(s.now())
-	if !day.Valid(monday) || goals.Monday(monday) != monday || monday > today {
+	if !day.Valid(monday) || day.Monday(monday) != monday || monday > today {
 		web.Error(w, http.StatusBadRequest, fmt.Sprintf("%q is not the Monday of a week so far.", monday))
 		return
 	}

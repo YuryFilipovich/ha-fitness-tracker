@@ -35,6 +35,8 @@
         return `Your phone reports ${hours(status.value ?? 0)} so far. It is saved once the night is over.`
       case 'no_value':
         return 'The sleep sensor has no value right now. Check it in Settings.'
+      case 'too_high':
+        return 'The sleep sensor shows more than 24 hours, so it is not saved. Choose another one in Settings.'
       case 'unreachable':
         return 'Home Assistant does not answer right now.'
       case 'unread':

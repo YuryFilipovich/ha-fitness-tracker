@@ -315,13 +315,3 @@ func DistanceOf(d Day) float64 {
 func AmountOf(exercise int64) func(Day) float64 {
 	return func(d Day) float64 { return float64(d.Amounts[exercise]) }
 }
-
-func addDays(date string, n int) string {
-	t, err := time.Parse(time.DateOnly, date)
-	if err != nil {
-		return date
-	}
-	return t.AddDate(0, 0, n).Format(time.DateOnly)
-}
-
-func today(now time.Time) string { return day.Of(now) }

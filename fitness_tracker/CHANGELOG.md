@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.3
+
+A check of the whole server and its database for logic, speed and security. No saved record changes.
+
+- While the app is open and nothing new was saved, the server no longer goes through all your records every minute.
+- Fixed: a sensor that reports an impossible number, such as millions of steps in a day, could leave a record that no real day can beat, or stop the pages from loading. Steps above 200,000, distances above 300 km and nights above 24 hours are now left out, and Today says so when the value is missing for that reason.
+- A website on another port of the same machine can no longer change anything in the app through your browser.
+- Closing a page while it loads no longer leaves an error in the log.
+
 ## 0.11.2
 
 A check of every screen for speed, memory, unused code and requests. No saved record changes.

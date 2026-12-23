@@ -21,6 +21,8 @@ const (
 	WaitingNight Condition = "waiting_night"
 	// NoValue: the sensor is missing, unavailable or not a number in a known unit.
 	NoValue Condition = "no_value"
+	// TooHigh: more than anyone can reach in a day, such as a sensor that counts for life.
+	TooHigh Condition = "too_high"
 	// Unreachable: Home Assistant did not answer.
 	Unreachable Condition = "unreachable"
 )

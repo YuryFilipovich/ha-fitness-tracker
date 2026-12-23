@@ -26,6 +26,7 @@
   const missing = $derived.by(() => {
     if (!isToday) return 'No steps saved for this day.'
     if (status?.condition === 'no_value') return 'The steps sensor has no value right now.'
+    if (status?.condition === 'too_high') return 'The steps sensor shows more than fits in one day, so it is not saved. Choose another one in Settings.'
     if (status?.condition === 'unreachable') return 'Home Assistant does not answer right now.'
     if (status?.condition === 'waiting_restart') return 'Waiting for your phone to sync since Home Assistant restarted.'
     return 'No steps received today yet.'

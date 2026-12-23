@@ -3,7 +3,6 @@ package wrapped
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -38,30 +37,20 @@ type response struct {
 
 // Register adds the year summary.
 //
-//	GET /api/people/{person_id}/wrapped?year=2027
+//	GET /api/people/{person}/wrapped?year=2027
 //
 // A year can be asked for from 15 December on. Without a year it answers for the
 // latest one that is available.
 func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	h := handler{db, now}
-	mux.HandleFunc("GET /api/people/{person_id}/wrapped", h.get)
+	mux.HandleFunc("GET /api/people/{person}/wrapped", h.get)
 }
 
 func (h handler) get(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("person_id"), 10, 64)
-	if err == nil {
-		err = h.db.QueryRowContext(r.Context(), `SELECT id FROM people WHERE id = ?`, id).Scan(&id)
-	}
-	var notNumber *strconv.NumError
-	if errors.Is(err, sql.ErrNoRows) || errors.As(err, &notNumber) {
-		web.Error(w, http.StatusNotFound, "This person does not exist.")
+	id, ok := people.FromPath(w, r, h.db)
+	if !ok {
 		return
 	}
-	if err != nil {
-		web.ServerError(w, err)
-		return
-	}
-
 	now := h.now().In(day.Location)
 	answer := response{Years: []int{}}
 	latest := now.Year()
@@ -77,6 +66,7 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 	}
 	year := latest
 	if q := r.URL.Query().Get("year"); q != "" {
+		var err error
 		if year, err = strconv.Atoi(q); err != nil || !slices.Contains(answer.Years, year) {
 			web.Error(w, http.StatusBadRequest, "There is no Wrapped for this year.")
 			return

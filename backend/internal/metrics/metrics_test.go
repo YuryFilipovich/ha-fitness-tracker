@@ -512,3 +512,42 @@ func TestTodayOnlyTakesSleep(t *testing.T) {
 	w.put("2027-03-03", `{"sleep_min":400}`, 400)
 	w.put("2027-03-02", `{"sleep_min":400}`, 200)
 }
+
+// A sensor that counts for life, or a broken one, must not leave a record that no real
+// day can beat. A number beyond any integer even stopped every page from loading.
+func TestImpossibleReadingsAreNotSaved(t *testing.T) {
+	w := newWorld(t)
+	for id, states := range map[string][]string{
+		stepsID: {"200001", "5000000", "1e300"}, distanceID: {"301"}, sleepID: {"1441"},
+	} {
+		for _, state := range states {
+			w.now = at("2027-03-02 12:00")
+			when := w.now.Format(time.RFC3339)
+			w.ha.sensors = map[string]sensorState{id: {State: state, Unit: units[id], Changed: when, Reported: when}}
+			if err := w.s.Poll(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			var rows int
+			if err := w.db.QueryRow(`SELECT (SELECT COUNT(*) FROM daily_metrics) + (SELECT COUNT(*) FROM sensor_readings)`).Scan(&rows); err != nil || rows != 0 {
+				t.Errorf("%s = %s was saved, %v", id, state, err)
+			}
+			answer := httptest.NewRecorder()
+			w.mux.ServeHTTP(answer, httptest.NewRequest("GET", "/api/people/1/sensor-status", nil))
+			if !strings.Contains(answer.Body.String(), `"too_high"`) {
+				t.Errorf("%s = %s: %s", id, state, answer.Body)
+			}
+		}
+	}
+	// The next good value is saved as if nothing had happened.
+	when := at("2027-03-02 12:05").Format(time.RFC3339)
+	w.now = at("2027-03-02 12:05")
+	w.ha.sensors = map[string]sensorState{stepsID: {State: "6000", Unit: "steps", Changed: when, Reported: when}}
+	if err := w.s.Poll(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	var date string
+	var steps int
+	if err := w.db.QueryRow(`SELECT date, steps FROM daily_totals`).Scan(&date, &steps); err != nil || date != "2027-03-02" || steps != 6000 {
+		t.Errorf("%s: %d, %v", date, steps, err)
+	}
+}

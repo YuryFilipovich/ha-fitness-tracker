@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
-	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/goals"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
@@ -91,7 +90,7 @@ func (s *Service) remindPerson(ctx context.Context, r reminder, now time.Time) e
 	}
 
 	if summaryDue {
-		sum, err := week.Build(ctx, s.db, r.person, goals.Monday(date), date)
+		sum, err := week.Build(ctx, s.db, r.person, day.Monday(date), date)
 		if err != nil {
 			return err
 		}

@@ -3,7 +3,9 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"log"
@@ -74,8 +76,12 @@ func Error(w http.ResponseWriter, status int, msg string) {
 	JSON(w, status, map[string]string{"error": msg})
 }
 
-// ServerError logs err and answers with a general message.
+// ServerError logs err and answers with a general message. A page that was closed or moved
+// on before its answer was ready is no error, and nobody is left to answer.
 func ServerError(w http.ResponseWriter, err error) {
+	if errors.Is(err, context.Canceled) {
+		return
+	}
 	log.Printf("server error: %v", err)
 	Error(w, http.StatusInternalServerError, "Something went wrong. The app log has the details.")
 }

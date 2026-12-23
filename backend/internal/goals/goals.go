@@ -33,15 +33,6 @@ type Goal struct {
 	Done       int64  `json:"done"`
 }
 
-// Monday returns the first day of the week that date is in.
-func Monday(date string) string {
-	t, err := time.Parse(time.DateOnly, date)
-	if err != nil {
-		return date
-	}
-	return t.AddDate(0, 0, -(int(t.Weekday())+6)%7).Format(time.DateOnly)
-}
-
 // Week returns a person's goals in their own order of exercises, with what was done
 // from Monday up to and including date. It is empty when the person has weekly goals
 // switched off. Goals of exercises that the person hides are left out.
@@ -55,7 +46,7 @@ func Week(ctx context.Context, db *sql.DB, person int64, date string) ([]Goal, e
 		  JOIN exercises x ON x.id = g.exercise_id
 		  LEFT JOIN exercise_choices c ON c.exercise_id = x.id AND c.person_id = g.person_id
 		 WHERE w.person_id = ?1 AND ifnull(c.shown, NOT x.hidden)
-		 ORDER BY ifnull(c.position, x.position), x.id`, person, Monday(date), date)
+		 ORDER BY ifnull(c.position, x.position), x.id`, person, day.Monday(date), date)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +105,7 @@ func (a api) get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a api) answer(w http.ResponseWriter, r *http.Request, person int64, date string) {
-	res := answer{From: Monday(date), Date: date}
+	res := answer{From: day.Monday(date), Date: date}
 	err := a.db.QueryRowContext(r.Context(),
 		`SELECT EXISTS (SELECT 1 FROM weekly_goal_people WHERE person_id = ?)`, person).Scan(&res.On)
 	if err == nil {

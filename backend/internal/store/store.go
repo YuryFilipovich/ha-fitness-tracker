@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -30,6 +31,10 @@ func Open(path string) (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Opening the app asks for about ten things at once. Without this, all but two of
+	// their connections would be closed and opened again every time.
+	db.SetMaxIdleConns(8)
+	db.SetConnMaxIdleTime(5 * time.Minute)
 	files, err := fs.Sub(embedded, "migrations")
 	if err == nil {
 		err = migrate(db, files)

@@ -16,7 +16,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ingress"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/web"
 )
@@ -76,8 +75,9 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 	web.JSON(w, http.StatusOK, s)
 }
 
+// put refuses anyone but the person: nobody else may change how the app looks for them.
 func (h handler) put(w http.ResponseWriter, r *http.Request) {
-	person, ok := people.FromPath(w, r, h.db)
+	person, ok := people.Decider(w, r, h.db)
 	if !ok {
 		return
 	}
@@ -92,17 +92,6 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(in.CSS) > maxCSS {
 		web.Error(w, http.StatusBadRequest, "The CSS is too long. Up to 100 KB can be saved.")
-		return
-	}
-
-	// Nobody else may change how the app looks for a person with a login.
-	var owner sql.NullString
-	if err := h.db.QueryRowContext(r.Context(), `SELECT ha_user_id FROM people WHERE id = ?`, person).Scan(&owner); err != nil {
-		web.ServerError(w, err)
-		return
-	}
-	if user, _ := ingress.UserFrom(r.Context()); owner.Valid && owner.String != user.ID {
-		web.Error(w, http.StatusForbidden, "This profile belongs to another login.")
 		return
 	}
 
