@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.4
+
+The distances, milestones and arrivals of all three kinds of journeys were calculated again by a separate program and agree. These parts around them were wrong:
+
+- Fixed: the expected arrival of a journey that has not started yet was one day too late.
+- Fixed: the usual pace was too high for someone who had not walked for the first days of the last four weeks.
+- Fixed: someone who had finished a shared journey and then turned journeys off could not accept the next invitation.
+- Fixed: on days without a distance, a newly worked out length of your step also changed old days. That could move a marker back and even undo an arrival. Now each day keeps the length that was known then. A length you type still counts for all days.
+
 ## 0.9.3
 
 - Fixed: finding places and ways for your own route failed for everyone with a message about an unknown certificate. The published app had no list of trusted certificates.
