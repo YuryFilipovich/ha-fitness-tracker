@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.5
+
+A check with the times at which real iPhones send their data. Steps, distance and sleep were saved under the right days. No saved record changes.
+
+- The words inside the ring of steps no longer touch it, also with long words, high numbers and larger text.
+- "Last sync" under the steps is now the time when the phone last sent its steps. A phone can send its sleep again without them, which made old steps look fresh.
+- When the phone sends no sleep, Today says that it may have none recorded instead of pointing to Settings.
+
 ## 0.11.4
 
 A check of Progress, Journey and Island as they are shown, from the last days of 2026 to January 2028, against a separate calculation. The results of the server were right. No saved record changes.

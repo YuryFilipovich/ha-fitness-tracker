@@ -56,7 +56,8 @@ type answer struct {
 		Distance *Best `json:"distance"`
 	} `json:"records"`
 	Goal     *GoalStatus `json:"goal"`
-	LastSync *string     `json:"last_sync"`
+	// LastSync is when the phone last sent its steps. It can send its sleep without them.
+	LastSync *string `json:"last_sync"`
 }
 
 // Register adds the progress routes:
@@ -152,7 +153,7 @@ func build(ctx context.Context, db *sql.DB, person int64, today string) (*answer
 		a.Days[i] = toJSON(d)
 	}
 	if err := db.QueryRowContext(ctx,
-		`SELECT MAX(synced_at) FROM sensor_readings WHERE person_id = ?`, person).Scan(&a.LastSync); err != nil {
+		`SELECT MAX(synced_at) FROM sensor_readings WHERE person_id = ? AND metric = 'steps'`, person).Scan(&a.LastSync); err != nil {
 		return nil, err
 	}
 	a.Exercises, err = exercises(ctx, db, person, all, shown)

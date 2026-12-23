@@ -290,3 +290,24 @@ func TestReachedGoalAndSingleDay(t *testing.T) {
 	get("2028-06-01", "/2028-06-02", 400, &e)
 	get("2028-06-01", "/soon", 400, &e)
 }
+
+// A locked phone can send its sleep again without its steps.
+func TestLastSyncIsThatOfTheSteps(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`INSERT INTO people (id, name, colour) VALUES (1, 'A', '#fff');
+		INSERT INTO sensor_readings VALUES (1, 'steps', 'sensor.example_steps', 9000, '2027-03-01', '2027-03-01T21:40:00Z'),
+			(1, 'sleep', 'sensor.example_sleep', 430, '2027-03-01', '2027-03-01T23:05:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	Register(mux, db, func() time.Time { return time.Date(2027, 3, 2, 0, 10, 0, 0, day.Location) })
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/people/1/progress", nil))
+	if !strings.Contains(rec.Body.String(), `"last_sync":"2027-03-01T21:40:00Z"`) {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+}

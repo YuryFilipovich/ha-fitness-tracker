@@ -86,3 +86,36 @@ test('a past day takes "7,402" steps, and undo still works after loading more da
   const { days } = await (await request.get(`api/people/${id}/days?from=${ago(40)}&to=${ago(40)}`)).json()
   expect(days[0].steps).toBeNull()
 })
+
+test('the words inside the ring of steps never touch it', async ({ page, request }) => {
+  const person = await request.post('api/people', { data: { name: 'Ringo', colour: '#338ced', step_goal: 5_000_000 } })
+  const { id } = await person.json()
+  const { ago } = await idOf(request, 'Ringo')
+  await request.put(`api/people/${id}/days/${ago(1)}`, { data: { steps: 23_456 } })
+  await request.put(`api/people/${id}/days/${ago(3)}`, { data: { steps: 200_000 } })
+  await open(page, 'Ringo')
+  const dial = page.getByRole('region', { name: 'Steps', exact: true }).locator('.dial')
+  /** Pixels between the ring and the nearest corner of a line of text. */
+  const room = () =>
+    dial.evaluate((el) => {
+      const ring = el.querySelector('svg')!.getBoundingClientRect()
+      const [x, y] = [ring.left + ring.width / 2, ring.top + ring.height / 2]
+      const range = document.createRange()
+      const texts = [...el.querySelectorAll('.inside > *')].flatMap((part) => {
+        range.selectNodeContents(part)
+        return [...range.getClientRects()]
+      })
+      // The letters themselves are lower than their line.
+      const far = Math.max(...texts.flatMap((r) => [r.left, r.right].map((cx) => Math.hypot(cx - x, Math.abs((r.top + r.bottom) / 2 - y) + r.height / 4))))
+      return (ring.width / 200) * 79 - far
+    })
+  for (const [width, text] of [[320, 16], [390, 16], [390, 24], [390, 32], [700, 16], [1280, 16], [1280, 24]]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.evaluate((px) => (document.documentElement.style.fontSize = `${px}px`), text)
+    for (const [date, words] of [[ago(1), 'steps yesterday'], [ago(3), 'steps on']]) {
+      await page.getByLabel('Other day').fill(date)
+      await expect(dial).toContainText(words)
+      expect(await room(), `${words}, ${width} pixels wide, text of ${text}`).toBeGreaterThan(1)
+    }
+  }
+})

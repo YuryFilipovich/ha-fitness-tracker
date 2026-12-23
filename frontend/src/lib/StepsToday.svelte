@@ -61,7 +61,7 @@
         </svg>
       {/if}
       <div class="inside">
-        <strong>{steps === null ? (isToday ? '0' : '–') : whole(steps)}</strong>
+        <strong class={{ long: (steps ?? 0) >= 100_000 }}>{steps === null ? (isToday ? '0' : '–') : whole(steps)}</strong>
         <span class="muted">steps {when(day.date, today)}</span>
       </div>
     </div>
@@ -103,11 +103,13 @@
     place-items: center;
     width: min(100%, 230px);
     aspect-ratio: 1;
+    container-type: inline-size;
     margin: 0 auto;
   }
   .dial.plain {
     width: 100%;
     aspect-ratio: auto;
+    container-type: normal;
     padding: 1rem 0;
   }
   svg {
@@ -136,6 +138,20 @@
     line-height: 1.1;
     letter-spacing: -0.04em;
   }
+  /* Text inside the ring grows with the ring and not with the text size, so it always
+     fits. Longer words go on a second line. */
+  .dial:not(.plain) strong {
+    font-size: 19cqw;
+  }
+  .dial:not(.plain) strong.long {
+    font-size: 16cqw;
+  }
+  .dial:not(.plain) .inside span {
+    max-width: 62cqw;
+    font-size: 7cqw;
+    line-height: 1.3;
+    text-align: center;
+  }
   .status {
     display: grid;
     font-weight: 600;
@@ -160,20 +176,17 @@
   /* On a phone the exercises matter most, so this card stays low. */
   @media (max-width: 639px) {
     section:has(.dial:not(.plain)) {
-      grid-template-columns: 128px 1fr;
+      grid-template-columns: min(8rem, 42%) minmax(0, 1fr);
       align-items: center;
       column-gap: 1.25rem;
       row-gap: 0.25rem;
     }
     .dial:not(.plain) {
       grid-row: 1 / 3;
-      width: 128px;
-    }
-    .dial:not(.plain) strong {
-      font-size: 1.6rem;
+      width: 100%;
     }
     .dial:not(.plain) .inside span {
-      font-size: 0.8125rem;
+      font-size: 10cqw;
     }
     .dial:not(.plain) ~ * {
       text-align: left;

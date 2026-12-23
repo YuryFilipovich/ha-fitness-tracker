@@ -282,6 +282,16 @@ func TestSleepDate(t *testing.T) {
 		w.poll("2027-03-03 17:00")
 		w.want("2027-03-03", "sleep_min", nil)
 	})
+	t.Run("the phone repeats the last recorded night until there is a new one", func(t *testing.T) {
+		w := newWorld(t)
+		w.sync("2027-03-02 21:00", sleepID, "430")
+		for _, when := range []string{"2027-03-02 23:40", "2027-03-03 00:20", "2027-03-03 09:30", "2027-03-03 23:55", "2027-03-04 00:05"} {
+			w.sync(when, sleepID, "430")
+		}
+		w.want("2027-03-02", "sleep_min", 430)
+		w.want("2027-03-03", "sleep_min", nil)
+		w.want("2027-03-04", "sleep_min", nil)
+	})
 	t.Run("last night synced in the evening", func(t *testing.T) {
 		w := newWorld(t)
 		w.sync("2027-03-02 19:00", sleepID, "430")
