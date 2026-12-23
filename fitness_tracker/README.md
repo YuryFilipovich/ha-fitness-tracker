@@ -110,6 +110,8 @@ Turn on **Virtual journeys** in Settings, open **Journey** and choose one of ele
 - **How long a route is:** it follows real roads and paths of OpenStreetMap, and all their short pieces are added up. It is one good way on foot, not an official trail, so the length can differ from what a guidebook says.
 - **Corrections count too:** when you correct a past day, the marker moves.
 - **Alone, together or as a race:** you can be on one journey of each kind at the same time, and the same steps move them all. Together, everyone’s distance is added up and there is one marker. In a race, each person walks the whole way and has their own marker. For both, everyone turns on **Compare with the household** and accepts the invitation. The others see how far you walked for it until you leave. Together counts from the day you join. A race counts from the same first day for everyone, also for someone who answers later.
+- **The expected arrival** follows from the usual pace: the average of the last four weeks, for a journey together of everyone who takes part. Today counts as a usual day until you have walked more than that.
+- **At the end** a summary shows how many days it took, the distance and percentage of each person, and facts such as the best day. It stays under **Earlier journeys**.
 - **Around the world:** from Lisbon to Lisbon on foot through Europe, Asia and North America. The Bosphorus, the Caspian Sea, the Pacific and the Atlantic are crossed by ship. A crossing adds no distance: when you reach the port, you continue on the other side. At 8 km a day the whole way takes about eight years, so it is a good one to walk together.
 
 ### Your own routes

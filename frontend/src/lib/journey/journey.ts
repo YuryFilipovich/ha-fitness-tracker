@@ -1,6 +1,21 @@
 import { api } from '../api'
+import { plural, shortDate } from '../progress'
+import { daysBetween } from '../running/running'
+import { distance } from '../units.svelte'
 
-export type Walker = { person_id: number; status: 'invited' | 'walking' | 'left'; metres: number; today: number; finished: string | null }
+export type Walker = {
+  person_id: number
+  status: 'invited' | 'walking' | 'left'
+  metres: number
+  today: number
+  finished: string | null
+  /** Days on which they walked, and the longest of them. */
+  days: number
+  best: number
+  best_day: string
+  /** Days on which they walked more than anyone else. Not in a race. */
+  most: number
+}
 export type Journey = {
   id: number
   route: string
@@ -16,6 +31,12 @@ export type Journey = {
   reached: string[]
   usual: number
   arrival: string | null
+  /** Metres more today that bring the arrival one day closer. */
+  sooner: number
+  /** Days on which anyone walked, and the longest of them. */
+  days: number
+  best: number
+  best_day: string
   people: Walker[]
   others: number
 }
@@ -342,6 +363,52 @@ Answer only with JSON in exactly this form, without any other text:
 }
 
 export { percent } from '../progress'
+
+/** Whole percentages of a sum that add up to 100. */
+export function shares(parts: number[]): number[] {
+  const sum = parts.reduce((a, b) => a + b, 0)
+  if (!sum) return parts.map(() => 0)
+  const exact = parts.map((p) => (p / sum) * 100)
+  const whole = exact.map(Math.floor)
+  const order = exact.map((_, i) => i).sort((a, b) => exact[b] - whole[b] - (exact[a] - whole[a]))
+  const missing = 100 - whole.reduce((a, b) => a + b, 0)
+  for (const i of order.slice(0, missing)) whole[i]++
+  return whole
+}
+
+export type Fact = { label: string; value: string; note: string }
+/** What is worth telling about a finished journey. */
+export function facts(j: Journey, route: Route, nameOf: (id: number) => string): Fact[] {
+  const days = daysBetween(j.from, j.finished!) + 1
+  const list: Fact[] = [
+    { label: 'On average', value: `${distance(route.length / days)} a day`, note: j.kind === 'household' ? 'together' : '' },
+    { label: 'Days with a walk', value: `${j.days} of ${days}`, note: '' },
+    { label: j.kind === 'household' ? 'Best day together' : 'Longest day', value: distance(j.best), note: shortDate(j.best_day) },
+  ]
+  if (j.kind === 'household') {
+    const walked = j.people.filter((p) => p.days > 0)
+    if (walked.length > 1) {
+      const top = walked.reduce((a, b) => (b.best > a.best ? b : a))
+      list.push({ label: 'Longest day of one person', value: distance(top.best), note: `${nameOf(top.person_id)}, ${shortDate(top.best_day)}` })
+      const most = walked.toSorted((a, b) => b.most - a.most)
+      if (most[0].most > most[1].most)
+        list.push({ label: 'Walked more than anyone', value: `${nameOf(most[0].person_id)}, on ${plural(most[0].most, 'day')}`, note: most.slice(1).filter((p) => p.most).map((p) => `${nameOf(p.person_id)} ${p.most}`).join(', ') })
+    }
+  }
+  // The stretch between two milestones that took the most days.
+  let slow = { days: 0, from: '', to: '' }
+  j.reached.forEach((date, i) => {
+    const took = daysBetween(i ? j.reached[i - 1] : j.from, date)
+    if (took > slow.days) slow = { days: took, from: route.stops[i].name, to: route.stops[i + 1].name }
+  })
+  if (route.stops.length > 2) {
+    list.push({ label: 'Milestones', value: String(route.stops.length - 2), note: 'on the way' })
+    if (slow.days > 1) list.push({ label: 'Slowest stretch', value: plural(slow.days, 'day'), note: `${slow.from} to ${slow.to}` })
+  }
+  const marathons = Math.floor(route.length / 42_195)
+  if (marathons) list.push({ label: 'As far as', value: plural(marathons, 'marathon'), note: '' })
+  return list
+}
 
 /** "3 weeks", "5 months" or "1½ years" for a number of days. */
 export function duration(days: number): string {

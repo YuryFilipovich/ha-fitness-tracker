@@ -58,7 +58,7 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `body` | Weight and waist on Progress |
 | `race`, `run-totals`, `pace`, `runs`, `run-records` | Running |
 | `challenge`, `comparison` | Together |
-| `journey`, `journey-map`, `journey-stops` | Journey |
+| `journey`, `journey-finish`, `journey-map`, `journey-stops` | Journey |
 | `journey-card` | The journey on Today |
 | `island`, `island-scene`, `island-today`, `island-buildings`, `island-finds`, `island-names`, `island-neighbours` | Island. The drawing itself keeps its own colours |
 | `island-card` | The island on Today |

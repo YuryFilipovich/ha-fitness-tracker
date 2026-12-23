@@ -205,6 +205,9 @@ func TestFollow(t *testing.T) {
 	if !slices.Equal(c.Reached, []string{"2027-01-01", "2027-01-03", "2027-01-03"}) {
 		t.Error(c.Reached)
 	}
+	if c.Walk != (walk{3, 500, "2027-01-03", 0}) || c.WalkOf[1] != (walk{3, 375, "2027-01-03", 2}) || c.WalkOf[2] != (walk{2, 125, "2027-01-03", 0}) {
+		t.Errorf("%+v %+v", c.Walk, c.WalkOf)
+	}
 	if math.Abs(c.ByPerson[1]-(400+375)) > 1e-6 || math.Abs(c.ByPerson[2]-(100+125)) > 1e-6 {
 		t.Error(c.ByPerson)
 	}
@@ -438,6 +441,35 @@ func TestArrivalBeforeTheStart(t *testing.T) {
 	}
 	if j = a.ok("anna", "GET", "1/journeys", "").Journeys[0]; j.State != "walking" || *j.Arrival != "2027-03-31" {
 		t.Errorf("%+v %v", j, *j.Arrival)
+	}
+}
+
+// The date counts today as a usual day. Beyond that, sooner says what moves it.
+func TestSooner(t *testing.T) {
+	a := newApp(t)
+	a.ok("anna", "PUT", "1/journeys", `{"on":true,"step_mm":null}`)
+	for i := range 28 {
+		a.day(1, addDays("2027-02-10", i), 10000, 10.0)
+	}
+	get := func(km float64) journey {
+		t.Helper()
+		a.day(1, a.today, nil, km)
+		return a.ok("anna", "GET", "1/journeys", "").Journeys[0]
+	}
+	a.ok("anna", "POST", "1/journeys", strings.Replace(start, "03-08", "03-10", 1))
+	// 115.61 km: today and eleven days more, which leaves 5.61 km for the last one.
+	for _, c := range []struct {
+		km, sooner float64
+		arrival    string
+	}{{0, 15610, "2027-03-21"}, {10, 5610, "2027-03-21"}, {15.609, 1, "2027-03-21"}, {15.61, 10000, "2027-03-20"}, {110, 5610, "2027-03-11"}, {116, 0, ""}} {
+		j := get(c.km)
+		arrival := ""
+		if j.Arrival != nil {
+			arrival = *j.Arrival
+		}
+		if j.Sooner != c.sooner || arrival != c.arrival {
+			t.Errorf("%v km: %v more, %s", c.km, j.Sooner, arrival)
+		}
 	}
 }
 

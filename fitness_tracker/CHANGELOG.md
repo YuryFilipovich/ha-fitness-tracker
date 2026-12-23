@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+- A finished journey now has its own summary: how many days it took, the distance and percentage of each person, and facts such as the best day, the slowest stretch and who walked the most on more days. In a race it shows the places and when each person arrived. You can open it again at any time under Earlier journeys. Journeys you finished before have it too.
+- Today shows a finished journey for three days. The Journey tab opens with the summary the first time after you arrive.
+- A journey together shows the percentage of each person while you walk.
+- After a usual day is walked, a journey says how far ahead of it you are, and how much further today brings the arrival a day closer. The expected date itself has not changed: it always counted today as a usual day.
+- The list of milestones has a slim scrollbar.
+
 ## 0.10.0
 
 New: your island. From 1 January 2027, every day adds something to an island that nobody else has. Until then you can see how many days are left and what there will be to discover.

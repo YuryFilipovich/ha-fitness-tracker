@@ -27,6 +27,10 @@ type walker struct {
 	Metres   float64 `json:"metres"`
 	Today    float64 `json:"today"`
 	Finished *string `json:"finished"` // in a race, the day this person arrived
+	Days     int     `json:"days"`     // on which they walked
+	Best     float64 `json:"best"`     // metres of their longest day
+	BestDay  string  `json:"best_day"`
+	Most     int     `json:"most"` // days on which they walked more than anyone else, not in a race
 }
 
 type journey struct {
@@ -45,7 +49,14 @@ type journey struct {
 	Reached  []string `json:"reached"` // the day of each stop passed, without the start
 	Usual    float64  `json:"usual"`   // metres a day of everyone who takes part
 	Arrival  *string  `json:"arrival"` // at the usual pace
-	People   []walker `json:"people"`
+	// Sooner is how many more metres today bring the arrival one day closer. 0 before
+	// the start and after the end.
+	Sooner float64 `json:"sooner"`
+	// Days on which anyone walked, and the longest of them.
+	Days    int      `json:"days"`
+	Best    float64  `json:"best"`
+	BestDay string   `json:"best_day"`
+	People  []walker `json:"people"`
 	// Others is what people walked who no longer take part in the household.
 	Others float64 `json:"others"`
 }
@@ -222,12 +233,14 @@ func (h handler) build(r *http.Request, person int64, hidden bool) (*answer, err
 		if c.Finished != "" {
 			j.State, j.Finished = "finished", &c.Finished
 		}
+		j.Days, j.Best, j.BestDay = c.Walk.Days, metres(c.Walk.Best), c.Walk.BestDay
 		j.Others = j.Metres
 		for k := range j.People {
 			p := &j.People[k]
 			if j.Kind == "race" {
 				own := alone(p.PersonID)
 				p.Metres, p.Today = metres(own.Total), metres(own.Today)
+				p.Days, p.Best, p.BestDay = own.Walk.Days, metres(own.Walk.Best), own.Walk.BestDay
 				if own.Finished != "" {
 					p.Finished = &own.Finished
 				}
@@ -237,6 +250,8 @@ func (h handler) build(r *http.Request, person int64, hidden bool) (*answer, err
 				continue
 			}
 			p.Metres, p.Today = metres(c.ByPerson[p.PersonID]), metres(c.OfToday[p.PersonID])
+			w := c.WalkOf[p.PersonID]
+			p.Days, p.Best, p.BestDay, p.Most = w.Days, metres(w.Best), w.BestDay, w.Most
 			j.Others -= p.Metres
 			if p.Status == "walking" {
 				j.Usual += pace[p.PersonID]
@@ -250,9 +265,13 @@ func (h handler) build(r *http.Request, person int64, hidden bool) (*answer, err
 		if j.State != "finished" && j.Usual >= 100 {
 			// The day it goes on from is walked too: today, which is not over and counts
 			// as a whole usual day, or the first day.
-			left := route.Length - (c.Total - c.Today) - math.Max(j.Usual, c.Today)
-			arrival := addDays(max(today, j.From), int(math.Ceil(math.Max(left, 0)/j.Usual)))
+			left := route.Length - (c.Total - c.Today)
+			after := int(math.Ceil(math.Max(left-math.Max(j.Usual, c.Today), 0) / j.Usual))
+			arrival := addDays(max(today, j.From), after)
 			j.Arrival = &arrival
+			if after > 0 && today >= j.From {
+				j.Sooner = math.Ceil(left - float64(after-1)*j.Usual - c.Today)
+			}
 		}
 	}
 	return a, nil

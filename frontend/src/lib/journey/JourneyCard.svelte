@@ -1,12 +1,15 @@
 <script lang="ts">
+  import { addDays } from '../exercises/log'
+  import { plural } from '../progress'
+  import { daysBetween } from '../running/running'
   import { distance } from '../units.svelte'
   import { between, loadRoutes, ordinal, percent, ranking, type Journey, type Journeys, type Route } from './journey'
   import Shape from './Shape.svelte'
 
-  /** On Today: how far each unfinished journey is. */
+  /** On Today: how far each unfinished journey is, and for three days that one is finished. */
   let { person, data, onopen }: { person: number; data: Journeys; onopen: () => void } = $props()
 
-  const open = $derived(data.journeys.filter((j) => j.status === 'walking' && (j.state === 'walking' || j.finished === data.today)))
+  const open = $derived(data.journeys.filter((j) => j.status === 'walking' && (j.state === 'walking' || (j.finished ?? '') >= addDays(data.today, -3))))
   let prepared = $state.raw<Route[]>([])
   const routes = $derived([...data.routes, ...prepared])
   /** "2nd of 3 in the race", once there is someone to race with. */
@@ -27,10 +30,14 @@
       <Shape shape={route.shape} share={j.metres / route.length} />
       <span>
         <strong>{route.name}</strong>
-        <span>{distance(j.metres)} done, {percent(j.metres, route.length)}%</span>
+        {#if j.finished}
+          <span>Finished in {plural(daysBetween(j.from, j.finished) + 1, 'day')}</span>
+        {:else}
+          <span>{distance(j.metres)} done, {percent(j.metres, route.length)}%</span>
+        {/if}
         {#if rank(j)}<span>{rank(j)}</span>{/if}
         <small class="muted">
-          {#if next}{next.name} in {distance(next.at - j.metres)}{:else}You have arrived{/if}
+          {#if next}{next.name} in {distance(next.at - j.metres)}{:else}See how it went{/if}
         </small>
       </span>
     </button>

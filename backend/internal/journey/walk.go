@@ -157,11 +157,28 @@ type course struct {
 	OfToday  map[int64]float64
 	Finished string   // the day the end was reached, or empty
 	Reached  []string // the day of each stop that has been passed
+	Walk     walk     // everyone together
+	WalkOf   map[int64]walk
+}
+
+// walk is what a journey was like, day by day.
+type walk struct {
+	Days    int     // days with any distance
+	Best    float64 // metres of the longest day
+	BestDay string
+	Most    int // days on which a person walked more than anyone else
+}
+
+func (w *walk) add(date string, metres float64) {
+	w.Days++
+	if metres > w.Best {
+		w.Best, w.BestDay = metres, date
+	}
 }
 
 // follow adds up everyone's days in order, until the end of the route.
 func follow(route Route, today string, spans []span, days map[int64]map[string]float64) course {
-	c := course{ByPerson: map[int64]float64{}, OfToday: map[int64]float64{}}
+	c := course{ByPerson: map[int64]float64{}, OfToday: map[int64]float64{}, WalkOf: map[int64]walk{}}
 	byDate := map[string]map[int64]float64{}
 	for _, s := range spans {
 		for date, metres := range days[s.Person] {
@@ -186,7 +203,24 @@ func follow(route Route, today string, spans []span, days map[int64]map[string]f
 		}
 		// Nobody walks past the end: the last day is shared out up to it.
 		share := math.Min(1, (route.Length-c.Total)/sum)
+		most := 0.0
+		for _, metres := range byDate[date] {
+			most = max(most, metres)
+		}
+		first := 0
+		for _, metres := range byDate[date] {
+			if metres == most {
+				first++
+			}
+		}
+		c.Walk.add(date, sum*share)
 		for person, metres := range byDate[date] {
+			w := c.WalkOf[person]
+			w.add(date, metres*share)
+			if metres == most && first == 1 {
+				w.Most++
+			}
+			c.WalkOf[person] = w
 			c.ByPerson[person] += metres * share
 			if date == today {
 				c.OfToday[person] = metres * share

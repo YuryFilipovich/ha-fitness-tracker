@@ -8,7 +8,8 @@
   import { longDate, plural, shortDate } from '../progress'
   import { daysBetween } from '../running/running'
   import { distance } from '../units.svelte'
-  import { between, byShip, duration, loadPiece, loadRoutes, loadWay, nearby, percent, pieceAt, place, ranking, seen, wayPath, type Journey, type Journeys, type Route, type Way } from './journey'
+  import { between, byShip, duration, loadPiece, loadRoutes, loadWay, nearby, percent, pieceAt, place, ranking, seen, shares, wayPath, type Journey, type Journeys, type Route, type Way } from './journey'
+  import Finish from './Finish.svelte'
   import JourneyForm from './JourneyForm.svelte'
   import JourneyMap from './JourneyMap.svelte'
   import RouteForm from './RouteForm.svelte'
@@ -41,8 +42,10 @@
   const mine = $derived(data.journeys.filter((j) => j.status !== 'invited'))
   const current = $derived(mine.filter((j) => j.status === 'walking' && j.state !== 'finished'))
   const past = $derived(mine.filter((j) => !current.includes(j)))
+  /** Finished since this device last showed it. That is worth more than what is still going on. */
+  const arrived = $derived(past.find((j) => j.status === 'walking' && (seen.get(j.id) ?? Infinity) < j.metres))
   /** The journey on the map: the chosen one, or the first that is still going on. */
-  const shown = $derived(mine.find((j) => j.id === chosen) ?? current[0] ?? past[0])
+  const shown = $derived(mine.find((j) => j.id === chosen) ?? arrived ?? current[0] ?? past[0])
   const route = $derived(routes.find((r) => r.id === shown?.route))
   const routeOf = (j: Journey) => routes.find((r) => r.id === j.route)
   /** One unfinished journey of each kind is possible. */
@@ -51,7 +54,8 @@
   )
   const how = { solo: 'alone', household: 'together', race: 'race' }
   const memberOf = (id: number) => (id === person.id ? person : data.members.find((m) => m.id === id))
-  const nameOf = (id: number | null) => data.members.find((m) => m.id === id)?.name ?? 'Someone'
+  const nameOf = (id: number | null) => (id === null ? undefined : memberOf(id))?.name ?? 'Someone'
+  const colourOf = (id: number) => memberOf(id)?.colour ?? '#808080'
 
   const where = $derived(shown && route ? between(route.stops, shown.metres) : null)
   const starts = $derived(shown?.state === 'upcoming')
@@ -61,7 +65,8 @@
       .filter((p) => p.person_id !== person.id)
       .map((p) => ({ id: p.person_id, name: nameOf(p.person_id), colour: visible(memberOf(p.person_id)?.colour ?? '#808080'), metres: p.metres })),
   )
-  const walkers = $derived(shown?.people.filter((p) => p.status !== 'invited') ?? [])
+  const walkers = $derived(shown?.people.filter((p) => p.status !== 'invited').toSorted((a, b) => b.metres - a.metres) ?? [])
+  const parts = $derived(shown ? shares([...walkers.map((p) => p.metres), shown.others]) : [])
   const waiting = $derived(shown?.people.filter((p) => p.status === 'invited').map((p) => nameOf(p.person_id)) ?? [])
 
   // The map and the news belong to one journey. Right after another one is chosen they are
@@ -83,6 +88,7 @@
     wayError = ''
     picked = null
     sure = false
+    if (j.finished) chosen = j.id // it stays, although it has been seen now
     const last = seen.get(j.id)
     // A correction can move the marker back. Then there is nothing to walk again.
     before = Math.min(last ?? 0, j.metres)
@@ -226,6 +232,7 @@
 {#if shown && route && where}
   {const j = $derived(shown)}
   {const r = $derived(route)}
+  {#if j.finished}<Finish {person} journey={j} route={r} {nameOf} {colourOf} />{/if}
   <div class="grid">
     <div class="mapside">
       {#if way}
@@ -260,20 +267,21 @@
     </div>
 
     <div class="side">
-      {#if news.length}
+      {#if news.length && !j.finished}
         <section class="card news" aria-label="New">
           <Icon name="flag" size={28} />
           <div>
             <h2>
               {news.length === 1 || news.length > 3
                 ? `You reached ${r.stops[news.at(-1)!].name}`
-                : `You passed ${news.map((i) => r.stops[i].name).join(' and ')}`}
+                : `You passed ${new Intl.ListFormat('en-GB').format(news.map((i) => r.stops[i].name))}`}
             </h2>
             <p>{r.stops[news.at(-1)!].about}</p>
           </div>
         </section>
       {/if}
 
+      {#if !j.finished}
       <section data-part="journey" class="card progress" aria-label={r.name}>
         <h2>{r.name}</h2>
         {#if starts}
@@ -284,11 +292,7 @@
           <div class="bar" role="img" aria-label="{percent(j.metres, r.length)}% done">
             <span style:width="{(j.metres / r.length) * 100}%"></span>
           </div>
-          {#if j.finished}
-            <p>
-              <strong>Arrived on {longDate(j.finished)}</strong>, after {plural(daysBetween(j.from, j.finished) + 1, 'day')}.
-            </p>
-          {:else if j.status === 'left'}
+          {#if j.status === 'left'}
             <p class="muted">You left this journey. What you walked still counts for it.</p>
           {:else}
             <p class="muted">
@@ -307,10 +311,24 @@
             At {j.kind === 'household' ? 'the' : 'your'} usual pace of {distance(j.usual)} a day{j.kind === 'household' ? ' together' : ''},
             you arrive around <strong>{longDate(j.arrival)}</strong>{#if daysBetween(data.today, j.arrival) >= 14}, in about {duration(daysBetween(data.today, j.arrival))}{/if}.
           </p>
+          {#if j.sooner && j.today >= j.usual}
+            <p class="ahead">
+              <Icon name="up" />
+              <span>
+                {#if j.today - j.usual >= 50}<strong>{distance(j.today - j.usual)} more than usual today.</strong>{:else}<strong>A usual day is done.</strong>{/if}
+                Another {distance(j.sooner)} today brings the arrival a day closer.
+              </span>
+            </p>
+          {:else if j.sooner && j.today >= 50}
+            <p class="muted">The date already counts a usual day for today, and {distance(j.usual - j.today)} of it are still to go.</p>
+          {/if}
         {/if}
       </section>
+      {/if}
 
-      {#if j.kind === 'race'}
+      {#if j.finished}
+        <!-- Finish has the numbers of everyone. -->
+      {:else if j.kind === 'race'}
         <section class="card people" aria-label="Race">
           <h2>Race</h2>
           <ol class="ranks">
@@ -334,16 +352,17 @@
         <section class="card people" aria-label="Who walks">
           <h2>Who walks</h2>
           <ul>
-            {#each walkers.toSorted((a, b) => b.metres - a.metres) as p (p.person_id)}
+            {#each walkers as p, i (p.person_id)}
               <li>
                 <i style:background={visible(memberOf(p.person_id)?.colour ?? '#808080')}></i>
                 <span>{memberOf(p.person_id)?.name}{p.status === 'left' ? ', left' : ''}</span>
+                {#if j.metres}<small class="muted">{parts[i]}%</small>{/if}
                 <strong>{distance(p.metres)}</strong>
               </li>
             {/each}
-            {#if j.others}<li><i class="grey"></i><span class="muted">People who no longer take part</span><strong>{distance(j.others)}</strong></li>{/if}
+            {#if j.others}<li><i class="grey"></i><span class="muted">People who no longer take part</span><small class="muted">{parts.at(-1)}%</small><strong>{distance(j.others)}</strong></li>{/if}
           </ul>
-          {#if waiting.length && !j.finished}<p class="muted small">Waiting for an answer from {waiting.join(' and ')}.</p>{/if}
+          {#if waiting.length}<p class="muted small">Waiting for an answer from {waiting.join(' and ')}.</p>{/if}
         </section>
       {/if}
 
@@ -534,6 +553,14 @@
     align-items: center;
     gap: 0.6rem;
   }
+  .ahead {
+    display: flex;
+    gap: 0.6rem;
+  }
+  .ahead :global(svg) {
+    flex: none;
+    color: var(--good);
+  }
   .next :global(svg) {
     flex: none;
     color: var(--accent);
@@ -589,6 +616,8 @@
     max-height: 26rem;
     margin: 0 -0.6rem;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
   }
   ol button {
     position: relative;

@@ -113,7 +113,7 @@ test('a journey together counts each person from the day they join', async ({ pa
   await lea.send('post', 'runs', { key: `lea-${lea.id}`, date: lea.date(0), distance_m: 40_000, seconds: 14_000, pulse: null, note: '' })
   await open(page, 'Today')
   await open(page, 'Journey')
-  await expect(page.getByRole('region', { name: 'Who walks' })).toContainText(/Lea\s*40 km/)
+  await expect(page.getByRole('region', { name: 'Who walks' })).toContainText(/Lea\s*100%\s*40 km/)
   await expect(page.getByRole('region', { name: 'Warsaw to Kraków' })).toContainText('40 km today')
 
   await button(page, 'Leave…').tap()
@@ -122,6 +122,39 @@ test('a journey together counts each person from the day they join', async ({ pa
   await button(page, 'Kim').tap()
   await expect(page.getByRole('region', { name: 'Who walks' })).toContainText('Lea, left')
   await expect(page.getByRole('region', { name: 'Warsaw to Kraków' })).toContainText('40 km of 349 km')
+})
+
+test('a finished journey shows who walked how much, now and later', async ({ page, request }) => {
+  const ada = await person(request, 'Ada', true)
+  const bo = await person(request, 'Bo', true)
+  for (const back of [3, 2, 1]) await ada.walk(back, 10_000, 10)
+  await ada.send('put', 'journeys', { on: true, step_mm: null })
+  await ada.send('post', 'journeys', { key: `ada-${ada.id}`, route: 'krakow-zakopane', kind: 'household', from: ada.date(0), people: [bo.id] })
+  const { journeys } = await (await request.get(`api/people/${bo.id}/journeys`)).json()
+  await bo.send('put', `journeys/${journeys[0].id}`, { accept: true })
+  const run = (who: typeof ada, distance_m: number) =>
+    who.send('post', 'runs', { key: `${who.id}-${distance_m}`, date: who.date(0), distance_m, seconds: 14_000, pulse: null, note: '' })
+
+  // More than a usual day of 10 km. 115.6 km need eleven more days after it, and 0.4 km less than that ten.
+  await run(ada, 12_000)
+  await openAs(page, ada.id)
+  await open(page, 'Journey')
+  const card = page.getByRole('region', { name: 'Kraków to Zakopane' })
+  await expect(card).toContainText('2 km more than usual today. Another 3.6 km today brings the arrival a day closer.')
+
+  await run(ada, 60_000)
+  await run(bo, 80_000)
+  await open(page, 'Today')
+  await expect(page.locator('[data-part="journey-card"]')).toContainText('Finished in 1 day')
+  await page.locator('[data-part="journey-card"]').tap()
+  await expect(card).toContainText('You did it together')
+  // The last day is shared out up to the end: 72 and 80 of 152 km.
+  await expect(card).toContainText(/Bo\s*Walked on 1 day\s*53%\s*60\.8 km/)
+  await expect(card).toContainText(/Ada\s*Walked on 1 day\s*47%\s*54\.8 km/)
+  await expect(card).toContainText('2 marathons')
+  await page.reload()
+  await open(page, 'Journey')
+  await expect(card).toContainText('You did it together')
 })
 
 test('an own route from a search, with milestones, becomes a race', async ({ page, request, baseURL }) => {
@@ -301,8 +334,8 @@ test.describe('on a PC', () => {
     await open(page, 'Journey')
     await expect(page.locator('canvas')).toHaveAttribute('data-metres', '320000')
     await page.getByRole('button', { name: /Kraków to Zakopane/ }).click()
-    await expect(page.getByRole('region', { name: 'Kraków to Zakopane' })).toContainText('Arrived on')
-    await expect(page.getByRole('region', { name: 'New' })).toContainText('You reached Zakopane')
+    await expect(page.getByRole('region', { name: 'Kraków to Zakopane' })).toContainText('You did it')
+    await expect(page.getByRole('region', { name: 'Kraków to Zakopane' })).toContainText('116 km in 2 days')
     await expect(page.locator('canvas')).toHaveAttribute('data-metres', '115610')
     await page.getByRole('button', { name: /Warsaw to Kraków/ }).first().click()
     await expect(page.locator('canvas')).toHaveAttribute('data-metres', '320000')

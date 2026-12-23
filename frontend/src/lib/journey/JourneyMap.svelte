@@ -111,7 +111,7 @@
     return { x: (left + right) / 2 + 12 / scale, y: (bottom + top) / 2 - 10 / scale, scale }
   }
   const whereYouAre = () => {
-    if (preview) return around(0, route.length)
+    if (preview || metres >= route.length) return around(0, route.length)
     const { last, next, index } = between(route.stops, metres)
     const [start, end] = next ? [last.at, next.at] : [route.stops[index - 1].at, last.at]
     // In a race everyone is in sight.

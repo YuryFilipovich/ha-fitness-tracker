@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { between, byShip, duration, latitude, mercator, metresPerUnit, nearby, ordinal, percent, place, pieceAt, prompt, ranking, room, stopPlace, unpack, unpackWay, wrap } from './journey'
+import { between, byShip, duration, facts, latitude, mercator, metresPerUnit, nearby, ordinal, percent, place, pieceAt, prompt, ranking, room, shares, stopPlace, unpack, unpackWay, wrap, type Journey, type Route } from './journey'
 
 test('the projection goes there and back', () => {
   for (const lat of [-40, 0, 38.7, 52.2, 60]) expect(latitude(mercator(lat))).toBeCloseTo(lat, 9)
@@ -72,7 +72,7 @@ test('the map goes on past 180 degrees', () => {
 })
 
 test('places in a race', () => {
-  const p = (person_id: number, metres: number, finished: string | null = null, status: 'walking' | 'invited' = 'walking') => ({ person_id, metres, finished, status, today: 0 })
+  const p = (person_id: number, metres: number, finished: string | null = null, status: 'walking' | 'invited' = 'walking') => ({ person_id, metres, finished, status, today: 0, days: 0, best: 0, best_day: '', most: 0 })
   const list = ranking([p(1, 500), p(2, 900, '2027-02-02'), p(3, 500), p(4, 900, '2027-02-01'), p(5, 0, null, 'invited'), p(6, 100)])
   expect(list.map((x) => [x.person_id, x.rank])).toEqual([[4, 1], [2, 2], [1, 3], [3, 3], [6, 5]])
   expect([1, 2, 3, 4].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th'])
@@ -83,4 +83,27 @@ test('the question for milestones names the places and the way', () => {
   expect(text).toContain('from Gdynia to Hel. The route is 78 km long')
   expect(text).toContain('0 km: 54.52, 18.54')
   expect(JSON.parse(text.slice(text.lastIndexOf('[{')))).toHaveLength(1)
+})
+
+test('shares are whole and add up to 100', () => {
+  expect(shares([1, 1, 1])).toEqual([34, 33, 33])
+  expect(shares([69.4, 30.6, 0])).toEqual([69, 31, 0])
+  expect(shares([0, 0])).toEqual([0, 0])
+})
+
+test('the facts of a finished journey', () => {
+  const stops = [0, 40_000, 50_000, 100_000].map((at, i) => ({ name: 'ABCD'[i], at, about: '' }))
+  const walker = (person_id: number, best: number, most: number) => ({ person_id, status: 'walking', metres: 50_000, today: 0, finished: null, days: 9, best, best_day: '2027-01-02', most })
+  const j = { kind: 'household', from: '2027-01-01', finished: '2027-01-10', reached: ['2027-01-04', '2027-01-04', '2027-01-10'], days: 9, best: 20_000, best_day: '2027-01-03', people: [walker(1, 9000, 3), walker(2, 12_000, 6)] } as unknown as Journey
+  const list = facts(j, { length: 100_000, stops } as Route, (id) => ['', 'Ann', 'Bob'][id])
+  expect(list.map((f) => [f.label, f.value, f.note])).toEqual([
+    ['On average', '10 km a day', 'together'],
+    ['Days with a walk', '9 of 10', ''],
+    ['Best day together', '20 km', '3 Jan'],
+    ['Longest day of one person', '12 km', 'Bob, 2 Jan'],
+    ['Walked more than anyone', 'Bob, on 6 days', 'Ann 3'],
+    ['Milestones', '2', 'on the way'],
+    ['Slowest stretch', '6 days', 'C to D'],
+    ['As far as', '2 marathons', ''],
+  ])
 })
