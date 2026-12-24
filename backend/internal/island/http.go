@@ -55,12 +55,14 @@ type answer struct {
 	Seed      int64  `json:"seed"`
 	Days      []Day  `json:"days"` // from 1 January to today or to the end of the year
 	// Buildings are the exercises done in the year.
-	Buildings []building          `json:"buildings"`
-	Towers    []Tower             `json:"towers"`
-	Finds     []Find              `json:"finds"`
-	Possible  []string            `json:"possible"`
-	Voyages   []journey.Completed `json:"voyages"`
-	Titles    []Title             `json:"titles"`
+	Buildings []building `json:"buildings"`
+	Towers    []Tower    `json:"towers"`
+	Finds     []Find     `json:"finds"`
+	Possible  []string   `json:"possible"`
+	// Hunts are the weekly treasure hunts that have begun, the oldest first.
+	Hunts   []Hunt              `json:"hunts"`
+	Voyages []journey.Completed `json:"voyages"`
+	Titles  []Title             `json:"titles"`
 }
 
 type handler struct {
@@ -73,11 +75,13 @@ type handler struct {
 //	GET /api/people/{person}/island                       ?year=2027, or the newest one
 //	PUT /api/people/{person}/island                       {"on": true}
 //	PUT /api/people/{person}/island/buildings/{exercise}  {"look": "windmill"}, or "" for the usual one
+//	POST /api/people/{person}/island/treasures/{week}     opens the treasure of a finished hunt
 func Register(mux *http.ServeMux, db *sql.DB, now func() time.Time) {
 	h := handler{db, now}
 	mux.HandleFunc("GET /api/people/{person}/island", h.get)
 	mux.HandleFunc("PUT /api/people/{person}/island", h.set)
 	mux.HandleFunc("PUT /api/people/{person}/island/buildings/{exercise}", h.setLook)
+	mux.HandleFunc("POST /api/people/{person}/island/treasures/{week}", h.open)
 }
 
 func (h handler) get(w http.ResponseWriter, r *http.Request) {
@@ -107,7 +111,7 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 func (h handler) build(r *http.Request, person int64, year int, today string) (*answer, error) {
 	ctx := r.Context()
 	a := &answer{Today: today, Year: year, Years: []int{}, Days: []Day{}, Buildings: []building{}, Towers: []Tower{},
-		Finds: []Find{}, Possible: []string{}, Voyages: []journey.Completed{}, Titles: []Title{}}
+		Finds: []Find{}, Possible: []string{}, Hunts: []Hunt{}, Voyages: []journey.Completed{}, Titles: []Title{}}
 	current, _ := strconv.Atoi(today[:4])
 	for y := max(current, FirstYear); y >= FirstYear; y-- {
 		a.Years = append(a.Years, y)
@@ -174,8 +178,14 @@ func (h handler) build(r *http.Request, person int64, year int, today string) (*
 		open = ""
 	}
 	a.Towers = towers(days, open)
-	a.Finds = findAll(all, year, goals[year], longest, running)
-	a.Titles = titles(days, a.Days, a.Finds, open)
+	opened, err := h.treasures(ctx, person)
+	if err != nil {
+		return nil, err
+	}
+	earned, records := findAll(all, year, goals[year], longest, running)
+	a.Hunts = hunts(all, year, a.Seed, running, opened)
+	a.Finds = withTreasures(earned, a.Hunts, a.Possible)
+	a.Titles = titles(days, a.Days, records, open)
 	a.Voyages, err = journey.CompletedBy(ctx, h.db, person, a.MayChange, today, from, end)
 	return a, err
 }
@@ -191,6 +201,65 @@ func (h handler) longest(ctx context.Context, person int64) (map[string]int64, e
 		longest[x.Date] = max(longest[x.Date], x.DistanceM)
 	}
 	return longest, nil
+}
+
+// treasures lists what someone has opened, by the Monday of its week.
+func (h handler) treasures(ctx context.Context, person int64) (map[string]treasure, error) {
+	rows, err := h.db.QueryContext(ctx, `SELECT week, date, find FROM island_treasures WHERE person_id = ?`, person)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	opened := map[string]treasure{}
+	for rows.Next() {
+		var week string
+		var t treasure
+		if err := rows.Scan(&week, &t.date, &t.find); err != nil {
+			return nil, err
+		}
+		opened[week] = t
+	}
+	return opened, rows.Err()
+}
+
+// open takes out what the treasure of a finished hunt holds. Opening it again, also from
+// another device at the same moment, changes nothing.
+func (h handler) open(w http.ResponseWriter, r *http.Request) {
+	person, ok := people.Decider(w, r, h.db)
+	if !ok {
+		return
+	}
+	week, today := r.PathValue("week"), day.Of(h.now())
+	if !day.Valid(week) || week > today || week < strconv.Itoa(FirstYear) {
+		web.Error(w, http.StatusNotFound, "There is no treasure hunt in this week.")
+		return
+	}
+	year, _ := strconv.Atoi(week[:4])
+	a, err := h.build(r, person, year, today)
+	if err != nil {
+		web.ServerError(w, err)
+		return
+	}
+	i := slices.IndexFunc(a.Hunts, func(x Hunt) bool { return x.Week == week })
+	switch {
+	case i < 0:
+		web.Error(w, http.StatusNotFound, "There is no treasure hunt in this week.")
+		return
+	case a.Hunts[i].Done == "":
+		web.Error(w, http.StatusConflict, "This treasure is not found yet.")
+		return
+	case !a.Hunts[i].Opened:
+		_, err = h.db.ExecContext(r.Context(), `INSERT INTO island_treasures (person_id, week, date, find) VALUES (?, ?, ?, ?)
+			ON CONFLICT DO NOTHING`, person, week, a.Hunts[i].Done, inside(a.Possible, a.Finds, a.Seed, week))
+		if err == nil {
+			a, err = h.build(r, person, year, today)
+		}
+		if err != nil {
+			web.ServerError(w, err)
+			return
+		}
+	}
+	web.JSON(w, http.StatusOK, a)
 }
 
 // buildings lists the exercises done in the year, and notes how each one is measured.

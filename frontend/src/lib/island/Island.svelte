@@ -8,11 +8,13 @@
   import { givePicture } from '../picture'
   import { dayName, longDate, plural, shortDate } from '../progress'
   import Drawing from './Drawing.svelte'
-  import { finds, known, levelOn, looks, plan, titleOf, type Building, type Island, type Look } from './island'
+  import { finds, known, levelOn, looks, plan, rarities, rarityOf, titleOf, type Building, type FindId, type Island, type Look } from './island'
   import IslandScene from './IslandScene.svelte'
   import Neighbours from './Neighbours.svelte'
   import { islandPicture } from './picture'
+  import Rarity from './Rarity.svelte'
   import type { Spot } from './scene'
+  import Treasure from './Treasure.svelte'
   import { aboutSpot, buildingText, daysUntil, todayText } from './words'
 
   let { person, island: newest, household, onchange, onopen, onperson }: {
@@ -140,6 +142,7 @@
   })
 
   const open = (id: string) => island.finds.find((f) => f.id === id)
+  const showFind = (id: FindId) => show([...made.things, ...made.riders].find((t) => t.type === 'find' && t.find.id === id))
   const show = (of: Spot['of'] | undefined) => {
     if (!of) return
     stop()
@@ -182,6 +185,14 @@
         {#each about.lines as line}<p class="muted">{line}</p>{/each}
       </div>
       <button type="button" class="close" onclick={() => (picked = null)} aria-label="Close"><Icon name="close" size={20} /></button>
+      {#if about.find}
+        {const { find, rarity } = $derived(about)}
+        <ol class="sizes" aria-label="How it grows">
+          {#each rarities as r, i (r.name)}
+            <li class={{ now: i + 1 === rarity }}><Drawing of={find!.id} level={i + 1} {colour} size={60} hidden={i + 1 > rarity!} /><small>{r.name}</small></li>
+          {/each}
+        </ol>
+      {/if}
       {#if about.date || (about.building && island.may_change)}
         <p class="actions">
           {#if about.date}<button type="button" class="btn" onclick={() => onopen(about.date)}>Open this day</button>{/if}
@@ -242,6 +253,8 @@
       </section>
     {/if}
 
+    <Treasure person={person.id} plan={made} {colour} onchange={(got) => (older ? (older = got) : onchange(got))} onshow={showFind} />
+
     <section class="card" data-part="island-buildings">
       <h2>Buildings</h2>
       {#if island.buildings.length}
@@ -268,7 +281,7 @@
 
   <section class="card" data-part="island-finds">
     <h2>Rare finds</h2>
-    <p class="muted">{waiting ? 'What there will be to discover' : `${island.finds.length} of ${island.possible.length} discovered`}</p>
+    <p class="muted">{waiting ? 'What there will be to discover' : `${island.finds.length} of ${island.possible.length} discovered`}. Each one grows with its stars: {rarities.map((r) => `${r.name.toLowerCase()} with ${r.stars}`).join(', ')}. Treasures hold stars too.</p>
     <ul class="finds">
       {#each island.possible as id (id)}
         {const found = $derived(open(id))}
@@ -276,11 +289,11 @@
           <button
             type="button"
             disabled={!found}
-            onclick={() => show([...made.things, ...made.riders].find((t) => t.type === 'find' && t.find.id === id))}
+            onclick={() => showFind(id)}
           >
-            <Drawing of={id} {colour} size={72} hidden={!found} />
+            <Drawing of={id} level={found ? rarityOf(found.dates.length) : 2} {colour} size={80} hidden={!found} />
             <strong>{finds[id].name}</strong>
-            <small class="muted">{found ? (found.dates.length > 1 ? `${found.dates.length} times, first ${shortDate(found.dates[0])}` : longDate(found.dates[0])) : finds[id].how}</small>
+            {#if found}<Rarity stars={found.dates.length} />{:else}<small class="muted">{finds[id].how}</small>{/if}
           </button>
         </li>
       {/each}
@@ -386,6 +399,26 @@
     border-radius: 50%;
     background: var(--surface-2);
   }
+  .sizes {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 420px;
+    margin: 0;
+    text-align: center;
+  }
+  ol.sizes li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    padding: 0.25rem 0;
+    border: 0;
+    border-radius: 12px;
+  }
+  ol.sizes .now {
+    background: var(--surface-2);
+    font-weight: 600;
+  }
   .actions {
     grid-column: 1 / -1;
     display: flex;
@@ -453,7 +486,7 @@
     .columns:has(> :only-child) {
       columns: 1;
     }
-    .columns > section {
+    .columns > :global(section) {
       break-inside: avoid;
       margin-bottom: 1rem;
     }

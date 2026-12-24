@@ -26,7 +26,11 @@ export type Building = {
   levels: Level[]
 }
 export type Tower = { from: string; to: string; days: number; standing: boolean }
-export type Find = { id: FindId; dates: string[] }
+/** Dates holds the day of each star, count how much was done and next the count that earns a star, or 0. */
+export type Find = { id: FindId; dates: string[]; count: number; next: number }
+export type HuntKind = 'steps' | 'exercise' | 'big' | 'active' | 'run'
+/** The treasure hunt of the week that begins on the Monday `week`. */
+export type Hunt = { week: string; kind: HuntKind; target: number; amount: number; done: string; opened: boolean; find: FindId | '' }
 export type Voyage = { date: string; name: string }
 export type Title = { month: string; trait: Trait; land: Land }
 export type Island = {
@@ -41,6 +45,7 @@ export type Island = {
   buildings: Building[]
   towers: Tower[]
   finds: Find[]
+  hunts: Hunt[]
   voyages: Voyage[]
   titles: Title[]
   /** What this person can find. Without running, nothing asks for a run. */
@@ -65,26 +70,38 @@ export const looks = {
 export type Look = keyof typeof looks
 
 /**
- * To add a find: a line here, its drawing in wonders.ts, and its rule in findAll and possible
- * of the server. On land it takes the next free one of `sites` in plan, in the sea a place in
+ * To add a find: a line here (`more` is what the next star takes), its drawing in wonders.ts, and its rule in findAll, milestones and
+ * possible of the server. On land it takes the next free one of `sites`, in the sea a place in
  * `sea`; at the coast and in the sky there is always room. The order of what is already there
  * must stay, so that no island changes except for the new find. Like everything else it
  * follows from the days, so whoever earned it earlier gets it with that day's date.
  */
 export const finds = {
-  rainbow: { name: 'Rainbow', how: 'Be active again after three or more quiet days' },
-  turtle: { name: 'Sea turtle', how: 'Be active every day from a Monday to a Sunday' },
-  whale: { name: 'Whale', how: 'Walk more steps in a day than ever before' },
-  dolphins: { name: 'Dolphins', how: 'Run further than ever before' },
-  volcano: { name: 'Volcano', how: 'Beat your best day in an exercise' },
-  chest: { name: 'Treasure chest', how: 'Keep a streak for 30 days' },
-  deer: { name: 'Deer', how: 'Exercise on 50 days' },
-  stones: { name: 'Stone circle', how: 'Be active on 100 days' },
-  balloon: { name: 'Hot-air balloon', how: 'Walk a million steps' },
-  serpent: { name: 'Sea serpent', how: 'Run a half marathon in one go' },
-  statue: { name: 'Golden statue', how: 'Reach your step goal for the year' },
+  rainbow: { name: 'Rainbow', how: 'Be active again after three or more quiet days', more: 'more comeback' },
+  turtle: { name: 'Sea turtle', how: 'Be active every day from a Monday to a Sunday', more: 'more full week' },
+  whale: { name: 'Whale', how: 'Walk more steps in a day than ever before', more: 'more step record' },
+  dolphins: { name: 'Dolphins', how: 'Run further than ever before', more: 'more running record' },
+  volcano: { name: 'Volcano', how: 'Beat your best day in an exercise', more: 'more exercise record' },
+  gold: { name: 'Dragon’s gold', how: 'Keep a streak for 30 days', more: 'more 30-day streak' },
+  deer: { name: 'Deer', how: 'Exercise on 25 days', more: 'more exercise day' },
+  stones: { name: 'Stone circle', how: 'Be active on 30 days', more: 'more active day' },
+  balloon: { name: 'Hot-air balloon', how: 'Walk 300,000 steps', more: 'more step' },
+  serpent: { name: 'Sea serpent', how: 'Run a half marathon in one go', more: 'more half marathon' },
+  statue: { name: 'Golden statue', how: 'Walk a tenth of your step goal for the year', more: '' },
 } as const
 export type FindId = keyof typeof finds
+/** What a find is with one star, and what it grows to with more. */
+export const rarities = [
+  { name: 'Common', stars: 1 },
+  { name: 'Rare', stars: 3 },
+  { name: 'Epic', stars: 6 },
+  { name: 'Legendary', stars: 10 },
+] as const
+/** The size of a find from 1 to 4, or 0 without a star. */
+export const rarityOf = (stars: number) => rarities.filter((r) => r.stars <= stars).length
+export const starsOn = (f: Find, date: string) => f.dates.filter((d) => d <= date).length
+
+export const huntKinds = { steps: 'Steps', exercise: 'Exercise', big: 'One big day', active: 'Active days', run: 'Running' } as const
 
 const traits = {
   unbroken: ['Unbroken', 'You were active every single day.'],
@@ -127,6 +144,7 @@ export const plantNames = ['Flowers', 'A bush', 'A tree', 'A tall tree', 'A smal
 export const known = (i: Island): Island => ({
   ...i,
   finds: i.finds.filter((f) => f.id in finds),
+  hunts: i.hunts.filter((h) => h.kind in huntKinds && (!h.find || h.find in finds)),
   possible: i.possible.filter((id) => id in finds),
   buildings: i.buildings.filter((b) => b.look in looks),
   titles: i.titles.filter((t) => t.trait in traits && t.land in lands),
@@ -196,17 +214,30 @@ export type Plan = {
   riders: Rider[]
 }
 
-/** Places for buildings, as shares of the island's size. The mountains need the back. */
-const plots: [number, number][] = [
-  [0.02, 0.4], [-0.36, 0.3], [0.38, 0.26], [-0.62, 0.02], [0.63, -0.02], [-0.2, 0.68],
-  [0.24, 0.7], [-0.6, 0.45], [0.62, 0.47], [-0.72, -0.34], [0.72, -0.36],
-]
-/** Places for finds on land, all kept free from the first day. Nothing stands on the last five yet: they are for finds that come later. */
-const sites: [number, number][] = [
-  [-0.3, -0.07], [0.33, -0.09], [-0.17, 0.15], [0.02, 0.61], [-0.4, 0.51], [0.41, 0.48], [-0.46, -0.32], [0.46, -0.36],
-]
+/** The island is seen from the side and above, so its depth looks shorter. */
+export const flat = 0.6
+/** How big things are drawn on an island of a size. They grow more slowly than the land. */
+export const bigness = (size: number) => Math.min(1.5, (size / 150) ** 0.35)
+/** How big things are next to each other. Small enough that the land is what one sees. */
+export const shown = { plant: 0.62, building: 0.66, find: 0.76 }
+
+/** The room of something in the picture: to each side, up and down from where it stands. */
+export type Room = { side: number; up: number; down: number }
+const room = (side: number, up: number, down: number, scale: number): Room => ({ side: side * scale, up: up * scale, down: down * scale })
+/** Enough for nearly every building and find at its biggest. */
+const rooms = { building: room(56, 90, 15, shown.building), find: room(42, 78, 14, shown.find), flag: room(20, 40, 6, shown.building), grove: { side: 25, up: 34, down: 11 } }
+/** Places for buildings and for finds on land. Two of the latter are for finds that come later. */
+export const [plots, sites] = [12, 5]
 /** Where the mountains stand, and how far others keep away. */
-export const range = { x: 0, y: -0.3, wide: 0.42, deep: 0.26 }
+export const range = { x: 0.04, y: -0.3, wide: 0.5, deep: 0.2 }
+
+type Spot = { x: number; y: number; room: Room }
+/** Whether one thing would cover a part of the other. `unit` is the length 1 of the drawings, as a share of the island's size. */
+const covers = (a: Spot, b: Spot, unit: number) =>
+  Math.abs(a.x - b.x) < (a.room.side + b.room.side) * unit &&
+  (a.y - b.y) * flat < (a.room.up + b.room.down) * unit &&
+  (b.y - a.y) * flat < (b.room.up + a.room.down) * unit
+const unitAt = (size: number) => bigness(size) / size
 
 const between = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 
@@ -235,7 +266,7 @@ export function plan(island: Island): Plan {
     return days.length ? sums[i] + (sums[i + 1] - sums[i]) * (t - i) : 0
   }
   const grown = at(land)
-  const size = (day: number) => 135 + 278 * (grown(day) / 365) ** 0.55
+  const size = (day: number) => 240 + 375 * (grown(day) / 365) ** 0.55
 
   // Every island has waves in its coast of its own, on top of what the days add.
   const waves = [2, 3, 5, 8, 13].map((n) => ({ n, a: (0.16 * (0.4 + rnd())) / Math.sqrt(n), p: rnd() * turn }))
@@ -269,15 +300,41 @@ export function plan(island: Island): Plan {
     return { edge, beach }
   }
 
-  const things: Thing[] = [{ type: 'flag', day: 0, x: 0.06, y: 0.12 }]
-  const riders: Rider[] = []
+  // Every place for a building or a find is chosen before the first day and kept free from then
+  // on, so that whatever comes later moves nothing that is already there. The village grows
+  // around the flag, and the finds are spread over the land.
+  const flag: Spot = { x: 0.03, y: 0.1, room: rooms.flag }
+  const kept: Spot[] = [flag]
+  const inland = (x: number, y: number) => own[Math.floor(((Math.atan2(y, x) / turn + 1) % 1) * corners)] - Math.hypot(x, y) * 1.3
+  const keep = (room: Room, village: boolean): Spot => {
+    let best: Spot = flag
+    for (let tight = 1; best === flag; tight *= 0.93) {
+      const unit = unitAt(590) * tight
+      let nearest = Infinity
+      for (let tries = 0; tries < 120; tries++) {
+        const [a, d, wish] = [rnd() * turn, Math.sqrt(rnd()), rnd()]
+        const spot = { x: Math.cos(a) * d, y: Math.sin(a) * d, room }
+        const side = room.side * unit
+        if (Math.min(inland(spot.x - side, spot.y), inland(spot.x + side, spot.y), inland(spot.x, spot.y + (room.down * unit) / flat)) < 0) continue
+        // Beside the mountains there is land too, but behind them nobody would see it.
+        if (spot.y - (room.up * unit * 0.5) / flat < range.y + 0.1 && Math.abs(spot.x - range.x) < range.wide + side) continue
+        if (kept.some((k) => covers(k, spot, unit))) continue
+        const far = village ? Math.hypot(spot.x - flag.x, (spot.y - flag.y) * 0.8) + wish * 0.15 : wish
+        if (far < nearest) [nearest, best] = [far, spot]
+      }
+    }
+    kept.push(best)
+    return best
+  }
+  const plot = Array.from({ length: plots }, () => keep(rooms.building, true))
+  const site = Array.from({ length: sites }, () => keep(rooms.find, false))
 
-  // Buildings take the best free plots in the order in which they were started.
-  const order = plots.map((_, i) => i).sort((a, b) => Math.floor(a / 3) - Math.floor(b / 3) || (own[a * 7] < own[b * 7] ? -1 : 1))
+  const things: Thing[] = [{ type: 'flag', day: 0, x: flag.x, y: flag.y }]
+  const riders: Rider[] = []
+  // Buildings take the plots in the order in which they were started.
   const buildings = [...island.buildings].sort((a, b) => a.since.localeCompare(b.since) || a.exercise - b.exercise)
-  const extra: Building[] = buildings.slice(plots.length)
-  const plot = (i: number) => ({ x: plots[order[i]][0] + (own[i * 11] - 1) * 0.12, y: plots[order[i]][1] + (own[i * 13] - 1) * 0.12 })
-  buildings.slice(0, plots.length).forEach((building, i) => things.push({ type: 'building', day: index(building.since), ...plot(i), building }))
+  const extra: Building[] = buildings.slice(plots)
+  buildings.slice(0, plots).forEach((building, i) => things.push({ type: 'building', day: index(building.since), x: plot[i].x, y: plot[i].y, building }))
 
   island.towers.forEach((tower) => {
     const day = index(tower.from)
@@ -285,62 +342,62 @@ export function plan(island: Island): Plan {
     const aside = Math.cos(angle(day)) < 0 ? 16 : -16
     riders.push({ type: 'tower', day, angle: angle(day + aside), off: 0, tower, end: index(tower.to) })
   })
-  // Sea creatures and ships keep to the front and the sides, where they are seen. First come
-  // three finds, then the ships, and the last two are free for finds that come later.
-  const sea = [48, 128, 152, 12, 88, 196, 344, 28, 108, 172, 68, 358, 186].map((d) => ((d + (rnd() - 0.5) * 14) / 360) * turn)
-  const volcano = ((236 + rnd() * 20) / 360) * turn
-  const berths = 8
-  const inSea: Partial<Record<FindId, number>> = { whale: 0, dolphins: 1, serpent: 2, volcano: 2 }
+  // Sea creatures keep to the front, where they are seen, and ships to the sides. A find that
+  // comes later can take a place between them.
+  const about = (degrees: number, wide: number) => ((degrees + (rnd() - 0.5) * wide) / 360) * turn
+  const inSea: Partial<Record<FindId, number>> = {
+    whale: about(48, 8), dolphins: about(132, 8), turtle: about(70, 8), serpent: about(111, 8), gold: about(91, 6), volcano: about(246, 16),
+  }
+  const berths = [14, 166, 28, 152, 352, 188, 338, 202].map((d) => about(d, 5))
   const onLand: Partial<Record<FindId, number>> = { deer: 0, stones: 1, statue: 2 }
-  const site = (i: number) => ({ x: sites[i][0] + (own[i * 17 + 5] - 1) * 0.12, y: sites[i][1] + (own[i * 19 + 5] - 1) * 0.12 })
   for (const find of island.finds) {
     const day = index(find.dates[0])
-    const place = inSea[find.id]
-    if (place !== undefined) riders.push({ type: 'find', day, angle: find.id === 'volcano' ? volcano : sea[place], off: find.id === 'volcano' ? 78 : 72, find })
-    else if (find.id === 'turtle' || find.id === 'chest') riders.push({ type: 'find', day, angle: angle(day + 2), off: -13, find })
-    else things.push({ type: 'find', day, ...(find.id in onLand ? site(onLand[find.id]!) : { x: 0, y: 0 }), find })
+    const angle = inSea[find.id]
+    if (angle !== undefined) riders.push({ type: 'find', day, angle, off: find.id === 'volcano' ? 100 : 84, find })
+    else {
+      const { x, y } = site[onLand[find.id] ?? 0]
+      things.push({ type: 'find', day, x, y, find })
+    }
   }
   island.voyages.forEach((voyage, i) =>
-    riders.push({ type: 'ship', day: Math.max(0, index(voyage.date)), angle: sea[3 + (i % berths)], off: 58 + 34 * Math.floor(i / berths), voyage }),
+    riders.push({ type: 'ship', day: Math.max(0, index(voyage.date)), angle: berths[i % berths.length], off: 76 + 40 * Math.floor(i / berths.length), voyage }),
   )
 
   // While there are hardly any mountains, their place is a meadow like the rest.
   const hillsAt = (day: number) => 0.4 + 0.6 * Math.min(1, points[day + 1] / 12_000)
   const beachAt = (day: number) => Math.floor((((angle(day) / turn) % 1) + 1) * corners) % corners
 
-  // The rest grows day by day. Each thing looks for a free place on the land that is
+  // The rest grows day by day. Each grove looks for a free place on the land that is
   // there on its day, near the piece of coast that the same day made.
-  // Every plot and site is kept free from the start, so that a building or a find that comes
-  // later moves nothing that is already there.
-  const placed: { x: number; y: number; room: number; front?: boolean }[] = [
-    { x: things[0].x, y: things[0].y, room: 10 },
-    ...plots.map((_, i) => ({ ...plot(i), room: 27, front: true })),
-    ...sites.map((_, i) => ({ ...site(i), room: 20, front: true })),
-  ]
-  const settle = (day: number, seed: number, needs: number, wish: (r: () => number, edge: Float64Array, middle: number) => [number, number]) => {
+  const placed: Spot[] = []
+  const settle = (day: number, seed: number, room: Room, wish: (r: () => number, edge: Float64Array, middle: number) => [number, number]) => {
     const rnd = random(seed)
     const middle = size(day)
     const { edge, beach } = coast(day)
     const hills = hillsAt(day)
-    let [x, y] = [0, 0]
-    for (let tight = 1; tight > 0.02; tight *= 0.8) {
-      for (let tries = 0; tries < 14; tries++) {
-        ;[x, y] = wish(rnd, edge, middle)
+    // On a small island the kept places are for buildings that are small as well.
+    const [now, later] = [unitAt(middle), unitAt(Math.max(middle, 420))]
+    let spot: Spot = { x: 0, y: 0, room }
+    for (let tight = 1; tight > 0.02; tight *= 0.85) {
+      for (let tries = 0; tries < 24; tries++) {
+        const [x, y] = wish(rnd, edge, middle)
+        spot = { x, y, room }
         const far = Math.hypot(x, y)
         const i = Math.floor(((Math.atan2(y, x) / turn + 1) % 1) * corners)
-        if (far * middle > edge[i] - beach[i] - 12 * Math.sqrt(tight)) continue
+        if (far * middle > edge[i] - beach[i] - 14 * Math.sqrt(tight)) continue
         if (((x - range.x) / range.wide) ** 2 + ((y - range.y) / range.deep) ** 2 < hills ** 2) continue
         // Behind the mountains nobody would see it.
-        if (tight > 0.2 && y < range.y && Math.abs(x - range.x) < 0.24) continue
-        // What stands in front of a building would hide it, so there it needs more room.
-        if (placed.every((p) => Math.hypot(p.x - x, (p.y + (p.front ? 14 / middle : 0) - y) * 0.85) * middle > (p.room + needs) * tight)) {
-          placed.push({ x, y, room: needs })
-          return { x, y }
+        if (tight > 0.2 && y < range.y && Math.abs(x - range.x) < 0.4) continue
+        // Trees may stand close to other trees, but not over a building or a find.
+        if (kept.some((k) => covers(k, spot, later * Math.min(1, tight * 1.6)))) continue
+        if (placed.every((p) => Math.hypot(p.x - x, (p.y - y) * 0.85) > (p.room.side + room.side) * now * tight)) {
+          placed.push(spot)
+          return spot
         }
       }
     }
-    placed.push({ x, y, room: needs })
-    return { x, y }
+    placed.push(spot)
+    return spot
   }
   const anywhere = (r: () => number): [number, number] => {
     const [a, d] = [r() * turn, Math.sqrt(r()) * 0.8]
@@ -350,7 +407,11 @@ export function plan(island: Island): Plan {
   let grove = { week: -1, x: 0, y: 0, trees: 0, turned: 0 }
   days.forEach((d, day) => {
     for (const building of extra)
-      if (index(building.since) === day) things.push({ type: 'building', day, ...settle(day, mix(day + 1000), 27, anywhere), building })
+      if (index(building.since) === day) {
+        const { x, y, room } = settle(day, mix(day + building.exercise * 1000), rooms.building, anywhere)
+        kept.push({ x, y, room })
+        things.push({ type: 'building', day, x, y, building })
+      }
     const plant = plantOf(d)
     if (!plant) return
     const look = random(mix(day + 500))()
@@ -363,7 +424,7 @@ export function plan(island: Island): Plan {
     const week = Math.floor(day / 7)
     if (grove.week !== week) {
       const mountain = plant.sort === 'pine' && look < 0.5
-      const at = settle(day, mix(day), 21, (r, edge, middle) => {
+      const { x, y } = settle(day, mix(day), rooms.grove, (r, edge, middle) => {
         if (mountain) {
           const [a, d] = [r() * turn, hillsAt(day) + 0.08 + r() ** 1.4 * 1.1]
           return [range.x + Math.cos(a) * range.wide * d, range.y + Math.sin(a) * range.deep * d * 1.25]
@@ -373,12 +434,12 @@ export function plan(island: Island): Plan {
         const d = (edge[i] / middle) * (0.86 - r() ** 1.2 * 0.62)
         return [Math.cos(a) * d, Math.sin(a) * d]
       })
-      grove = { week, ...at, trees: 0, turned: look * turn }
+      grove = { week, x, y, trees: 0, turned: look * turn }
     }
     // Inside a grove the plants fill a round spot from the middle, like seeds in a sunflower.
     // Where the coast is close they move together, also for when they are drawn bigger later.
     const way = grove.turned + grove.trees * 2.4
-    let far = 7.5 * Math.sqrt(grove.trees)
+    let far = 6.5 * Math.sqrt(grove.trees)
     const { edge, beach } = coast(day)
     const [gx, gy] = [grove.x * size(day), grove.y * size(day)]
     for (; far > 0.5; far *= 0.7) {

@@ -1,14 +1,12 @@
 import { building } from './buildings'
-import { corners, floorsOn, levelOn, random, range, type FindId, type Plan, type Rider, type Thing } from './island'
+import { extents, flagExtent, type Extent } from './extents'
+import { bigness, corners, flat, floorsOn, levelOn, random, range, rarityOf, shown, starsOn, type Find, type FindId, type Plan, type Rider, type Thing } from './island'
 import { flowers, leafy, mountain, palm, pine, season } from './nature'
 import { circle, ink, mix, Pen, rect } from './pen'
 import { lighthouse, rainbow, ruin, ship, towerHeight, wonder } from './wonders'
 
-/** The island is seen from the side and above, so its depth looks shorter. */
-const flat = 0.6
 const turn = Math.PI * 2
-/** How big things are drawn next to the land. Small enough that the land is what one sees. */
-const [plants, houses, wonders] = [0.6, 0.72, 0.72]
+const { plant: plants, building: houses, find: wonders } = shown
 
 export type Light = {
   /** 1 by day and 0 at night. */
@@ -68,13 +66,13 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
   const size = plan.size(day)
   const { edge, beach } = plan.coast(day)
   const wide = Math.max(...edge)
-  const k = Math.min(1.45, (size / 150) ** 0.35)
+  const k = bigness(size)
   const date = plan.date(Math.floor(day))
   const s = season(Math.max(0, day), light.south)
   const horizon = -(wide * flat * 1.05 + 30 * k)
-  const above = -horizon + Math.max(56, wide * 0.24)
-  const below = wide * flat + 54 * k
-  const fit = Math.min(view.width / (2 * (wide + 34 * k)), view.height / (above + below))
+  const above = -horizon + Math.max(100 * k, wide * 0.24)
+  const below = wide * flat + 66 * k
+  const fit = Math.min(view.width / (2 * (wide + 50 * k)), view.height / (above + below))
   const scale = fit * view.zoom
   // What is left over in height goes to the sea and the sky.
   const rest = view.height / fit - above - below
@@ -94,6 +92,41 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
       const [a, r] = [(i / corners) * turn, edge[i] + away(i)]
       return [Math.cos(a) * r, Math.sin(a) * r * flat + down]
     }))
+
+  const rarity = (f: Find) => rarityOf(starsOn(f, date))
+
+  // Buildings and finds are drawn a little smaller while one of them would cover another. That
+  // happens when much is built in the first weeks, while the island is still small.
+  const standing: { x: number; y: number; extent: Extent }[] = plan.things.flatMap((t) => {
+    if (t.day > day || t.type === 'plant' || (t.type === 'find' && (t.find.id === 'rainbow' || t.find.id === 'balloon'))) return []
+    const [extent, share] =
+      t.type === 'building' ? [extents[t.building.look][Math.max(1, levelOn(t.building, date)) - 1], houses]
+      : t.type === 'find' ? [extents[t.find.id as keyof typeof extents][rarity(t.find) - 1], wonders]
+      : [flagExtent, houses]
+    return [{ x: t.x * size, y: t.y * size * flat, extent: extent.map((v) => v * share) as unknown as Extent }]
+  })
+  /** Where the lighthouse of a streak stands, or its ruin. A short streak that is over leaves nothing. */
+  const towerAt = (r: Extract<Rider, { type: 'tower' }>) => {
+    const whole = r.tower.standing || day < r.end + 1
+    if (r.day > day || (!whole && r.tower.days < 7)) return null
+    const far = corner(r.angle) - 18 * k
+    const floors = floorsOn(plan, r, day)
+    return { x: Math.cos(r.angle) * far, y: Math.sin(r.angle) * far * flat, floors, whole }
+  }
+  const inland = standing.length
+  for (const r of plan.riders) {
+    const at = r.type === 'tower' && towerAt(r)
+    if (at) standing.push({ x: at.x, y: at.y, extent: [17, 17, (at.whole ? towerHeight(at.floors) + 26 : 46) * houses, 6] })
+  }
+  let town = k
+  standing.forEach((a, i) => {
+    for (const b of standing.slice(0, Math.min(i, inland))) {
+      const [l, r] = a.x < b.x ? [a, b] : [b, a]
+      const [back, front] = a.y < b.y ? [a, b] : [b, a]
+      town = Math.min(town, Math.max((r.x - l.x) / (l.extent[1] + r.extent[0]), (front.y - back.y) / (back.extent[3] + front.extent[2])))
+    }
+  })
+  town = Math.max(town, k * 0.5)
 
   type Item = { y: number; draw: (p: Pen) => void; spot?: Spot }
   const items: Item[] = []
@@ -127,21 +160,22 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
     if (t.day > day || (t.type === 'find' && (t.find.id === 'rainbow' || t.find.id === 'balloon'))) continue
     const [dx, dy] = t.type === 'plant' ? [t.dx * k, t.dy * k] : [0, 0]
     const [x, y] = [t.x * size + dx, (t.y * size + dy) * flat]
-    const grow = k * birth(t.day) * (t.type === 'plant' ? plants : t.type === 'building' ? houses : wonders)
+    const near = t.type === 'plant' ? k : town
+    const grow = near * birth(t.day) * (t.type === 'plant' ? plants : t.type === 'building' ? houses : wonders)
     if (t.type === 'building') {
       const level = levelOn(t.building, date)
-      items.push({ y, draw: (p) => p.at(x, y, grow, () => { p.shadow(60, 0, 1); building(p, t.building.look, level, colour) }), spot: { of: t, x, y: y - 13 * k, r: 19 * k } })
+      items.push({ y, draw: (p) => p.at(x, y, grow, () => { p.shadow(60, 0, 1); building(p, t.building.look, level, colour) }), spot: { of: t, x, y: y - 13 * town, r: 19 * town } })
     } else if (t.type === 'plant') {
       items.push({ y, draw: (p) => p.at(x, y, grow, () => drawPlant(p, t), 0, t.look * 10 % 1 > 0.5), spot: { of: t, x, y: y - 5.5 * k, r: 6 * k } })
     } else if (t.type === 'flag') {
-      items.push({ y, draw: (p) => p.at(x, y, k * houses, () => {
+      items.push({ y, draw: (p) => p.at(x, y, town * houses, () => {
         p.shape(circle(0, 0, 6, 3), '#cfc4b8', 1.2)
         p.stroke('M0 0V-30', ink, 3)
         p.shape('M1.500 -30q8 -4 14 0t11 0v12q-6 3 -11 0t-14 0z', colour, 1.4)
       }) })
     } else {
       const id = t.find.id as Exclude<FindId, 'rainbow'>
-      items.push({ y, draw: (p) => p.at(x, y, grow, () => wonder(p, id, colour)), spot: { of: t, x, y: y - 10 * k, r: 14 * k } })
+      items.push({ y, draw: (p) => p.at(x, y, grow, () => wonder(p, id, rarity(t.find), colour)), spot: { of: t, x, y: y - 10 * town, r: 16 * town } })
     }
   }
   const lamps: { x: number; y: number }[] = []
@@ -149,17 +183,15 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
     if (r.day > day) continue
     const grow = k * birth(r.day) * (r.type === 'plant' ? plants * 0.82 : r.type === 'tower' ? houses : wonders)
     if (r.type === 'tower') {
-      const standing = r.tower.standing ? true : day < r.end + 1
-      const floors = floorsOn(plan, r, day)
-      if (!standing && r.tower.days < 7) continue
-      const far = corner(r.angle) - 18 * k
-      const [x, y] = [Math.cos(r.angle) * far, Math.sin(r.angle) * far * flat]
-      const h = towerHeight(floors) * k * houses
-      if (standing) lamps.push({ x, y: y - h - 6.5 * k })
+      const at = towerAt(r)
+      if (!at) continue
+      const { x, y, floors, whole } = at
+      const h = towerHeight(floors) * town * houses
+      if (whole) lamps.push({ x, y: y - h - 6.5 * town })
       items.push({
         y,
-        draw: (p) => p.at(x, y, grow, () => (standing ? lighthouse(p, floors, colour) : ruin(p, floors, colour))),
-        spot: { of: r, x, y: y - (standing ? h * 0.5 : 11 * k), r: (standing ? 14 + h * 0.12 : 13) * k },
+        draw: (p) => p.at(x, y, (grow / k) * town, () => (whole ? lighthouse(p, floors, colour) : ruin(p, floors, colour))),
+        spot: { of: r, x, y: y - (whole ? h * 0.5 : 11 * town), r: (whole ? 14 + h * 0.12 : 13) * town },
       })
       continue
     }
@@ -168,7 +200,7 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
     const spot = { of: r, x, y: y - 8 * k, r: (r.type === 'plant' ? 7 : 19) * k }
     if (r.type === 'plant') items.push({ y, draw: (p) => p.at(x, y, grow, () => drawPlant(p, r), 0, Math.cos(r.angle) < 0), spot })
     else {
-      const draw = (p: Pen) => p.at(x, y, grow, () => (r.type === 'ship' ? ship(p, random(r.day + 3)()) : wonder(p, r.find.id as Exclude<FindId, 'rainbow'>, colour)), 0, Math.cos(r.angle) < 0 && r.type !== 'ship')
+      const draw = (p: Pen) => p.at(x, y, grow, () => (r.type === 'ship' ? ship(p, random(r.day + 3)()) : wonder(p, r.find.id as Exclude<FindId, 'rainbow'>, rarity(r.find), colour)), 0, Math.cos(r.angle) < 0 && r.type !== 'ship')
       if (r.off < 0) items.push({ y, draw, spot })
       else if (y < 0 || (r.type === 'find' && r.find.id === 'volcano')) behind.push({ y, draw, spot })
       else floating.push({ x, y, draw, spot })
@@ -177,10 +209,10 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
   items.sort((a, b) => a.y - b.y)
   behind.sort((a, b) => a.y - b.y)
   floating.sort((a, b) => a.y - b.y)
-  const has = (id: FindId) => plan.things.find((t) => t.type === 'find' && t.find.id === id && t.day <= day)
+  const has = (id: FindId) => plan.things.find((t) => t.type === 'find' && t.find.id === id && t.day <= day) as Extract<Thing, { type: 'find' }> | undefined
   const balloon = has('balloon')
   const arc = has('rainbow')
-  const inAir = { x: -wide * 0.62, y: horizon - 6 }
+  const inAir = { x: wide * 0.66, y: horizon - 6 }
 
   const spots = [...behind, ...items, ...floating].flatMap((i) => (i.spot ? [i.spot] : []))
   if (balloon) spots.push({ of: balloon, x: inAir.x, y: inAir.y - 40 * k, r: 34 * k })
@@ -210,7 +242,7 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
       }
     }
     if (over > 0) {
-      const at = { x: wide * 0.72, y: horizon - Math.min(over * 0.55, wide * 0.42) }
+      const at = { x: -wide * 0.82, y: horizon - Math.min(over * 0.55, wide * 0.42) }
       if (light.day > 0.3) {
         p.glow(at.x, at.y, 74 * k, '#fff0a8', 0.75)
         g.fillStyle = mix('#ffe066', '#ff9b5c', dusk)
@@ -223,7 +255,7 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
         p.glow(at.x, at.y, 70 * k, '#dfe6ff', 0.4)
         p.at(at.x, at.y, k, () => p.bright('M6 -19A20 20 0 1 0 19 8A16 16 0 0 1 6 -19z', '#fff7d6'))
       }
-      if (arc && light.day > 0.3) p.at(-wide * 0.1, horizon + 8, 1, () => rainbow(p, Math.max(60, Math.min(wide * 0.62, over * 0.9))))
+      if (arc && light.day > 0.3) p.at(-wide * 0.1, horizon + 8, 1, () => rainbow(p, Math.max(60, Math.min(wide * 0.62, over * 0.9)), rarity(arc.find)))
       // Far islands, so that the sea has an end.
       for (const [x, r] of [[-wide * 1.25, 90], [wide * 1.45, 120], [wide * 2.4, 80], [-wide * 2.3, 130]])
         p.fill(`M${x - r * k} ${horizon + 1}q${r * 0.5 * k} ${-26 * k} ${r * k} ${-12 * k}t${r * k} ${12 * k}z`, mix('#8fbccb', '#d8f1fa', 0.35))
@@ -358,7 +390,7 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
       f.draw(p)
       g.restore()
     }
-    if (balloon) p.at(inAir.x + Math.sin(time * 0.12) * 14 * k, inAir.y + Math.sin(time * 0.4) * 3 * k, k * 0.95, () => wonder(p, 'balloon', colour))
+    if (balloon) p.at(inAir.x + Math.sin(time * 0.12) * 14 * k, inAir.y + Math.sin(time * 0.4) * 3 * k, k * 0.95, () => wonder(p, 'balloon', rarity(balloon.find), colour))
     const smoke = (x: number, y: number, r: number, c: string) => {
       for (let i = 0; i < 4; i++) {
         const t = (time * 0.16 + i / 4) % 1
@@ -370,12 +402,12 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
     for (const t of plan.things)
       if (t.type === 'building' && t.day <= day && t.building.look === 'forge' && levelOn(t.building, date) >= 2) {
         const l = levelOn(t.building, date)
-        smoke((t.x * size) + ((30 + l * 4) * 0.16 + 6) * k, t.y * size * flat - (38 + l * 5) * k, 3, '#e6e0ea')
+        smoke((t.x * size) + ((30 + l * 4) * 0.16 + 6) * houses * town, t.y * size * flat - (38 + l * 5) * houses * town, 3, '#e6e0ea')
       }
     for (const r of plan.riders)
       if (r.type === 'find' && r.find.id === 'volcano' && r.day <= day) {
         const far = corner(r.angle) + r.off * k
-        smoke(Math.cos(r.angle) * far, Math.sin(r.angle) * far * flat - 58 * k, 5, '#cfc3cf')
+        smoke(Math.cos(r.angle) * far, Math.sin(r.angle) * far * flat - [0, 34, 56, 63, 104][rarity(r.find)] * wonders * k, 5, '#cfc3cf')
       }
     // The lamp of the lighthouse goes round.
     if (light.day < 0.35)
@@ -435,6 +467,6 @@ export function scene(plan: Plan, day: number, view: View, light: Light, colour:
     return { ...v, x: Math.min(w, Math.max(-w, v.x)), y: Math.min(h, Math.max(-h, v.y)) }
   }
 
-  return { spots, scale, toPage, zoomed, within, paint, alive, size, k }
+  return { spots, scale, toPage, zoomed, within, paint, alive, size, k, town }
 }
 export type Drawn = ReturnType<typeof scene>

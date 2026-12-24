@@ -1,7 +1,7 @@
-import { duration, formatTotal } from '../exercises/log'
-import { longDate, plural, shortDate } from '../progress'
+import { addDays, duration, formatTotal } from '../exercises/log'
+import { longDate, plural, shortDate, weekday } from '../progress'
 import { distance } from '../units.svelte'
-import { finds, levelOn, looks, plantNames, plantOf, plantSteps, type Building, type Island, type Plan, type Tower } from './island'
+import { finds, levelOn, looks, plantNames, plantOf, plantSteps, rarities, rarityOf, starsOn, type Building, type Find, type Hunt, type Island, type Plan, type Tower } from './island'
 import type { Spot } from './scene'
 
 export type About = {
@@ -10,6 +10,9 @@ export type About = {
   /** The day that can be opened, or "". */
   date: string
   building?: Building
+  /** A find and how rare it is on that day, from 1 to 4. */
+  find?: Find
+  rarity?: number
 }
 
 /** What can be said about something on the island on a day. */
@@ -41,9 +44,19 @@ export function aboutSpot(of: Spot['of'], plan: Plan, day: number): About {
     case 'ship':
       return { title: 'A ship comes in', lines: [`${of.voyage.name}, finished on ${longDate(of.voyage.date)}.`], date: of.voyage.date }
     case 'find': {
-      const { name, how } = finds[of.find.id]
-      const dates = of.find.dates.filter((d) => d <= plan.date(Math.floor(day)))
-      return { title: name, lines: [`${how}.`, `Found on ${longDate(date)}${dates.length > 1 ? `, and ${plural(dates.length - 1, 'more time')} since` : ''}.`], date }
+      const { find } = of
+      const now = plan.date(Math.floor(day))
+      const stars = starsOn(find, now)
+      const rarity = rarityOf(stars)
+      const dug = plan.island.hunts.some((h) => h.find === find.id && h.done === date)
+      return {
+        title: finds[find.id].name,
+        lines: [
+          `${rarities[rarity - 1].name}, with ${starsText(stars)}. ${dug ? 'From a treasure' : 'Found'} on ${longDate(date)}.`,
+          ...(day >= plan.island.days.length - 1 ? [`${finds[find.id].how}. ${nextStar(find)}`] : []),
+        ],
+        date, find, rarity,
+      }
     }
     case 'flag':
       return { title: 'The flag', lines: ['The island starts here.'], date: '' }
@@ -58,6 +71,44 @@ function towerText(t: Tower): About {
     lines: [`A streak of ${plural(t.days, 'day')} this year, ${floors ? plural(floors, 'floor') + ' high' : 'just started'}.`, `${plural(7 - (t.days % 7), 'more active day')} for the next floor.`],
     date: '',
   }
+}
+
+/** How many stars there are, and how many are missing to the next size. */
+export function starsText(stars: number): string {
+  const next = rarities[rarityOf(stars)]
+  return next ? `${plural(stars, 'star')}, ${next.stars - stars} more for ${next.name.toLowerCase()}` : `all ${stars} stars`
+}
+/** What earns the next star, apart from a treasure. */
+export function nextStar(f: Find): string {
+  if (!f.next) return 'It is as rare as it gets.'
+  if (f.id === 'statue') return `You are at ${f.count}%, and the next star comes at ${f.next}%.`
+  return `${plural(f.next - f.count, finds[f.id].more)} for the next star.`
+}
+
+/** What a hunt asks for, how far it is, and what is left. */
+export function huntText(h: Hunt): { task: string; so: string } {
+  const days = (n: number) => plural(n, 'day')
+  const of = `${plural(h.amount, 'step')} so far`
+  switch (h.kind) {
+    case 'steps':
+      return { task: `Walk ${plural(h.target, 'step')} this week`, so: `${of}, ${plural(Math.max(0, h.target - h.amount), 'step')} to go` }
+    case 'big':
+      return { task: `Walk ${plural(h.target, 'step')} in one day`, so: h.amount ? `Best day so far: ${plural(h.amount, 'step')}` : 'No steps yet this week' }
+    case 'exercise':
+      return { task: `Exercise or run on ${days(h.target)}`, so: `${h.amount} of ${days(h.target)} so far` }
+    case 'active':
+      return { task: `Be active on ${days(h.target)}`, so: `${h.amount} of ${days(h.target)} so far` }
+    case 'run':
+      return { task: `Run ${distance(h.target)} this week`, so: `${distance(h.amount)} so far, ${distance(Math.max(0, h.target - h.amount))} to go` }
+  }
+}
+/** The hunts of an island: the one of this week, and the treasures that wait to be opened. */
+export function huntsNow(island: Island): { now: Hunt | undefined; ready: Hunt[]; next: string } {
+  const now = island.hunts.find((h) => h.week <= island.today && island.today <= addDays(h.week, 6))
+  const last = island.hunts[island.hunts.length - 1]
+  const first = Array.from({ length: 7 }, (_, i) => `${island.year}-01-0${i + 1}`).find((d) => weekday(d) === 0)!
+  const next = last ? addDays(last.week, 7) : first
+  return { now, ready: island.hunts.filter((h) => h.done && !h.opened), next: addDays(next, 6) <= `${island.year}-12-31` ? next : '' }
 }
 
 /** The size of a building and what the next one takes. */

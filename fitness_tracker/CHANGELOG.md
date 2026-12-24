@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0
+
+Rare finds have levels, every week brings a treasure hunt, and the island is bigger. No saved record changes.
+
+- **Levels:** a rare find now collects stars and grows from common to rare, epic and legendary, each with a drawing of its own. A star comes from earning the find again or from a treasure. Tap a find to see all its sizes and what the next star takes.
+- **Treasure hunt:** each full week from Monday to Sunday asks for something else that fits your usual week, such as a number of steps, days with exercise or one big day. Finish it and open the chest: it holds a star for one of your finds, or a find you do not have yet. A week without a treasure costs nothing.
+- **A bigger island:** there is more land, and things on it are smaller next to it. Every building and find has a place that is kept free for it from the first day, and none covers another, however big they get. Your island in January therefore looks different from earlier previews.
+- The golden statue now rises with your step goal: a block of stone at 10%, bronze at 25%, silver at 50% and gold when you reach the goal. No treasure helps it.
+- Some finds come earlier, because they have more to grow: the deer after 25 days with exercise, the stone circle after 30 active days, and the balloon after 300,000 steps.
+- The treasure chest for a 30-day streak is now called Dragon's gold, so that it is not mistaken for the chest of the week.
+
 ## 0.11.5
 
 A check with the times at which real iPhones send their data. Steps, distance and sleep were saved under the right days. No saved record changes.

@@ -92,7 +92,7 @@
     }
   })
 
-  const most = 6
+  const most = 8
   const set = (v: View) => (view = { zoom: v.zoom, x: v.x, y: v.y })
   function zoomAt(factor: number, px: number, py: number) {
     if (drawn) set(drawn.zoomed(Math.min(most, Math.max(1, view.zoom * factor)), px, py))

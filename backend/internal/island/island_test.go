@@ -87,14 +87,15 @@ func (h *home) steps(from string, days, steps int) {
 	}
 }
 
-func dates(a answer, id string) []string {
+func find(a answer, id string) Find {
 	for _, f := range a.Finds {
 		if f.ID == id {
-			return f.Dates
+			return f
 		}
 	}
-	return nil
+	return Find{}
 }
+func dates(a answer, id string) []string { return find(a, id).Dates }
 
 func TestNothingCountsBeforeNewYear(t *testing.T) {
 	h := open(t, "2026-12-31")
@@ -198,23 +199,28 @@ func TestFinds(t *testing.T) {
 	h.exec(`UPDATE daily_metrics SET steps_auto = 12000 WHERE date = '2027-01-05'`)
 	h.exec(`UPDATE daily_metrics SET steps_auto = 12001 WHERE date = '2027-01-06'`)
 	a := h.get("1/island")
-	for id, want := range map[string][]string{
-		"whale":   {"2027-01-06"},
-		"rainbow": {"2027-02-15"},
-		"chest":   {"2027-01-30", "2027-03-16"},
-		"stones":  {"2027-04-15"},
-		"turtle":  {"2027-01-10", "2027-01-17", "2027-01-24", "2027-01-31", "2027-02-07", "2027-02-21", "2027-02-28", "2027-03-07", "2027-03-14", "2027-03-21", "2027-03-28", "2027-04-04", "2027-04-11"},
-		"balloon": {"2027-04-12"},
-		"statue":  nil,
-		"deer":    nil,
+	for id, want := range map[string]Find{
+		"whale":   {Dates: []string{"2027-01-06"}, Count: 1, Next: 2},
+		"rainbow": {Dates: []string{"2027-02-15"}, Count: 1, Next: 2},
+		"gold":    {Dates: []string{"2027-01-30", "2027-03-16", "2027-04-15"}, Count: 3, Next: 4},
+		"stones":  {Dates: []string{"2027-01-30", "2027-03-06", "2027-04-05"}, Count: 100, Next: 120},
+		// 13 full weeks, of which the 1st, 2nd, 4th, 6th, 9th and 12th give a star.
+		"turtle":  {Dates: []string{"2027-01-10", "2027-01-17", "2027-01-31", "2027-02-21", "2027-03-14", "2027-04-04"}, Count: 13, Next: 16},
+		"balloon": {Dates: []string{"2027-01-30", "2027-03-05", "2027-04-03"}, Count: 1_034_001, Next: 1_200_000},
+		"statue":  {Dates: []string{"2027-01-11", "2027-01-20", "2027-01-28", "2027-02-05", "2027-02-20", "2027-02-28", "2027-03-13", "2027-03-27", "2027-04-09"}, Count: 94, Next: 100},
+		"deer":    {},
 	} {
-		if got := dates(a, id); !reflect.DeepEqual(got, want) {
-			t.Errorf("%s: %v, want %v", id, got, want)
+		if got := find(a, id); !reflect.DeepEqual(got.Dates, want.Dates) || got.Count != want.Count || got.Next != want.Next {
+			t.Errorf("%s: %+v, want %+v", id, got, want)
 		}
 	}
 	h.exec(`UPDATE step_goals SET target = 1000000`)
-	if got := dates(h.get("1/island"), "statue"); !reflect.DeepEqual(got, []string{"2027-04-12"}) {
-		t.Errorf("statue: %v", got)
+	if got := find(h.get("1/island"), "statue"); len(got.Dates) != 10 || got.Dates[9] != "2027-04-12" || got.Next != 0 {
+		t.Errorf("statue: %+v", got)
+	}
+	h.exec(`UPDATE step_goals SET target = 1034002`)
+	if got := find(h.get("1/island"), "statue"); len(got.Dates) != 9 || got.Count != 99 {
+		t.Errorf("one step short of the goal: %+v", got)
 	}
 }
 
@@ -231,9 +237,9 @@ func TestADayOffPausesAndBreaksNothing(t *testing.T) {
 	if len(list) != 1 || list[0].Days != 36 || !list[0].Standing {
 		t.Errorf("towers: %+v", list)
 	}
-	finds := findAll(days, 2027, 0, map[string]int64{}, true)
+	finds, _ := findAll(days, 2027, 0, map[string]int64{}, true)
 	for _, f := range finds {
-		if f.ID == "chest" && !reflect.DeepEqual(f.Dates, []string{"2027-02-02"}) || f.ID == "rainbow" {
+		if f.ID == "gold" && !reflect.DeepEqual(f.Dates, []string{"2027-02-02"}) || f.ID == "rainbow" {
 			t.Errorf("%+v", f)
 		}
 	}

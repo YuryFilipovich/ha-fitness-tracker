@@ -9,6 +9,8 @@
 //   - A day counts for whatever it was mostly made of: walking, running or strength.
 //   - Every week of a streak adds a floor to a lighthouse. A day off pauses it, as it
 //     does everywhere else. A streak of a week or more leaves its tower behind.
+//   - Rare finds collect stars, which make them grow from common to legendary. A star comes
+//     from earning a find again, or from the treasure of a weekly hunt, see hunt.go.
 package island
 
 import (
@@ -39,10 +41,39 @@ type Tower struct {
 	Standing bool   `json:"standing"` // the streak goes on, or lasted until the end of the year
 }
 
-// Find is something rare, with every day on which it was earned.
+// Find is something rare, with the day of each of its stars. The first star brings it to
+// the island. Count is how much of what it asks for was done, and Next the count that earns
+// the next star, or 0 when no more can be earned.
 type Find struct {
 	ID    string   `json:"id"`
 	Dates []string `json:"dates"`
+	Count int64    `json:"count"`
+	Next  int64    `json:"next"`
+}
+
+// mostStars make a find legendary. The screens decide which size begins at which star.
+const mostStars = 10
+
+func every(n int64) (at [mostStars]int64) {
+	for i := range at {
+		at[i] = n * int64(i+1)
+	}
+	return at
+}
+
+// milestones are the counts that earn a star.
+var milestones = map[string][mostStars]int64{
+	"rainbow":  {1, 2, 4, 6, 9, 12, 16, 20, 25, 30},       // times
+	"turtle":   {1, 2, 4, 6, 9, 12, 16, 20, 25, 30},       // weeks
+	"volcano":  {1, 2, 4, 6, 9, 12, 16, 20, 25, 30},       // records
+	"dolphins": {1, 2, 3, 4, 5, 6, 8, 10, 12, 15},         // records
+	"whale":    every(1),                                  // records
+	"serpent":  every(1),                                  // half marathons
+	"gold":     every(1),                                  // times 30 days
+	"deer":     every(25),                                 // days with exercise
+	"stones":   every(30),                                 // active days
+	"balloon":  every(300_000),                            // steps
+	"statue":   {10, 18, 25, 33, 42, 50, 62, 75, 88, 100}, // per cent of the step goal
 }
 
 // Title is the name of the island after a finished month.
@@ -190,47 +221,74 @@ const (
 
 // findAll looks for rare things in a year. all holds every day since the first record,
 // up to the last one of the year; longest is the longest single run of each date.
-func findAll(all []progress.Day, year int, goal int64, longest map[string]int64, running bool) []Find {
+// A find that was begun but has no star yet is listed too.
+// records tells in which months a record was beaten.
+func findAll(all []progress.Day, year int, goal int64, longest map[string]int64, running bool) (list []Find, records map[string]bool) {
 	first := strconv.Itoa(year) + "-01-01"
-	dates := map[string][]string{}
-	add := func(id, date string) { dates[id] = append(dates[id], date) }
+	finds, records := map[string]*Find{}, map[string]bool{}
+	reach := func(id, date string, count int64) {
+		f := finds[id]
+		if f == nil {
+			f = &Find{ID: id}
+			finds[id] = f
+		}
+		f.Count = count
+		for at := milestones[id]; ; {
+			if f.Next = 0; len(f.Dates) < mostStars {
+				f.Next = at[len(f.Dates)]
+			}
+			if f.Next == 0 || count < f.Next {
+				return
+			}
+			f.Dates = append(f.Dates, date)
+		}
+	}
+	times := map[string]int64{}
+	again := func(id, date string) {
+		times[id]++
+		reach(id, date, times[id])
+	}
 
 	var bestSteps, steps int64
 	var bestRun int64
-	stepDays, runDays, quiet, active, exercised, streak := 0, 0, 0, 0, 0, 0
+	stepDays, runDays, quiet, streak := 0, 0, 0, 0
+	var active, exercised int64
 	seen, week := false, 0
-	best, times := map[int64]int64{}, map[int64]int{}
+	best, done := map[int64]int64{}, map[int64]int{}
 	for _, d := range all {
 		in := d.Date >= first
 		if d.Steps != nil && *d.Steps > 0 {
 			if in && stepDays >= stepsBefore && *d.Steps > bestSteps {
-				add("whale", d.Date)
+				again("whale", d.Date)
+				records[d.Date[:7]] = true
 			}
 			bestSteps = max(bestSteps, *d.Steps)
 			stepDays++
 		}
 		if run := longest[d.Date]; run > 0 && running {
 			if in && runDays >= runsBefore && run > bestRun {
-				add("dolphins", d.Date)
+				again("dolphins", d.Date)
+				records[d.Date[:7]] = true
 			}
 			if in && run >= halfMarathon {
-				add("serpent", d.Date)
+				again("serpent", d.Date)
 			}
 			bestRun = max(bestRun, run)
 			runDays++
 		}
 		record := false
 		for id, amount := range d.Amounts {
-			record = record || times[id] >= exerciseBefore && amount > best[id]
+			record = record || done[id] >= exerciseBefore && amount > best[id]
 			best[id] = max(best[id], amount)
-			times[id]++
+			done[id]++
 		}
 		if in && record {
-			add("volcano", d.Date)
+			again("volcano", d.Date)
+			records[d.Date[:7]] = true
 		}
 		if d.Active() {
 			if in && seen && quiet >= comeback {
-				add("rainbow", d.Date)
+				again("rainbow", d.Date)
 			}
 			seen, quiet = true, 0
 		} else {
@@ -240,15 +298,12 @@ func findAll(all []progress.Day, year int, goal int64, longest map[string]int64,
 			continue
 		}
 
-		before := steps
 		if d.Steps != nil {
 			steps += *d.Steps
 		}
-		if steps/1_000_000 > before/1_000_000 {
-			add("balloon", d.Date)
-		}
-		if goal > 0 && before < goal && steps >= goal {
-			add("statue", d.Date)
+		reach("balloon", d.Date, steps)
+		if goal > 0 {
+			reach("statue", d.Date, steps*100/goal)
 		}
 		t, _ := time.Parse(time.DateOnly, d.Date)
 		if t.Weekday() == time.Monday {
@@ -266,28 +321,24 @@ func findAll(all []progress.Day, year int, goal int64, longest map[string]int64,
 		streak++
 		week++
 		if week == 7 && t.Weekday() == time.Sunday {
-			add("turtle", d.Date)
+			again("turtle", d.Date)
 		}
-		if streak == 30 {
-			add("chest", d.Date)
+		if streak%30 == 0 {
+			again("gold", d.Date)
 		}
-		if active%100 == 0 {
-			add("stones", d.Date)
-		}
+		reach("stones", d.Date, active)
 		if d.Exercised() {
 			exercised++
-			if exercised%50 == 0 {
-				add("deer", d.Date)
-			}
+			reach("deer", d.Date, exercised)
 		}
 	}
-	list := []Find{}
+	list = []Find{}
 	for _, id := range possible(goal, running) {
-		if dates[id] != nil {
-			list = append(list, Find{id, dates[id]})
+		if f := finds[id]; f != nil {
+			list = append(list, *f)
 		}
 	}
-	return list
+	return list, records
 }
 
 // possible lists what someone can find, in the order in which it is shown.
@@ -296,7 +347,7 @@ func possible(goal int64, running bool) []string {
 	if running {
 		list = append(list, "dolphins")
 	}
-	list = append(list, "volcano", "chest", "deer", "stones", "balloon")
+	list = append(list, "volcano", "gold", "deer", "stones", "balloon")
 	if running {
 		list = append(list, "serpent")
 	}
@@ -307,15 +358,7 @@ func possible(goal int64, running bool) []string {
 }
 
 // titles names every finished month. today is empty for a year that is over.
-func titles(days []progress.Day, island []Day, finds []Find, today string) []Title {
-	records := map[string]bool{}
-	for _, f := range finds {
-		if f.ID == "whale" || f.ID == "dolphins" || f.ID == "volcano" {
-			for _, date := range f.Dates {
-				records[date[:7]] = true
-			}
-		}
-	}
+func titles(days []progress.Day, island []Day, records map[string]bool, today string) []Title {
 	list := []Title{}
 	last, trait := 0.0, ""
 	for from := 0; from < len(days); {

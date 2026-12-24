@@ -22,6 +22,9 @@ func fillIslands(db *sql.DB, now time.Time) error {
 			(1, 'Wanda', '#e5483d', 'sensor.example_steps', 90210), (2, 'Remy', '#2f7fd1', '', 4711), (3, 'Stella', '#8a4fd0', '', 31337);
 		INSERT INTO step_goals VALUES (1, 2027, 4000000), (2, 2027, 3000000), (3, 2027, 3000000);
 		INSERT INTO household_members VALUES (1, ''), (2, ''), (3, '');
+		INSERT INTO island_treasures SELECT 1, week, date, find FROM (
+			SELECT '2027-01-04' week, '2027-01-09' date, 'deer' find UNION SELECT '2027-01-18', '2027-01-23', 'serpent' UNION SELECT '2027-02-01', '2027-02-06', 'whale'
+			UNION SELECT '2027-02-15', '2027-02-21', 'deer' UNION SELECT '2027-03-01', '2027-03-07', 'deer') WHERE date <= '` + day.Of(now) + `';
 		INSERT INTO journey_settings VALUES (1, 1, NULL);
 		INSERT INTO journeys (id, route, kind, first_day, created_by, client_key) VALUES (1, 'warsaw-krakow', 'solo', '2027-01-01', 1, 'a'), (2, 'krakow-zakopane', 'solo', '2027-03-01', 1, 'b');
 		INSERT INTO journey_people VALUES (1, 1, 'walking'), (2, 1, 'walking');
