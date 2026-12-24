@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/badges"
@@ -50,12 +51,13 @@ func main() {
 	addr := flag.String("addr", "127.0.0.1:8090", "address to listen on")
 	date := flag.String("date", "2027-09-02", "the day the demo takes place")
 	islands := flag.Bool("islands", false, "three people with very different islands instead")
+	clock := flag.Bool("clock", false, "POST /clock?at=2027-09-03T00:01 moves the time, for tests")
 	flag.Parse()
 	people := fill
 	if *islands {
 		people = fillIslands
 	}
-	if err := run(*addr, *date, people); err != nil {
+	if err := run(*addr, *date, *clock, people); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -76,13 +78,15 @@ func (noHome) Phones(context.Context) ([]string, error) {
 func (noHome) Notify(context.Context, string, ha.Notification) error { return nil }
 func (noHome) Clear(context.Context, string, string) error           { return nil }
 
-func run(addr, date string, fill func(*sql.DB, time.Time) error) error {
+func run(addr, date string, clock bool, fill func(*sql.DB, time.Time) error) error {
 	start, err := time.ParseInLocation(time.DateOnly, date, day.Location)
 	if err != nil {
 		return err
 	}
 	evening := start.Add(19*time.Hour + 30*time.Minute)
-	now := func() time.Time { return evening }
+	var at atomic.Pointer[time.Time]
+	at.Store(&evening)
+	now := func() time.Time { return *at.Load() }
 
 	dir, err := os.MkdirTemp("", "fitness-demo-")
 	if err != nil {
@@ -117,6 +121,16 @@ func run(addr, date string, fill func(*sql.DB, time.Time) error) error {
 	metrics.New(db, noSensors{}, now).Register(mux)
 	home.New(db, noHome{}, now).Register(mux)
 	mux.Handle("/", http.FileServerFS(ui.Files()))
+	if clock {
+		mux.HandleFunc("POST /clock", func(w http.ResponseWriter, r *http.Request) {
+			t, err := time.ParseInLocation("2006-01-02T15:04", r.FormValue("at"), day.Location)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			at.Store(&t)
+		})
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()

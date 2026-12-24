@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from './test'
 
 async function idOf(request: APIRequestContext, name: string) {
   const people = await (await request.get('api/people')).json()

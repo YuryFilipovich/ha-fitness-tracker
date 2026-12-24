@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { open, openSettings, tab } from './open'
 
 // The people of the demo: Wanda walks, Remy runs and Stella trains.

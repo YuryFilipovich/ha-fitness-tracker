@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from './test'
 import { gear, open, openSettings } from './open'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })

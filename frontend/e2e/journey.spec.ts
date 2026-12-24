@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from './test'
 import { open, openSettings, tab } from './open'
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
@@ -339,11 +339,11 @@ test.describe('on a PC', () => {
     const map = (await page.locator('canvas').boundingBox())!
     await page.mouse.move(map.x + 300, map.y + 300)
     await page.mouse.wheel(0, 40)
-    await page.waitForTimeout(300)
-    const scrolled = await page.evaluate(() => scrollY)
+    // Some browsers scroll smoothly.
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(40)
     const after = await at()
     expect(after.x).toBe(first.x)
-    expect(after.y).toBe(first.y - Math.round(scrolled))
+    expect(after.y).toBe(first.y - 40)
     await page.mouse.move(map.x + 300, map.y + 300)
     await page.mouse.down()
     await page.mouse.move(map.x + 360, map.y + 340, { steps: 4 })

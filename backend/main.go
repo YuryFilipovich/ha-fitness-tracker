@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"io/fs"
 	"log"
@@ -77,30 +78,7 @@ func run() error {
 	defer changes.Close()
 	client := ha.New(env("FITNESS_HA_URL", ha.DefaultURL), os.Getenv("SUPERVISOR_TOKEN"))
 
-	mux := http.NewServeMux()
-	people.Register(mux, db, client, time.Now)
-	exercises.Register(mux, db, time.Now)
-	progress.Register(mux, db, time.Now)
-	wrapped.Register(mux, db, time.Now)
-	running.Register(mux, db, time.Now)
-	household.Register(mux, db, time.Now)
-	badges.Register(mux, db, time.Now)
-	export.Register(mux, db, time.Now)
-	goals.Register(mux, db, time.Now)
-	options := env("FITNESS_OPTIONS", "/data/options.json")
-	journey.Register(mux, db, time.Now, journey.ServicesFromOptions(options))
-	island.Register(mux, db, time.Now)
-	body.Register(mux, db, time.Now)
-	daysoff.Register(mux, db, time.Now)
-	imports.Register(mux, db, time.Now)
-	styles.Register(mux, db, styles.Allowed(options))
-	readings := metrics.New(db, client, time.Now)
-	readings.Register(mux)
-	home := home.New(db, client, time.Now)
-	home.Register(mux)
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
-		web.Error(w, http.StatusNotFound, "Not found.")
-	})
+	mux, readings, home := routes(db, client, time.Now, env("FITNESS_OPTIONS", "/data/options.json"))
 	mux.Handle("/", static(ui.Files()))
 
 	today := func() string { return day.Of(time.Now()) }
@@ -135,6 +113,34 @@ func run() error {
 	}
 	log.Print("Fitness Tracker stopped")
 	return nil
+}
+
+// routes adds the whole API. The tests use it too, so that they see what the app serves.
+func routes(db *sql.DB, client *ha.Client, now func() time.Time, options string) (*http.ServeMux, *metrics.Service, *home.Service) {
+	mux := http.NewServeMux()
+	people.Register(mux, db, client, now)
+	exercises.Register(mux, db, now)
+	progress.Register(mux, db, now)
+	wrapped.Register(mux, db, now)
+	running.Register(mux, db, now)
+	household.Register(mux, db, now)
+	badges.Register(mux, db, now)
+	export.Register(mux, db, now)
+	goals.Register(mux, db, now)
+	journey.Register(mux, db, now, journey.ServicesFromOptions(options))
+	island.Register(mux, db, now)
+	body.Register(mux, db, now)
+	daysoff.Register(mux, db, now)
+	imports.Register(mux, db, now)
+	styles.Register(mux, db, styles.Allowed(options))
+	readings := metrics.New(db, client, now)
+	readings.Register(mux)
+	home := home.New(db, client, now)
+	home.Register(mux)
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		web.Error(w, http.StatusNotFound, "Not found.")
+	})
+	return mux, readings, home
 }
 
 func env(name, fallback string) string {

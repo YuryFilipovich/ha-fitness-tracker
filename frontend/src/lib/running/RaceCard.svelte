@@ -96,30 +96,30 @@
     <div>
       <dt>Longest run</dt>
       <dd>{best ? distance(best.distance_m) : 'None yet'}</dd>
-      {#if best}<small class="muted">{Math.round(share * 100)}% of the race, on {shortDate(best.date)}</small>{/if}
+      {#if best}<dd class="muted">{Math.round(share * 100)}% of the race, on {shortDate(best.date)}</dd>{/if}
     </div>
     {#if !result && days >= 0}
       <div>
         <dt>Estimated finish</dt>
         <dd>{guess ? clockTime(guess.seconds) : 'Not known yet'}</dd>
-        <small class="muted">
+        <dd class="muted">
           {guess
             ? `A rough guide from your ${distance(guess.from.distance_m)} on ${shortDate(guess.from.date)}`
             : `Needs a run of ${distance(Math.max(3000, race.distance_m / 4))} or more from the last 90 days`}
-        </small>
+        </dd>
       </div>
       {#if guess}
         <div>
           <dt>Pace for that</dt>
           <dd>{clockTime(guess.seconds / inDistance(race.distance_m))}</dd>
-          <small class="muted">per {units.distance}</small>
+          <dd class="muted">per {units.distance}</dd>
         </div>
       {/if}
     {/if}
-    {#if best && share >= 1}
-      <div class="ready"><Icon name="check" size={20} />You have already run this distance.</div>
-    {/if}
   </dl>
+  {#if best && share >= 1}
+    <p class="ready"><Icon name="check" size={20} />You have already run this distance.</p>
+  {/if}
 </section>
 
 <style>
@@ -207,8 +207,10 @@
     font-weight: 700;
     letter-spacing: -0.02em;
   }
-  small {
-    display: block;
+  dd.muted {
+    font-size: smaller;
+    font-weight: 400;
+    letter-spacing: 0;
   }
   .ready {
     display: flex;

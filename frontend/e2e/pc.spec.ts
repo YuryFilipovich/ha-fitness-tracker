@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { open, openSettings } from './open'
 
 test('on a PC the form opens beside the list and works with the keyboard', async ({ page }) => {

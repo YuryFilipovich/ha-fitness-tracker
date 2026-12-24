@@ -1,17 +1,31 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 
-/** Lets the page's own minutes pass, and counts what it asks for. */
+type Watched = { answers: number[]; changes: number }
+
+/**
+ * Lets the page's own minutes pass, and counts what it asks for. The page itself is asked,
+ * because Playwright reports a 304 as a 200 in WebKit.
+ */
 async function watch(page: Page) {
-  const answers: number[] = []
-  page.on('response', (r) => r.url().endsWith('/progress') && answers.push(r.status()))
+  await page.addInitScript(() => {
+    const watched: Watched = { answers: [], changes: 0 }
+    Object.assign(window, { watched })
+    const real = window.fetch
+    window.fetch = async (...args) => {
+      const answer = await real(...args)
+      if (String(args[0]).endsWith('/progress')) watched.answers.push(answer.status)
+      return answer
+    }
+  })
   await page.clock.install()
   await page.goto('')
   await page.getByRole('button', { name: 'Uma' }).click()
   await page.getByRole('button', { name: 'Progress', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible()
   await page.waitForLoadState('networkidle')
-  return answers
 }
+const read = (page: Page) => page.evaluate(() => (window as unknown as { watched: Watched }).watched)
+const forget = (page: Page) => page.evaluate(() => void ((window as unknown as { watched: Watched }).watched.answers.length = 0))
 
 const show = (page: Page, state: 'hidden' | 'visible') =>
   page.evaluate((state) => {
@@ -20,48 +34,47 @@ const show = (page: Page, state: 'hidden' | 'visible') =>
   }, state)
 
 test('an unchanged refresh is neither sent nor drawn again', async ({ page }) => {
-  const answers = await watch(page)
-  answers.length = 0
+  await watch(page)
+  await forget(page)
   await page.evaluate(() => {
-    const seen = { changes: 0 }
-    new MutationObserver((list) => (seen.changes += list.length)).observe(document.body, {
+    const { watched } = window as unknown as { watched: Watched }
+    new MutationObserver((list) => (watched.changes += list.length)).observe(document.body, {
       subtree: true,
       childList: true,
       attributes: true,
       characterData: true,
     })
-    Object.assign(window, { seen })
   })
   await page.clock.runFor(61_000)
-  await expect.poll(() => answers).toEqual([304])
-  expect(await page.evaluate(() => (window as unknown as { seen: { changes: number } }).seen.changes)).toBe(0)
+  await expect.poll(async () => (await read(page)).answers).toEqual([304])
+  expect((await read(page)).changes).toBe(0)
 })
 
 test('a hidden page asks for nothing and catches up when shown', async ({ page }) => {
-  const answers = await watch(page)
+  await watch(page)
   await show(page, 'hidden')
-  answers.length = 0
+  await forget(page)
   await page.clock.runFor(600_000)
-  expect(answers).toEqual([])
+  expect((await read(page)).answers).toEqual([])
   await show(page, 'visible')
-  await expect.poll(() => answers.length).toBe(1)
+  await expect.poll(async () => (await read(page)).answers.length).toBe(1)
 })
 
 test('a changed setting is read once and closes nothing', async ({ page }) => {
-  const answers = await watch(page)
+  await watch(page)
   await page.getByRole('button', { name: 'Settings' }).click()
   const running = page.getByRole('switch', { name: 'Running' })
   await expect(running).toBeVisible()
   await page.waitForLoadState('networkidle')
-  answers.length = 0
+  await forget(page)
   await running.click()
-  await expect.poll(() => answers.length).toBe(1)
+  await expect.poll(async () => (await read(page)).answers.length).toBe(1)
   // The switches of the other parts stay on the screen meanwhile.
   await expect(page.getByRole('switch', { name: 'Virtual journeys' })).toBeVisible()
   await running.click()
-  await expect.poll(() => answers.length).toBe(2)
+  await expect.poll(async () => (await read(page)).answers.length).toBe(2)
   await page.waitForLoadState('networkidle')
-  expect(answers).toHaveLength(2)
+  expect((await read(page)).answers).toHaveLength(2)
 })
 
 test('one part that cannot be read does not hold back the others', async ({ page }) => {
@@ -75,14 +88,16 @@ test('one part that cannot be read does not hold back the others', async ({ page
 
 test('a page that did not arrive can be loaded again', async ({ page }) => {
   // As after an update of the app, when the files of the open page are gone.
-  await page.route('**/assets/Progress-*.js', (route) => route.fulfill({ status: 404, body: '' }))
+  let gone = true
+  await page.route('**/assets/Progress-*.js', (route) => (gone ? route.fulfill({ status: 404, body: '' }) : route.continue()))
   await page.goto('')
   await page.getByRole('button', { name: 'Uma' }).click()
   await page.getByRole('button', { name: 'Progress', exact: true }).click()
   await expect(page.getByText('This page could not be loaded.')).toBeVisible()
-  await page.unroute('**/assets/Progress-*.js')
+  // Only the page that is loaded again finds them. Safari would also mend the old one by itself.
+  page.once('framenavigated', () => (gone = false))
   await page.getByRole('button', { name: 'Load the app again' }).click()
-  await page.getByRole('button', { name: 'Uma' }).click()
+  await expect(page.locator('.app[data-tab=today]')).toBeVisible()
   await page.getByRole('button', { name: 'Progress', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible()
 })

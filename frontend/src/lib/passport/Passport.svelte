@@ -154,10 +154,10 @@
                 class={{ fresh: fresh.includes(s.id) }}
                 style:--wait="{0.25 + Math.max(0, fresh.indexOf(s.id)) * 0.35}s"
                 aria-pressed={s === open}
-                aria-label="{s.name}, {longDate(s.date!)}"
                 onclick={() => pick(s)}
               >
                 <StampArt stamp={s} number={numberOf(s)} />
+                <span class="spoken">{s.name}, {longDate(s.date!)}</span>
               </button>
             </li>
           {/each}
@@ -184,6 +184,14 @@
 </div>
 
 <style>
+  /* The stamp is a drawing, so a screen reader gets this instead. */
+  .spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   /* A passport is made of paper, by day and by night, so it keeps its own colours. */
   .passport {
     --paper: #f6efdc;

@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -94,6 +95,51 @@ func TestBackupAndRestore(t *testing.T) {
 		t.Fatal("the restored app shows something else than the original")
 	}
 	app.call("PUT", path(1, 40)+"/squats", `{"expected":{"sets":[],"total":null},"log":{"sets":[20],"total":null}}`)
+	app.stop()
+}
+
+// TestPowerCut ends the real program without a warning, in the middle of saving. What the
+// page was told is saved has to be there afterwards, and the app has to start again.
+func TestPowerCut(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "app")
+	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	file := filepath.Join(t.TempDir(), "fitness.db")
+	app := start(t, bin, file)
+	app.call("POST", "api/people", `{"name":"Anna","colour":"#ff7a1a"}`)
+	date := day.Of(time.Now())
+	for round := range 5 {
+		var saved atomic.Int64
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			for i := 1; ; i++ {
+				body := fmt.Sprintf(`{"key":"%d-%d","date":%q,"distance_m":1000,"seconds":360}`, round, i, date)
+				res, err := http.Post(app.base+"api/people/1/runs", "application/json", strings.NewReader(body))
+				if err != nil {
+					return
+				}
+				res.Body.Close()
+				if res.StatusCode == http.StatusNoContent {
+					saved.Store(int64(i))
+				}
+			}
+		}()
+		for saved.Load() < 20 {
+			time.Sleep(time.Millisecond)
+		}
+		app.cmd.Process.Kill()
+		app.cmd.Wait()
+		<-done
+		rows := dump(t, file) // also checks the file
+		for i := range saved.Load() {
+			if !strings.Contains(rows, fmt.Sprintf(`"%d-%d"`, round, i+1)) {
+				t.Errorf("round %d: run %d of %d is gone", round, i+1, saved.Load())
+			}
+		}
+		app = start(t, bin, file)
+	}
 	app.stop()
 }
 

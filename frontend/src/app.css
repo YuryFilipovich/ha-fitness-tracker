@@ -10,6 +10,7 @@
   --text: #f4f5f7;
   --muted: #9aa3ae;
   --accent: #ff7a1a;
+  --accent-text: var(--accent);
   --on-accent: #1a0d02;
   --danger: #ff8a80;
   --good: #53c556;
@@ -40,6 +41,8 @@
     --text: #14171c;
     --muted: #5a6370;
     --accent: #f26a0a;
+    /* On white the accent itself is too light to read. */
+    --accent-text: color-mix(in srgb, var(--accent) 72%, black);
     --on-accent: #1a0d02;
     --danger: #b3261e;
     --good: #006c10;

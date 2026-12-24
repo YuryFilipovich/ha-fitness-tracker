@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test'
 // With E2E_URL the tests use an app that is already running, such as the
 // container. Otherwise they start one from ../backend; run "npm run build" first.
 const external = process.env.E2E_URL
+// BROWSER=webkit runs everything in the engine of Safari, which every browser on an iPhone uses.
+const browserName = process.env.BROWSER === 'webkit' ? 'webkit' : 'chromium'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -34,22 +36,26 @@ export default defineConfig({
       name: 'pc',
       testMatch: 'pc.spec.ts',
       dependencies: ['people'],
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      use: { ...devices[browserName === 'webkit' ? 'Desktop Safari' : 'Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
     // The demo with an invented year, on the day after it ended.
     ...(external ? [] : [
           { name: 'wrapped', testMatch: 'wrapped.spec.ts', use: { baseURL: 'http://127.0.0.1:8092/' } },
           // The demo again, on a day in March and on one before the first island.
           { name: 'island', testMatch: 'island.spec.ts', use: { baseURL: 'http://127.0.0.1:8093/' } },
+          { name: 'access', testMatch: 'access.spec.ts', timeout: 90_000, use: { baseURL: 'http://127.0.0.1:8092/' } },
+          // An own demo, because these save records, and one of them moves its clock.
+          { name: 'trouble', testMatch: 'trouble.spec.ts', use: { baseURL: 'http://127.0.0.1:8095/' } },
+          { name: 'midnight', testMatch: 'midnight.spec.ts', dependencies: ['trouble'], use: { baseURL: 'http://127.0.0.1:8095/' } },
         ]),
   ],
   use: {
     ...devices['iPhone 13'],
-    browserName: 'chromium',
+    browserName,
     baseURL: external ?? 'http://127.0.0.1:8123/api/hassio_ingress/test-session/',
     viewport: { width: 390, height: 844 },
     timezoneId: 'Europe/Warsaw',
-    launchOptions: { executablePath: process.env.CHROME_PATH || undefined },
+    launchOptions: { executablePath: (browserName === 'chromium' && process.env.CHROME_PATH) || undefined },
     screenshot: 'only-on-failure',
   },
   webServer: external
@@ -71,6 +77,7 @@ export default defineConfig({
         { command: 'go run ./cmd/demo -date 2028-01-01 -addr 127.0.0.1:8092', cwd: '../backend', port: 8092 },
         { command: 'go run ./cmd/demo -islands -date 2027-03-20 -addr 127.0.0.1:8093', cwd: '../backend', port: 8093 },
         { command: 'go run ./cmd/demo -islands -date 2026-12-30 -addr 127.0.0.1:8094', cwd: '../backend', port: 8094 },
+        { command: 'go run ./cmd/demo -clock -date 2027-09-02 -addr 127.0.0.1:8095', cwd: '../backend', port: 8095 },
         { command: 'node e2e/fake-home-assistant.mjs', url: 'http://127.0.0.1:8123/ready' },
       ],
 })

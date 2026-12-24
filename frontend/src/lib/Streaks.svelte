@@ -46,7 +46,7 @@
     {#each week as d}
       <li class={{ done: d.done, now: d.date === progress.today, future: d.date > progress.today }}>
         <span aria-hidden="true">{d.letter}</span>
-        <b aria-label={d.done ? 'active' : d.off ? 'day off' : d.date > progress.today ? 'still to come' : 'not active'}>
+        <b role="img" aria-label={d.done ? 'active' : d.off ? 'day off' : d.date > progress.today ? 'still to come' : 'not active'}>
           {#if d.done}<Icon name="check" size={18} />{:else if d.off}<Icon name="pause" size={18} />{/if}
         </b>
       </li>

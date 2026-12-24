@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator } from './test'
 import { gear } from './open'
 
 // iPhones size date fields their own way (RenderThemeIOS in WebKit), which made Today

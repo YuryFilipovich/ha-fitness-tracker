@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.2
+
+Many more tests, now also in the engine of Safari, and what they found. No saved record changes.
+
+- Orange text such as "+ Add" is darker on a light background, so it is easier to read. Your own CSS can change it with `--accent-text`.
+- After closing a window with the keyboard, you go on where you were instead of at the top of the page.
+- Screen readers now read the days of a streak, race facts, running records and passport stamps correctly.
+
 ## 0.14.1
 
 A check of everything new since 0.11.5: island levels, treasure hunts, types of exercise and the passport. No saved record changes.

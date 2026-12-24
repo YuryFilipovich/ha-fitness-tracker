@@ -296,7 +296,7 @@
     margin-left: -12px;
     border: 0;
     background: none;
-    color: var(--accent);
+    color: var(--accent-text);
     font: 2.2rem/1 system-ui, sans-serif;
   }
   .hint {
@@ -387,7 +387,7 @@
     font-weight: 700;
   }
   .add {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
   }
   small {
@@ -395,7 +395,7 @@
     color: var(--muted);
   }
   small.unsaved {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .problem {
     display: flex;

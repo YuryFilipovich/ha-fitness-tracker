@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 
 // Every test has its own person, exercise or day, so they can run at the same time.
 const exercises = [

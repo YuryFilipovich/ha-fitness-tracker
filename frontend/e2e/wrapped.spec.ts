@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { readFile } from 'node:fs/promises'
 
 async function open(page: Page, person: string) {
@@ -106,7 +106,7 @@ test.describe('on a PC', () => {
 
   test('card and buttons fit the window', async ({ page }) => {
     await open(page, 'Anna')
-    await expect(page.locator('.slide.active')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.slide.active')).toBeInViewport({ ratio: 0.999 }) // 1 fails by rounding in WebKit
     await expect(page.getByRole('button', { name: 'Save image' })).toBeInViewport({ ratio: 1 })
   })
 })

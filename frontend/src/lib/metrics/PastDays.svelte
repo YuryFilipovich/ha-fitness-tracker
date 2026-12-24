@@ -197,7 +197,7 @@
 </script>
 
 <section data-part="past-day" class="card">
-  <h2>Past days</h2>
+  <h1>Past days</h1>
   <p class="muted small">
     {#if lastSync}Last phone sync: {syncTime(lastSync)}{:else if today}No phone sync yet{/if}
   </p>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { open, openSettings } from './open'
 
 // Weekly goals, private measurements and the import, each for a person of its own.

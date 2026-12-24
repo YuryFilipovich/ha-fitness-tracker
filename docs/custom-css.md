@@ -21,6 +21,7 @@ Most changes need only these. Set them on `:root`. A value set there applies to 
 | `--muted` | Less important text |
 | `--line` | Thin lines and borders |
 | `--accent` | Main buttons and highlights |
+| `--accent-text` | Text in the colour of `--accent`. Follows it, a little darker on a light background |
 | `--on-accent` | Text on `--accent` |
 | `--good` | Reached targets |
 | `--danger` | Errors |

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { open } from './open'
 
 const tab = (page: import('@playwright/test').Page, name: string) =>

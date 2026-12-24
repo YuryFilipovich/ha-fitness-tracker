@@ -16,8 +16,16 @@
 
   // Opened while the tap is still being handled, so that iOS shows the number pad.
   const open = (node: HTMLDialogElement) => {
+    const before = document.activeElement
     node.showModal()
-    return () => node.close()
+    return () => {
+      node.close()
+      // The window is already off the page here, so the browser does not do this itself.
+      // Safari ignores it until the page behind the window has been drawn as usable again.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body && before instanceof HTMLElement) before.focus({ preventScroll: true })
+      })
+    }
   }
   const id = $props.id()
 </script>

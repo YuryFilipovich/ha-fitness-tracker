@@ -252,7 +252,7 @@
             <div>
               <dt>{r.name}</dt>
               <dd>{r.value}</dd>
-              <small class="muted">{r.name === 'Most in a week' ? `from ${longDate(r.date)}` : longDate(r.date)}</small>
+              <dd class="muted">{r.name === 'Most in a week' ? `from ${longDate(r.date)}` : longDate(r.date)}</dd>
             </div>
           {/each}
         </dl>
@@ -447,6 +447,11 @@
     font-size: 1.375rem;
     font-weight: 700;
     letter-spacing: -0.02em;
+  }
+  dd.muted {
+    font-size: smaller;
+    font-weight: 400;
+    letter-spacing: 0;
   }
   .error {
     display: flex;

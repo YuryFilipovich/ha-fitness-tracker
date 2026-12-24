@@ -415,7 +415,7 @@
     border-color: var(--accent);
   }
   .set.add {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
   }
   .set:disabled {
@@ -494,7 +494,7 @@
     padding: 0 6px;
     border: 0;
     background: none;
-    color: var(--accent);
+    color: var(--accent-text);
     font: inherit;
     text-decoration: underline;
   }

@@ -128,7 +128,7 @@
     font-weight: 600;
   }
   .add {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
   }
 </style>

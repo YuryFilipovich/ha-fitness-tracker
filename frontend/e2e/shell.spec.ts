@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext } from '@playwright/test'
+import { expect, test, type BrowserContext } from './test'
 import { openSettings } from './open'
 
 // These steps build on each other, like a first evening with the app.

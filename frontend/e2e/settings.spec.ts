@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test'
 import { open, openSettings } from './open'
 
 // One after another, because they add to the same list.
