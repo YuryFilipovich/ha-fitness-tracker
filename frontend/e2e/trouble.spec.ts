@@ -136,9 +136,10 @@ for (const f of forms) {
     how = 'lost'
     sent = 0
     await save.click()
-    await expect.poll(() => sent).toBe(1)
+    await expect.poll(() => f.saved(page)).toBe(1)
+    await expect(save).toBeEnabled()
     await expect(page.getByRole('alert')).toContainText('No connection to Home Assistant.')
-    expect(await f.saved(page)).toBe(1)
+    expect(sent).toBe(1)
 
     // Two quick taps, the second one while the first is still on its way.
     how = 'slow'

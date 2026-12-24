@@ -78,6 +78,8 @@ test('another login cannot see or change them', async ({ page, context, request 
   await context.addCookies([{ name: 'login', value: 'other-id:Other', url: 'http://127.0.0.1:8123' }])
   await page.goto('')
   await button(page, 'Ben').tap()
+  // Until that is saved, a tap on Paul would link this login to Paul instead.
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Who is using this app?')
   await button(page, 'Paul').tap()
   await openSettings(page, 'Reminders')
   await expect(page.locator('[data-part=reminders]')).toContainText('only Paul can see and change them')
