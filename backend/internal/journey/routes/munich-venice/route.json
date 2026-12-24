@@ -125,72 +125,86 @@
   {
    "name": "Munich",
    "at": 0,
-   "about": "Start on Marienplatz, where 32 life-size figures move to the bells of the town hall."
+   "about": "Start on Marienplatz, where 32 life-size figures move to the bells of the town hall.",
+   "scene": "church"
   },
   {
    "name": "Bad Tölz",
    "at": 52486,
-   "about": "A town on the Isar, 670 m above the sea."
+   "about": "A town on the Isar, 670 m above the sea.",
+   "scene": "river"
   },
   {
    "name": "Lenggries",
    "at": 62288,
-   "about": "In the Isar valley, below the Brauneck, a mountain known for skiing."
+   "about": "In the Isar valley, below the Brauneck, a mountain known for skiing.",
+   "scene": "mountains"
   },
   {
    "name": "Jenbach",
    "at": 106979,
-   "about": "The Achensee Railway, a steam cog railway, starts here."
+   "about": "The Achensee Railway, a steam cog railway, starts here.",
+   "scene": "mountains"
   },
   {
    "name": "Hall in Tirol",
    "at": 133085,
-   "about": "In 1486 its mint struck the first large silver coin in Europe."
+   "about": "In 1486 its mint struck the first large silver coin in Europe.",
+   "scene": "oldtown"
   },
   {
    "name": "Sterzing",
    "at": 192730,
-   "about": "In Italy, near the Brenner Pass. Trade and silver mines made it prosperous."
+   "about": "In Italy, near the Brenner Pass. Trade and silver mines made it prosperous.",
+   "scene": "mountains"
   },
   {
    "name": "Brixen",
    "at": 225407,
-   "about": "The oldest town in South Tyrol. Its bishops moved here in 992."
+   "about": "The oldest town in South Tyrol. Its bishops moved here in 992.",
+   "scene": "church"
   },
   {
    "name": "Corvara in Badia",
    "at": 263826,
-   "about": "Surrounded by the Dolomites. Almost nine in ten people here speak Ladin."
+   "about": "Surrounded by the Dolomites. Almost nine in ten people here speak Ladin.",
+   "scene": "mountains"
   },
   {
    "name": "Alleghe",
    "at": 288908,
-   "about": "Its lake was made by a landslide in 1771."
+   "about": "Its lake was made by a landslide in 1771.",
+   "scene": "lake"
   },
   {
    "name": "Belluno",
    "at": 341208,
-   "about": "A city below the Dolomites, on a cliff above the Piave."
+   "about": "A city below the Dolomites, on a cliff above the Piave.",
+   "scene": "mountains"
   },
   {
    "name": "Vittorio Veneto",
    "at": 365774,
-   "about": "The last great battle on the Italian front ended here in 1918."
+   "about": "The last great battle on the Italian front ended here in 1918.",
+   "scene": "hills"
   },
   {
    "name": "Conegliano",
    "at": 378856,
-   "about": "The Prosecco hills around it are a World Heritage Site."
+   "about": "The Prosecco hills around it are a World Heritage Site.",
+   "scene": "vineyard"
   },
   {
    "name": "Treviso",
    "at": 409384,
-   "about": "Canals cross the centre, and tiramisu is thought to come from here."
+   "about": "Canals cross the centre, and tiramisu is thought to come from here.",
+   "scene": "river"
   },
   {
    "name": "Venice",
    "at": 442904,
-   "about": "You made it: across the bridge and into a city without cars."
+   "about": "You made it: across the bridge and into a city without cars.",
+   "scene": "harbour"
   }
  ]
 }

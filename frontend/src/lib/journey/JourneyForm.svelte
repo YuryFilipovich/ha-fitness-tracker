@@ -145,7 +145,17 @@
       {#if problem}
         <p class="error" role="alert">{problem}</p>
       {:else}
-        <p class="muted small">{chosen ? (chosen.own ? ownRoute(chosen) : chosen.about) : 'Choose a route.'}</p>
+        <p class="muted small">
+          {chosen ? (chosen.own ? ownRoute(chosen) : chosen.about) : 'Choose a route.'}
+          {#if chosen}
+            {#if chosen.stops.length > 2}
+              Your passport can get {chosen.stops.length} stamps and postcards on it.
+            {:else}
+              It has no milestones, so your passport gets only three stamps and postcards: start, halfway and finish.
+              {#if chosen.mine}<button type="button" class="link" onclick={() => (making = { route: chosen })}>Add milestones</button>{/if}
+            {/if}
+          {/if}
+        </p>
       {/if}
       <button class="btn primary" disabled={busy}>
         {busy ? 'Saving…' : `${from > data.today ? `Start on ${shortDate(from)}` : 'Start'}${chosen ? `: ${chosen.name}` : ''}`}
@@ -161,6 +171,14 @@
   }
   form[hidden] {
     display: none;
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
   }
   .who,
   .grid {

@@ -101,87 +101,104 @@
   {
    "name": "Zakopane",
    "at": 0,
-   "about": "Start at the foot of the Tatra mountains."
+   "about": "Start at the foot of the Tatra mountains.",
+   "scene": "mountains"
   },
   {
    "name": "Nowy Targ",
    "at": 24697,
-   "about": "The old capital of the Podhale region, where the Black and the White Dunajec meet."
+   "about": "The old capital of the Podhale region, where the Black and the White Dunajec meet.",
+   "scene": "hills"
   },
   {
    "name": "Wadowice",
    "at": 97594,
-   "about": "Karol Wojtyła, later Pope John Paul II, was born here in 1920."
+   "about": "Karol Wojtyła, later Pope John Paul II, was born here in 1920.",
+   "scene": "church"
   },
   {
    "name": "Kraków",
    "at": 143725,
-   "about": "A trumpeter plays from St Mary’s tower every hour, and stops in the middle of the tune."
+   "about": "A trumpeter plays from St Mary’s tower every hour, and stops in the middle of the tune.",
+   "scene": "oldtown"
   },
   {
    "name": "Olkusz",
    "at": 185083,
-   "about": "Known for its silver, and once home to a royal mint."
+   "about": "Known for its silver, and once home to a royal mint.",
+   "scene": "hills"
   },
   {
    "name": "Częstochowa",
    "at": 262697,
-   "about": "The Jasna Góra monastery with the Black Madonna, a place of pilgrimage."
+   "about": "The Jasna Góra monastery with the Black Madonna, a place of pilgrimage.",
+   "scene": "church"
   },
   {
    "name": "Wieluń",
    "at": 330185,
-   "about": "Bombed in the first hours of the Second World War, on 1 September 1939."
+   "about": "Bombed in the first hours of the Second World War, on 1 September 1939.",
+   "scene": "fields"
   },
   {
    "name": "Sieradz",
    "at": 381491,
-   "about": "One of the oldest cities in Poland, on the Warta."
+   "about": "One of the oldest cities in Poland, on the Warta.",
+   "scene": "river"
   },
   {
    "name": "Kalisz",
    "at": 435161,
-   "about": "Its Latin motto calls it the oldest city of Poland, and it may be the “Calisia” of Ptolemy."
+   "about": "Its Latin motto calls it the oldest city of Poland, and it may be the “Calisia” of Ptolemy.",
+   "scene": "oldtown"
   },
   {
    "name": "Gniezno",
    "at": 540831,
-   "about": "The first capital of Poland. Its first kings were crowned in the cathedral."
+   "about": "The first capital of Poland. Its first kings were crowned in the cathedral.",
+   "scene": "church"
   },
   {
    "name": "Biskupin",
    "at": 573639,
-   "about": "A settlement of oak and pine houses from the end of the Bronze Age, found by a schoolteacher and his students in 1933."
+   "about": "A settlement of oak and pine houses from the end of the Bronze Age, found by a schoolteacher and his students in 1933.",
+   "scene": "lake"
   },
   {
    "name": "Toruń",
    "at": 647287,
-   "about": "Copernicus was born here in 1473. The town is famous for its gingerbread."
+   "about": "Copernicus was born here in 1473. The town is famous for its gingerbread.",
+   "scene": "river"
   },
   {
    "name": "Chełmno",
    "at": 689735,
-   "about": "Its city walls are preserved almost as a whole."
+   "about": "Its city walls are preserved almost as a whole.",
+   "scene": "oldtown"
   },
   {
    "name": "Grudziądz",
    "at": 719578,
-   "about": "Its brick granaries are a Historic Monument of Poland."
+   "about": "Its brick granaries are a Historic Monument of Poland.",
+   "scene": "river"
   },
   {
    "name": "Kwidzyn",
    "at": 752511,
-   "about": "The castle has a large dansker, a tower carried by five arcades."
+   "about": "The castle has a large dansker, a tower carried by five arcades.",
+   "scene": "castle"
   },
   {
    "name": "Malbork",
    "at": 792329,
-   "about": "The castle of the Teutonic Order was the largest brick castle in the world when it was finished in 1406."
+   "about": "The castle of the Teutonic Order was the largest brick castle in the world when it was finished in 1406.",
+   "scene": "castle"
   },
   {
    "name": "Gdańsk",
    "at": 847967,
-   "about": "You made it: the Baltic Sea, and the city where Solidarity was born."
+   "about": "You made it: the Baltic Sea, and the city where Solidarity was born.",
+   "scene": "harbour"
   }
  ]
 }

@@ -51,6 +51,9 @@ func (h handler) known(ctx context.Context, person int64, mine bool) (map[string
 		if err := errors.Join(json.Unmarshal([]byte(shape), &r.Shape), json.Unmarshal([]byte(stops), &r.Stops)); err != nil {
 			return nil, nil, err
 		}
+		for i, s := range r.Stops {
+			r.Stops[i].Scene = sceneOf(s)
+		}
 		r.ID = ownPrefix + strconv.FormatInt(id, 10)
 		all[r.ID] = r
 		own = append(own, r)
@@ -244,7 +247,7 @@ func (h handler) keep(w http.ResponseWriter, r *http.Request, person int64, key,
 	}
 	length := metres(full.length())
 	shape, err1 := json.Marshal(short.drawing())
-	stops, err2 := json.Marshal([]Stop{{from, 0, ""}, {to, length, ""}})
+	stops, err2 := json.Marshal([]Stop{{Name: from}, {Name: to, At: length}})
 	_, err3 := h.db.ExecContext(r.Context(), `INSERT INTO journey_routes (name, length_m, shape, stops, created_by, client_key, way)
 		VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (client_key) DO NOTHING`,
 		clean(from+" to "+to, maxName), length, string(shape), string(stops), person, key, packed)

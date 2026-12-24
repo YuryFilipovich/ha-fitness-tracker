@@ -59,6 +59,7 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `race`, `run-totals`, `pace`, `runs`, `run-records` | Running |
 | `challenge`, `comparison` | Together |
 | `journey`, `journey-finish`, `journey-map`, `journey-stops` | Journey |
+| `passport`, `stamps`, `postcard` | The passport under Journey. Its paper, stamps and pictures keep their own colours |
 | `journey-card` | The journey on Today |
 | `island`, `island-scene`, `island-today`, `island-hunt`, `island-buildings`, `island-finds`, `island-names`, `island-neighbours` | Island. The drawing itself keeps its own colours |
 | `island-card` | The island on Today |

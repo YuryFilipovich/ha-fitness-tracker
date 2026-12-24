@@ -178,20 +178,20 @@ func TestOwnRouteFromAFile(t *testing.T) {
 		t.Error(code, text)
 	}
 	code, out, text := check("Sure [here you go]:\n```json\n" + `[
-		{"name":"Far", "lat":50.75, "lon":"20.05", "about":"Line\none"},
-		{"name":"Near", "lat":50.25, "lon":19.99, "about":"<script>alert(1)</script>"},
+		{"name":"Far", "lat":50.75, "lon":"20.05", "about":"Line\none", "scene":"a dragon"},
+		{"name":"Near", "lat":50.25, "lon":19.99, "about":"<script>alert(1)</script>", "scene":" Lake"},
 		{"name":"Paris", "lat":48.85, "lon":2.35, "about":"-"},
-		{"name":"near", "lat":50.26, "lon":19.99},
+		{"name":"near", "lat":50.26, "lon":19.99, "scene":7},
 		{"name":"Nowhere", "lat":"north", "lon":3},
 		{"lat":50.3, "lon":20},
 		{"name":"End", "lat":51, "lon":20, "about":"The end."}]` + "\n```\nHave fun!")
 	if code != 200 || len(out.Stops) != 4 || len(out.Problems) != 4 {
 		t.Fatal(code, text)
 	}
-	if s := out.Stops[1]; s.Name != "Near" || math.Abs(s.At-27807) > 20 || s.About != "<script>alert(1)</script>" {
+	if s := out.Stops[1]; s.Name != "Near" || math.Abs(s.At-27807) > 20 || s.About != "<script>alert(1)</script>" || s.Scene != "lake" {
 		t.Error(s)
 	}
-	if s := out.Stops[2]; s.Name != "Far" || s.About != "Line one" || out.Stops[3] != (Stop{"<b>End</b>", 111239, "The end."}) {
+	if s := out.Stops[2]; s.Name != "Far" || s.About != "Line one" || s.Scene != "" || out.Stops[3] != (Stop{Name: "<b>End</b>", At: 111239, About: "The end."}) {
 		t.Error(out.Stops)
 	}
 	if code, out, _ := check(`[{“name”: “Near”, “lat”: 50.25, “lon”: 19.99, “about”: “Fine”}]`); code != 200 || len(out.Stops) != 3 {
@@ -210,8 +210,15 @@ func TestOwnRouteFromAFile(t *testing.T) {
 	if code := save([]Stop{out.Stops[0], out.Stops[2], out.Stops[1], out.Stops[3]}); code != 400 {
 		t.Error("milestones out of order:", code)
 	}
+	if s := sceneOf(Stop{Name: "gdańsk"}); s != "harbour" {
+		t.Error("a place of a prepared route:", s)
+	}
+	out.Stops[2].Scene = "dragon" // from a page that knows more pictures
 	if code := save(out.Stops); code != 200 {
 		t.Error(code)
+	}
+	if s := a.ok("anna", "GET", "1/journeys", "").Routes[0].Stops; s[1].Scene != "lake" || s[2].Scene != "" {
+		t.Error(s)
 	}
 	if code, _, _ := a.call("ben", "PUT", "1/journey-routes/1", `{"name":"x","stops":[]}`); code != 403 {
 		t.Error(code)
@@ -442,7 +449,7 @@ func TestSearch(t *testing.T) {
 // A text or a file that is made to be slow must not keep the server busy.
 func TestSlowInput(t *testing.T) {
 	begin := time.Now()
-	r := Route{Length: 10_000, Stops: []Stop{{"A", 0, ""}, {"B", 10_000, ""}}}
+	r := Route{Length: 10_000, Stops: []Stop{{Name: "A"}, {Name: "B", At: 10_000}}}
 	for _, text := range []string{strings.Repeat("[", 1<<20), strings.Repeat(`[{"a":`, 150_000), strings.Repeat("[1] ", 250_000)} {
 		if _, _, err := readMilestones(text, r, way{}); err == nil {
 			t.Error("found milestones in nothing")

@@ -27,8 +27,8 @@ function dataUrl(blob: Blob): Promise<string> {
   })
 }
 
-/** Draws a card at its full size as a PNG. */
-export async function toPng(svg: SVGSVGElement): Promise<Blob> {
+/** Draws a card as a PNG, at its full size or `scale` times that. */
+export async function toPng(svg: SVGSVGElement, scale = 1): Promise<Blob> {
   fonts ??= loadFonts()
   let css: string
   try {
@@ -37,7 +37,7 @@ export async function toPng(svg: SVGSVGElement): Promise<Blob> {
     fonts = undefined // try again next time
     throw err
   }
-  const { width, height } = svg.viewBox.baseVal
+  const [width, height] = [svg.viewBox.baseVal.width * scale, svg.viewBox.baseVal.height * scale]
   const copy = svg.cloneNode(true) as SVGSVGElement
   copy.setAttribute('width', String(width))
   copy.setAttribute('height', String(height))

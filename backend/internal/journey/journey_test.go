@@ -8,7 +8,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -352,6 +354,55 @@ func TestSharedJourney(t *testing.T) {
 }
 
 // The list for the island agrees with what the Journey tab says.
+// The passport needs the day of the stamp for half of the way, and where the stamps of
+// someone who left end.
+func TestHalfwayAndLeft(t *testing.T) {
+	a := newApp(t)
+	for _, p := range []string{"anna/1", "ben/2"} {
+		login, id, _ := strings.Cut(p, "/")
+		a.ok(login, "PUT", id+"/journeys", `{"on":true,"step_mm":null}`)
+	}
+	a.ok("anna", "POST", "1/journeys", `{"key":"k","route":"krakow-zakopane","kind":"household","from":"2027-03-10","people":[2]}`)
+	a.ok("ben", "PUT", "2/journeys/1", `{"accept":true}`)
+	a.day(1, "2027-03-10", 1, 30.0)
+	a.day(2, "2027-03-10", 1, 27.0)
+	if j := a.ok("ben", "GET", "2/journeys", "").Journeys[0]; j.Halfway != nil || j.Left != nil {
+		t.Errorf("57 of 115.6 km: %+v", j)
+	}
+	a.day(2, "2027-03-10", 1, 28.0)
+	if j := a.ok("anna", "GET", "1/journeys", "").Journeys[0]; j.Halfway == nil || *j.Halfway != "2027-03-10" {
+		t.Errorf("58 of 115.6 km: %+v", j)
+	}
+	if j := a.ok("ben", "PUT", "2/journeys/1", `{"accept":false}`).Journeys[0]; j.Left == nil || *j.Left != "2027-03-10" {
+		t.Errorf("left: %+v", j)
+	}
+	if j := a.ok("anna", "GET", "1/journeys", "").Journeys[0]; j.Left != nil {
+		t.Errorf("Anna is still there: %+v", j)
+	}
+}
+
+func TestScenes(t *testing.T) {
+	page, err := os.ReadFile("../../../frontend/src/lib/passport/scenes.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, _, _ := strings.Cut(string(page), "} as const")
+	var drawn []string
+	for _, m := range regexp.MustCompile(`(?m)^  (\w+): '`).FindAllStringSubmatch(list, -1) {
+		drawn = append(drawn, m[1])
+	}
+	if !slices.Equal(drawn, scenes) {
+		t.Errorf("the page draws %v, the server knows %v", drawn, scenes)
+	}
+	for _, r := range Routes {
+		for _, s := range r.Stops {
+			if knownScene(s.Scene) == "" {
+				t.Errorf("%s, %s: no picture %q", r.ID, s.Name, s.Scene)
+			}
+		}
+	}
+}
+
 func TestCompletedBy(t *testing.T) {
 	a := newApp(t)
 	by := func(person int64, from, to string) []Completed {

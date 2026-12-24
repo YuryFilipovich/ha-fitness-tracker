@@ -105,177 +105,212 @@
   {
    "name": "Warsaw",
    "at": 0,
-   "about": "Start in the Old Town, rebuilt after the Second World War. Lisbon is a continent away."
+   "about": "Start in the Old Town, rebuilt after the Second World War. Lisbon is a continent away.",
+   "scene": "oldtown"
   },
   {
    "name": "Żelazowa Wola",
    "at": 53055,
-   "about": "Frédéric Chopin was born in this village."
+   "about": "Frédéric Chopin was born in this village.",
+   "scene": "fields"
   },
   {
    "name": "Łowicz",
    "at": 87276,
-   "about": "Known for its rainbow-coloured cloth, folk costumes and paper cut-outs."
+   "about": "Known for its rainbow-coloured cloth, folk costumes and paper cut-outs.",
+   "scene": "hills"
   },
   {
    "name": "Łódź",
    "at": 145507,
-   "about": "A medieval village that grew quickly with textile mills from about 1850."
+   "about": "A medieval village that grew quickly with textile mills from about 1850.",
+   "scene": "city"
   },
   {
    "name": "Kalisz",
    "at": 252393,
-   "about": "Its Latin motto calls it the oldest city of Poland."
+   "about": "Its Latin motto calls it the oldest city of Poland.",
+   "scene": "oldtown"
   },
   {
    "name": "Wrocław",
    "at": 368277,
-   "about": "More than 800 small bronze dwarfs are hidden across the city."
+   "about": "More than 800 small bronze dwarfs are hidden across the city.",
+   "scene": "river"
   },
   {
    "name": "Legnica",
    "at": 435031,
-   "about": "A Mongol army won a battle near here in 1241."
+   "about": "A Mongol army won a battle near here in 1241.",
+   "scene": "castle"
   },
   {
    "name": "Görlitz",
    "at": 528169,
-   "about": "In Germany, on the Neisse. Its well-kept old town is often used in films."
+   "about": "In Germany, on the Neisse. Its well-kept old town is often used in films.",
+   "scene": "river"
   },
   {
    "name": "Dresden",
    "at": 628918,
-   "about": "The Frauenkirche, destroyed in 1945, was rebuilt by 2005 with some 3,800 of its old stones."
+   "about": "The Frauenkirche, destroyed in 1945, was rebuilt by 2005 with some 3,800 of its old stones.",
+   "scene": "church"
   },
   {
    "name": "Freiberg",
    "at": 664729,
-   "about": "Founded after silver was found around 1168. Its mining university is the oldest in the world."
+   "about": "Founded after silver was found around 1168. Its mining university is the oldest in the world.",
+   "scene": "hills"
   },
   {
    "name": "Bayreuth",
    "at": 861110,
-   "about": "Wagner built an opera house here for his own works."
+   "about": "Wagner built an opera house here for his own works.",
+   "scene": "hills"
   },
   {
    "name": "Nuremberg",
    "at": 938339,
-   "about": "The home of Albrecht Dürer, and of one of the most famous Christmas markets in the world."
+   "about": "The home of Albrecht Dürer, and of one of the most famous Christmas markets in the world.",
+   "scene": "castle"
   },
   {
    "name": "Rothenburg ob der Tauber",
    "at": 1011781,
-   "about": "One of only four towns in Germany with completely intact city walls."
+   "about": "One of only four towns in Germany with completely intact city walls.",
+   "scene": "oldtown"
   },
   {
    "name": "Heidelberg",
    "at": 1140231,
-   "about": "Home of the oldest university in Germany, founded in 1386."
+   "about": "Home of the oldest university in Germany, founded in 1386.",
+   "scene": "castle"
   },
   {
    "name": "Strasbourg",
    "at": 1271505,
-   "about": "Over the Rhine and into France. Its cathedral was the tallest building in the world from 1647 to 1874."
+   "about": "Over the Rhine and into France. Its cathedral was the tallest building in the world from 1647 to 1874.",
+   "scene": "church"
   },
   {
    "name": "Colmar",
    "at": 1342102,
-   "about": "Bartholdi, who made the Statue of Liberty, was born here."
+   "about": "Bartholdi, who made the Statue of Liberty, was born here.",
+   "scene": "oldtown"
   },
   {
    "name": "Besançon",
    "at": 1507229,
-   "about": "The historical capital of French watchmaking, in a loop of the Doubs."
+   "about": "The historical capital of French watchmaking, in a loop of the Doubs.",
+   "scene": "river"
   },
   {
    "name": "Beaune",
    "at": 1615499,
-   "about": "The wine capital of Burgundy."
+   "about": "The wine capital of Burgundy.",
+   "scene": "vineyard"
   },
   {
    "name": "Cluny",
    "at": 1694287,
-   "about": "Its abbey church was the largest in the world until St Peter’s in Rome."
+   "about": "Its abbey church was the largest in the world until St Peter’s in Rome.",
+   "scene": "church"
   },
   {
    "name": "Clermont-Ferrand",
    "at": 1864181,
-   "about": "A cathedral of black lava stone, beside a chain of volcanoes."
+   "about": "A cathedral of black lava stone, beside a chain of volcanoes.",
+   "scene": "mountains"
   },
   {
    "name": "Brive-la-Gaillarde",
    "at": 2042212,
-   "about": "A regional capital of the French Resistance in the Second World War."
+   "about": "A regional capital of the French Resistance in the Second World War.",
+   "scene": "river"
   },
   {
    "name": "Sarlat-la-Canéda",
    "at": 2088344,
-   "about": "A well-preserved medieval town that grew around an abbey."
+   "about": "A well-preserved medieval town that grew around an abbey.",
+   "scene": "oldtown"
   },
   {
    "name": "Bergerac",
    "at": 2158142,
-   "about": "Known for wine and tobacco, with a statue of Cyrano de Bergerac."
+   "about": "Known for wine and tobacco, with a statue of Cyrano de Bergerac.",
+   "scene": "vineyard"
   },
   {
    "name": "Bayonne",
    "at": 2420058,
-   "about": "Into the French Basque Country, to a city known for ham and chocolate."
+   "about": "Into the French Basque Country, to a city known for ham and chocolate.",
+   "scene": "river"
   },
   {
    "name": "San Sebastián",
    "at": 2476044,
-   "about": "Into Spain, along the crescent-shaped beach of La Concha."
+   "about": "Into Spain, along the crescent-shaped beach of La Concha.",
+   "scene": "sea"
   },
   {
    "name": "Vitoria-Gasteiz",
    "at": 2576019,
-   "about": "The seat of the Basque government, and European Green Capital in 2012."
+   "about": "The seat of the Basque government, and European Green Capital in 2012.",
+   "scene": "hills"
   },
   {
    "name": "Burgos",
    "at": 2694580,
-   "about": "The way to Santiago runs through here. Its Gothic cathedral was begun in 1221."
+   "about": "The way to Santiago runs through here. Its Gothic cathedral was begun in 1221.",
+   "scene": "church"
   },
   {
    "name": "Valladolid",
    "at": 2823322,
-   "about": "Columbus died here in 1506."
+   "about": "Columbus died here in 1506.",
+   "scene": "oldtown"
   },
   {
    "name": "Salamanca",
    "at": 2941583,
-   "about": "The oldest university in Spain, founded in 1218."
+   "about": "The oldest university in Spain, founded in 1218.",
+   "scene": "church"
   },
   {
    "name": "Ciudad Rodrigo",
    "at": 3033424,
-   "about": "A walled town and old border fortress, 25 km from Portugal."
+   "about": "A walled town and old border fortress, 25 km from Portugal.",
+   "scene": "castle"
   },
   {
    "name": "Guarda",
    "at": 3110833,
-   "about": "Into Portugal, and up to its highest city, at 1,056 m."
+   "about": "Into Portugal, and up to its highest city, at 1,056 m.",
+   "scene": "mountains"
   },
   {
    "name": "Coimbra",
    "at": 3247421,
-   "about": "Its university was founded in 1290. Bats protect the books in the old library from insects."
+   "about": "Its university was founded in 1290. Bats protect the books in the old library from insects.",
+   "scene": "river"
   },
   {
    "name": "Tomar",
    "at": 3326421,
-   "about": "The Knights Templar had their seat here, in the castle on the hill."
+   "about": "The Knights Templar had their seat here, in the castle on the hill.",
+   "scene": "castle"
   },
   {
    "name": "Santarém",
    "at": 3380837,
-   "about": "On a plateau above the right bank of the Tagus."
+   "about": "On a plateau above the right bank of the Tagus.",
+   "scene": "hills"
   },
   {
    "name": "Lisbon",
    "at": 3462958,
-   "about": "You made it: the estuary of the Tagus, close to the Atlantic."
+   "about": "You made it: the estuary of the Tagus, close to the Atlantic.",
+   "scene": "harbour"
   }
  ]
 }

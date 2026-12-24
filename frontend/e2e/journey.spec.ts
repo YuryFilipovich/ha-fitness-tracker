@@ -152,6 +152,24 @@ test('a finished journey shows who walked how much, now and later', async ({ pag
   await expect(card).toContainText(/Bo\s*Walked on 1 day\s*53%\s*60\.8 km/)
   await expect(card).toContainText(/Ada\s*Walked on 1 day\s*47%\s*54\.8 km/)
   await expect(card).toContainText('2 marathons')
+  // The passport of a journey together names both and compares nothing.
+  await page.getByRole('button', { name: 'Passport (6 new)' }).tap()
+  const passport = page.locator('[data-part="passport"]')
+  await expect(passport).toContainText('Ada and Bo together, 116 km')
+  await expect(passport).not.toContainText(/%|60\.8|54\.8/)
+  await expect(passport.locator('[data-part="stamps"]').getByRole('button')).toHaveCount(6)
+  await expect(page.getByRole('img', { name: 'Postcard: Zakopane' })).toBeVisible()
+  await passport.getByRole('button', { name: /^Wieliczka, / }).tap()
+  await expect(page.getByRole('img', { name: 'Postcard: Wieliczka' })).toBeVisible()
+  await button(page, 'Turn over').tap()
+  await expect(passport.getByText('Salt was mined here')).toBeVisible()
+  await button(page, 'Next postcard').tap()
+  await expect(page.getByRole('img', { name: 'Postcard: Myślenice' })).toBeVisible()
+  await button(page, 'Save').tap()
+  await expect(page.getByRole('dialog').getByRole('img')).toBeVisible()
+  await button(page, 'Close').tap()
+  await button(page, 'Map').tap()
+  await expect(button(page, 'Passport')).toBeVisible() // nothing new any more
   await page.reload()
   await open(page, 'Journey')
   await expect(card).toContainText('You did it together')
@@ -187,7 +205,7 @@ test('an own route from a search, with milestones, becomes a race', async ({ pag
   // 30% of the way is on land. The ferry adds nothing.
   await expect(form.locator('.figure')).toHaveText('78 km')
   await expect(form.getByText('Dotted parts')).toBeVisible()
-  await form.getByText('Get milestones').tap()
+  await expect(form.getByText('Your passport needs milestones')).toBeVisible()
   const question = form.getByLabel('Question for the assistant')
   await expect(question).toHaveValue(/on foot from Gdynia to Karlskrona. The route is 78 km long/)
   await form.getByLabel('Start').fill('Orłowo')
@@ -196,13 +214,15 @@ test('an own route from a search, with milestones, becomes a race', async ({ pag
   await form.getByRole('button', { name: 'Check the answer' }).tap()
   await expect(form.getByRole('alert')).toContainText('no list of milestones')
   await form.getByLabel('Answer of the assistant').fill(`Here you go: [
-    {"name": "The bay", "lat": 54.6, "lon": 18.4, "about": "<b>Shallow</b> water."},
+    {"name": "The bay", "lat": 54.6, "lon": 18.4, "about": "<b>Shallow</b> water.", "scene": "sea"},
     {"name": "Rome", "lat": 41.9, "lon": 12.5, "about": "Too far."},
     {"name": "The islands", "lat": 56.0, "lon": 15.8, "about": "Almost there."}]`)
   await form.getByRole('button', { name: 'Check the answer' }).tap()
   await expect(form.getByText('2 milestones are on the way')).toBeVisible()
   await expect(form.getByText(/Rome is about [\d,]+ km from the way/)).toBeVisible()
   await expect(form.getByText('<b>Shallow</b> water.')).toBeVisible()
+  await expect(form.getByLabel('Postcard of The bay')).toHaveValue('sea')
+  await form.getByLabel('Postcard of The bay').selectOption('Harbour')
   await form.getByRole('button', { name: 'Remove The islands' }).tap()
   await form.getByLabel('Name of the route').fill('Over the Baltic')
   await form.getByRole('button', { name: 'Save the route' }).tap()
@@ -225,6 +245,11 @@ test('an own route from a search, with milestones, becomes a race', async ({ pag
   await expect(page.getByRole('region', { name: 'Over the Baltic' })).toContainText('12 km of 78 km')
   await expect(page.locator('.rival')).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Change the route' })).toBeVisible()
+  // In the passport of a race everyone has only their own stamps, and nobody else is named.
+  await page.getByRole('button', { name: /^Passport \(\d new\)$/ }).tap()
+  const passport = page.locator('[data-part="passport"]')
+  await expect(passport.locator('[data-part="stamps"]').getByRole('button').first()).toHaveAccessibleName(/^Orłowo, /)
+  await expect(passport.locator('.book')).not.toContainText('Ned')
   expect(elsewhere).toEqual([])
   expect(failures).toEqual([])
 })
@@ -251,6 +276,19 @@ test('an own route from a GPX file', async ({ page, request }) => {
   await form.getByLabel('First day').fill(gil.date(1))
   await form.getByRole('button', { name: 'Start: Home to Lake' }).tap()
   await expect(page.getByRole('region', { name: 'Home to Lake' })).toContainText('6 km of 11 km')
+
+  // Without milestones there are three stamps, and the passport says what is missing.
+  await page.getByRole('button', { name: /^Passport/ }).tap()
+  const collected = page.locator('[data-part="stamps"]').getByRole('button')
+  await expect(collected).toHaveCount(2)
+  await expect(collected.last()).toHaveAccessibleName(/^Halfway, /)
+  await button(page, 'Add milestones').tap()
+  await form.getByLabel('Answer of the assistant').fill('[{"name": "Old mill", "lat": 50.03, "lon": 20, "about": "A mill by the river."}]')
+  await form.getByRole('button', { name: 'Check the answer' }).tap()
+  await expect(form.getByLabel('Postcard of Old mill')).toContainText('Auto: river')
+  await form.getByRole('button', { name: 'Save the route' }).tap()
+  await expect(collected.last()).toHaveAccessibleName(/^Old mill, /)
+  await expect(button(page, 'Add milestones')).toBeHidden()
 })
 
 test('around the world, a ship takes over at the coast', async ({ page, request }) => {

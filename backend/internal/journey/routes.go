@@ -43,6 +43,8 @@ type Stop struct {
 	Name  string  `json:"name"`
 	At    float64 `json:"at"` // metres from the start
 	About string  `json:"about"`
+	// Scene is the picture on its postcard, one of scenes. Empty: the page chooses one.
+	Scene string `json:"scene,omitempty"`
 }
 
 // Routes are all routes, the shortest first.

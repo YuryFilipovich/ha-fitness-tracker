@@ -97,117 +97,140 @@
   {
    "name": "Saint-Jean-Pied-de-Port",
    "at": 0,
-   "about": "Start at the foot of the Roncevaux Pass, the way across the Pyrenees."
+   "about": "Start at the foot of the Roncevaux Pass, the way across the Pyrenees.",
+   "scene": "mountains"
   },
   {
    "name": "Roncesvalles",
    "at": 24249,
-   "about": "Over the mountains and in Spain. Legend remembers the death of Roland here in 778."
+   "about": "Over the mountains and in Spain. Legend remembers the death of Roland here in 778.",
+   "scene": "forest"
   },
   {
    "name": "Pamplona",
    "at": 66224,
-   "about": "The capital of Navarre, where the bulls run in July."
+   "about": "The capital of Navarre, where the bulls run in July.",
+   "scene": "oldtown"
   },
   {
    "name": "Puente la Reina",
    "at": 90035,
-   "about": "Its bridge over the Arga was built for pilgrims in the 11th century."
+   "about": "Its bridge over the Arga was built for pilgrims in the 11th century.",
+   "scene": "river"
   },
   {
    "name": "Estella",
    "at": 110303,
-   "about": "About 2 km after the town, a fountain gives wine to pilgrims."
+   "about": "About 2 km after the town, a fountain gives wine to pilgrims.",
+   "scene": "vineyard"
   },
   {
    "name": "Logroño",
    "at": 157452,
-   "about": "The capital of La Rioja, the land of wine."
+   "about": "The capital of La Rioja, the land of wine.",
+   "scene": "vineyard"
   },
   {
    "name": "Nájera",
    "at": 187191,
-   "about": "Kings of Navarre are buried in its monastery."
+   "about": "Kings of Navarre are buried in its monastery.",
+   "scene": "church"
   },
   {
    "name": "Santo Domingo de la Calzada",
    "at": 208147,
-   "about": "A cock and a hen live in the cathedral, in memory of a miracle."
+   "about": "A cock and a hen live in the cathedral, in memory of a miracle.",
+   "scene": "church"
   },
   {
    "name": "Burgos",
    "at": 277418,
-   "about": "Its Gothic cathedral holds the tomb of El Cid."
+   "about": "Its Gothic cathedral holds the tomb of El Cid.",
+   "scene": "church"
   },
   {
    "name": "Castrojeriz",
    "at": 318502,
-   "about": "The way runs through the village for more than 1.5 km. Its castle is a ruin."
+   "about": "The way runs through the village for more than 1.5 km. Its castle is a ruin.",
+   "scene": "castle"
   },
   {
    "name": "Frómista",
    "at": 343426,
-   "about": "San Martín is a Romanesque church of the 11th century."
+   "about": "San Martín is a Romanesque church of the 11th century.",
+   "scene": "church"
   },
   {
    "name": "Carrión de los Condes",
    "at": 362649,
-   "about": "The next stage, to Calzadilla de la Cueza, is 17 km long."
+   "about": "The next stage, to Calzadilla de la Cueza, is 17 km long.",
+   "scene": "fields"
   },
   {
    "name": "Sahagún",
    "at": 401422,
-   "about": "A little past halfway. It has some of the earliest Mudéjar architecture."
+   "about": "A little past halfway. It has some of the earliest Mudéjar architecture.",
+   "scene": "church"
   },
   {
    "name": "León",
    "at": 456327,
-   "about": "The cathedral has some 1,800 square metres of stained glass."
+   "about": "The cathedral has some 1,800 square metres of stained glass.",
+   "scene": "church"
   },
   {
    "name": "Astorga",
    "at": 503732,
-   "about": "A palace by Gaudí, designed to go with the cathedral."
+   "about": "A palace by Gaudí, designed to go with the cathedral.",
+   "scene": "church"
   },
   {
    "name": "Ponferrada",
    "at": 555628,
-   "about": "A castle of the Knights Templar covers about 16,000 square metres."
+   "about": "A castle of the Knights Templar covers about 16,000 square metres.",
+   "scene": "castle"
   },
   {
    "name": "Villafranca del Bierzo",
    "at": 576474,
-   "about": "Pilgrims too ill to go on can receive their pardon at its church of Santiago."
+   "about": "Pilgrims too ill to go on can receive their pardon at its church of Santiago.",
+   "scene": "hills"
   },
   {
    "name": "O Cebreiro",
    "at": 604318,
-   "about": "Into Galicia. Some pallozas survive here, old stone houses with roofs of straw."
+   "about": "Into Galicia. Some pallozas survive here, old stone houses with roofs of straw.",
+   "scene": "mountains"
   },
   {
    "name": "Sarria",
    "at": 642879,
-   "about": "Most pilgrims on this way start here: it is far enough for the certificate."
+   "about": "Most pilgrims on this way start here: it is far enough for the certificate.",
+   "scene": "forest"
   },
   {
    "name": "Portomarín",
    "at": 664325,
-   "about": "When a reservoir covered the old village in the 1960s, its historic buildings were moved brick by brick."
+   "about": "When a reservoir covered the old village in the 1960s, its historic buildings were moved brick by brick.",
+   "scene": "lake"
   },
   {
    "name": "Palas de Rei",
    "at": 690103,
-   "about": "By tradition, its name comes from the palace of a Visigothic king."
+   "about": "By tradition, its name comes from the palace of a Visigothic king.",
+   "scene": "fields"
   },
   {
    "name": "Melide",
    "at": 704642,
-   "about": "The place to try octopus the Galician way."
+   "about": "The place to try octopus the Galician way.",
+   "scene": "hills"
   },
   {
    "name": "Santiago de Compostela",
    "at": 756911,
-   "about": "You made it: the cathedral where, by tradition, the apostle James is buried."
+   "about": "You made it: the cathedral where, by tradition, the apostle James is buried.",
+   "scene": "church"
   }
  ]
 }

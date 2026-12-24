@@ -3,6 +3,8 @@
   import { api, explain } from '../api'
   import Choice from '../Choice.svelte'
   import { newKey } from '../key'
+  import { sceneName, sceneOf } from '../passport/passport'
+  import { paint, scenes, type Scene } from '../passport/scenes'
   import type { Person } from '../people'
   import { distance } from '../units.svelte'
   import { duration, loadWay, prompt, wayPath, type Journeys, type Pass, type Route, type Stop, type Way } from './journey'
@@ -22,6 +24,7 @@
   type End = { title: string; text: string; found: Place[] | null; chosen: Place | null; error: string }
   const end = (title: string): End => ({ title, text: '', found: null, chosen: null, error: '' })
 
+  const uid = $props.id()
   let id = $state(untrack(() => given?.id ?? ''))
   const route = $derived(data.routes.find((r) => r.id === id))
   const base = $derived(`api/people/${person.id}/`)
@@ -145,10 +148,10 @@
     try {
       const got = await ask(id, answer)
       // The names of the start and the end may have been changed here.
-      const [first, last] = [stops[0].name, stops.at(-1)!.name]
+      const [first, last] = [{ ...stops[0] }, { ...stops.at(-1)! }]
       stops = got.stops
-      stops[0].name = first
-      stops.at(-1)!.name = last
+      Object.assign(stops[0], { name: first.name, scene: first.scene })
+      Object.assign(stops.at(-1)!, { name: last.name, scene: last.scene })
       problems = got.problems
       checked = true
       answer = ''
@@ -188,6 +191,20 @@
   }
 </script>
 
+{#snippet picture(s: Stop)}
+  <div class="picture">
+    <svg viewBox="0 0 600 400" aria-hidden="true">{@html paint(sceneOf(s), s.name, `${uid}-${stops.indexOf(s)}`)}</svg>
+    <select
+      aria-label="Postcard of {s.name}"
+      value={s.scene ?? ''}
+      onchange={(e) => (s.scene = (e.currentTarget.value || undefined) as Scene | undefined)}
+    >
+      <option value="">Auto{s.scene ? '' : `: ${sceneName(sceneOf(s)).toLowerCase()}`}</option>
+      {#each Object.entries(scenes) as [id, name] (id)}<option value={id}>{name}</option>{/each}
+    </select>
+  </div>
+{/snippet}
+
 {#if !route || !drawn}
   <div class="form" {@attach top}>
     {#if canSearch}
@@ -198,6 +215,11 @@
         onchoose={(h) => (how = h)}
       />
     {/if}
+    <div class="note passport">
+      <p>
+        <strong>For your passport:</strong> once the way is found, add milestones to it. Each one becomes a stamp and a postcard when you reach it.
+      </p>
+    </div>
     {#if how === 'search'}
       <div class="two">
         {#each ends as at (at.title)}
@@ -289,12 +311,22 @@
             {i ? 'End' : 'Start'}
             <input type="text" maxlength="80" required value={stops[i]?.name} oninput={(e) => rename(i, e.currentTarget.value)} />
           </label>
+          {#if stops[i]}{@render picture(stops[i])}{/if}
         {/each}
       </div>
     </div>
 
     <section aria-label="Milestones">
-      <h3>Milestones <small class="muted">optional</small></h3>
+      <h3>Milestones for your passport <small class="muted">optional</small></h3>
+      <p class="note passport">
+        {#if between.length}
+          Your passport can get {between.length + 2} stamps and postcards on this route, one for each milestone and for the start and the end.
+          You can choose the picture on each postcard.
+        {:else}
+          Your passport needs milestones: each one becomes a stamp and a postcard when you reach it. Without them, this route gives only three:
+          start, halfway and finish. You can also add them later.
+        {/if}
+      </p>
       {#if checked}
         <p role="status">
           {between.length === 1 ? '1 milestone is' : `${between.length} milestones are`} on the way. Look at them, remove what you do not want, and
@@ -312,14 +344,14 @@
           {#each stops as s, i (s)}
             {#if i > 0 && i < stops.length - 1}
               <li>
-                <span><strong>{s.name}</strong> <small class="muted">{distance(s.at, 0)}</small><small>{s.about}</small></span>
+                <span><strong>{s.name}</strong> <small class="muted">{distance(s.at, 0)}</small><small>{s.about}</small>{@render picture(s)}</span>
                 <button type="button" class="btn" onclick={() => stops.splice(i, 1)} aria-label="Remove {s.name}">×</button>
               </li>
             {/if}
           {/each}
         </ol>
       {/if}
-      <details>
+      <details open={!between.length}>
         <summary>{between.length ? 'Replace them' : 'Get milestones'} with the help of an AI assistant</summary>
         <div class="steps">
           <p>
@@ -441,8 +473,36 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  ol small:last-child {
+  ol small ~ small {
     display: block;
+  }
+  .passport strong {
+    font-weight: 600;
+  }
+  .picture {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .picture svg {
+    flex: none;
+    width: 60px;
+    border-radius: 6px;
+  }
+  .picture select {
+    flex: 1;
+    min-width: 0;
+    max-width: 16rem;
+    min-height: 44px;
+    padding: 0.25rem 0.5rem;
+  }
+  ol .picture {
+    margin-top: 0.4rem;
+  }
+  /* A long list draws only the pictures in view. */
+  ol li {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 130px;
   }
   h3 {
     font-size: 1.0625rem;

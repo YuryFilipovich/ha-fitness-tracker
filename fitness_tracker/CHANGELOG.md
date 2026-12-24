@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0
+
+Your journeys have a passport. No saved record changes.
+
+- **Passport:** a new page under Journey. Every place you reach gives you a stamp with the day and the distance, and an illustrated postcard. Turn the postcard over to read about the place, or save it as a picture. Journeys you have already walked have their stamps from the start.
+- **Together:** a journey together shows your names, the stamps and the way, and nothing about who walked more. In a race, each person has their own stamps.
+- **Your own routes** work the same way: each milestone becomes a stamp and a postcard. While you make a route, the app says that the passport needs milestones. A route without them has stamps for the start, halfway and the finish, and you can add milestones at any time.
+- The question for the AI assistant now also asks for the kind of picture on each postcard. You can change it for every milestone. Older routes get a picture that fits what is written about the place.
+
 ## 0.13.0
 
 Treasure hunts can ask for a type of exercise. No saved record changes.

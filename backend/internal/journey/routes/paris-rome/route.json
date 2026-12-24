@@ -157,107 +157,128 @@
   {
    "name": "Paris",
    "at": 0,
-   "about": "Start in front of Notre-Dame, at point zero of the French highways."
+   "about": "Start in front of Notre-Dame, at point zero of the French highways.",
+   "scene": "church"
   },
   {
    "name": "Fontainebleau",
    "at": 62715,
-   "about": "Napoleon said goodbye to his Old Guard in the palace courtyard in 1814."
+   "about": "Napoleon said goodbye to his Old Guard in the palace courtyard in 1814.",
+   "scene": "castle"
   },
   {
    "name": "Auxerre",
    "at": 176552,
-   "about": "On the river Yonne, with an old clock tower in the centre."
+   "about": "On the river Yonne, with an old clock tower in the centre.",
+   "scene": "river"
   },
   {
    "name": "Vézelay",
    "at": 222108,
-   "about": "One of the four great pilgrim routes through France to Santiago began here."
+   "about": "One of the four great pilgrim routes through France to Santiago began here.",
+   "scene": "hills"
   },
   {
    "name": "Beaune",
    "at": 338337,
-   "about": "The wine capital of Burgundy, with the coloured roofs of its old hospital."
+   "about": "The wine capital of Burgundy, with the coloured roofs of its old hospital.",
+   "scene": "vineyard"
   },
   {
    "name": "Cluny",
    "at": 417125,
-   "about": "Its abbey church was the largest in the world until St Peter’s in Rome."
+   "about": "Its abbey church was the largest in the world until St Peter’s in Rome.",
+   "scene": "church"
   },
   {
    "name": "Bourg-en-Bresse",
    "at": 478493,
-   "about": "Known for the royal monastery of Brou."
+   "about": "Known for the royal monastery of Brou.",
+   "scene": "church"
   },
   {
    "name": "Annecy",
    "at": 582995,
-   "about": "Sometimes called the Venice of the Alps, for the canals in its old town."
+   "about": "Sometimes called the Venice of the Alps, for the canals in its old town.",
+   "scene": "lake"
   },
   {
    "name": "Bourg-Saint-Maurice",
    "at": 671197,
-   "about": "From here the road climbs to the Little St Bernard Pass and Italy."
+   "about": "From here the road climbs to the Little St Bernard Pass and Italy.",
+   "scene": "mountains"
   },
   {
    "name": "Aosta",
    "at": 730115,
-   "about": "Over the pass and in Italy. The Romans founded a colony here for 3,000 veterans."
+   "about": "Over the pass and in Italy. The Romans founded a colony here for 3,000 veterans.",
+   "scene": "ruins"
   },
   {
    "name": "Ivrea",
    "at": 803553,
-   "about": "At carnival the town fights a battle with oranges."
+   "about": "At carnival the town fights a battle with oranges.",
+   "scene": "castle"
   },
   {
    "name": "Vercelli",
    "at": 856124,
-   "about": "Surrounded by rice fields, which are flooded in summer."
+   "about": "Surrounded by rice fields, which are flooded in summer.",
+   "scene": "fields"
   },
   {
    "name": "Pavia",
    "at": 926763,
-   "about": "One of the oldest universities in the world: teaching is recorded from 1361."
+   "about": "One of the oldest universities in the world: teaching is recorded from 1361.",
+   "scene": "river"
   },
   {
    "name": "Piacenza",
    "at": 984973,
-   "about": "On the Po, where the Roman road Via Aemilia from Rimini ended."
+   "about": "On the Po, where the Roman road Via Aemilia from Rimini ended.",
+   "scene": "oldtown"
   },
   {
    "name": "Pontremoli",
    "at": 1102299,
-   "about": "A small city in Tuscany."
+   "about": "A small city in Tuscany.",
+   "scene": "river"
   },
   {
    "name": "Lucca",
    "at": 1202726,
-   "about": "Its Renaissance walls still go all the way round the old town."
+   "about": "Its Renaissance walls still go all the way round the old town.",
+   "scene": "oldtown"
   },
   {
    "name": "San Gimignano",
    "at": 1277513,
-   "about": "Fourteen of its 72 medieval towers still stand."
+   "about": "Fourteen of its 72 medieval towers still stand.",
+   "scene": "castle"
   },
   {
    "name": "Siena",
    "at": 1314778,
-   "about": "Twice a summer, horses race around the shell-shaped square."
+   "about": "Twice a summer, horses race around the shell-shaped square.",
+   "scene": "oldtown"
   },
   {
    "name": "Bolsena",
    "at": 1433342,
-   "about": "On the largest volcanic lake in Europe."
+   "about": "On the largest volcanic lake in Europe.",
+   "scene": "lake"
   },
   {
    "name": "Viterbo",
    "at": 1465393,
-   "about": "The election of a pope took almost three years here, so the magistrates locked the cardinals in."
+   "about": "The election of a pope took almost three years here, so the magistrates locked the cardinals in.",
+   "scene": "oldtown"
   },
   {
    "name": "Rome",
    "at": 1544114,
-   "about": "You made it. “A thousand roads lead men forever to Rome”, wrote a poet in 1175, and yours did too."
+   "about": "You made it. “A thousand roads lead men forever to Rome”, wrote a poet in 1175, and yours did too.",
+   "scene": "ruins"
   }
  ]
 }

@@ -133,32 +133,38 @@
   {
    "name": "Kraków",
    "at": 0,
-   "about": "Start on the Main Square, often called one of the largest medieval squares in Europe."
+   "about": "Start on the Main Square, often called one of the largest medieval squares in Europe.",
+   "scene": "oldtown"
   },
   {
    "name": "Wieliczka",
    "at": 13233,
-   "about": "Salt was mined here from the 13th century until 1996. The miners carved chapels out of it."
+   "about": "Salt was mined here from the 13th century until 1996. The miners carved chapels out of it.",
+   "scene": "church"
   },
   {
    "name": "Myślenice",
    "at": 34446,
-   "about": "On the Raba, between the foothills and the Beskids."
+   "about": "On the Raba, between the foothills and the Beskids.",
+   "scene": "hills"
   },
   {
    "name": "Rabka-Zdrój",
    "at": 64691,
-   "about": "A spa town since 1864, known for treating children."
+   "about": "A spa town since 1864, known for treating children.",
+   "scene": "lake"
   },
   {
    "name": "Nowy Targ",
    "at": 82151,
-   "about": "The old capital of the Podhale region. Its name simply means “new market”."
+   "about": "The old capital of the Podhale region. Its name simply means “new market”.",
+   "scene": "hills"
   },
   {
    "name": "Zakopane",
    "at": 115610,
-   "about": "You made it: the winter capital of Poland, below the Tatra peaks."
+   "about": "You made it: the winter capital of Poland, below the Tatra peaks.",
+   "scene": "mountains"
   }
  ]
 }

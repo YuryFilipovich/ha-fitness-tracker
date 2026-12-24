@@ -47,6 +47,8 @@ type journey struct {
 	Today    float64  `json:"today"`
 	Finished *string  `json:"finished"`
 	Reached  []string `json:"reached"` // the day of each stop passed, without the start
+	Halfway  *string  `json:"halfway"` // the day half of the way was done
+	Left     *string  `json:"left"`    // the last day of someone who left
 	Usual    float64  `json:"usual"`   // metres a day of everyone who takes part
 	Arrival  *string  `json:"arrival"` // at the usual pace
 	// Sooner is how many more metres today bring the arrival one day closer. 0 before
@@ -232,6 +234,18 @@ func (h handler) build(r *http.Request, person int64, hidden bool) (*answer, err
 		}
 		if c.Finished != "" {
 			j.State, j.Finished = "finished", &c.Finished
+		}
+		if c.Halfway != "" {
+			j.Halfway = &c.Halfway
+		}
+		if j.Status == "left" {
+			last := ""
+			for _, s := range spans[j.ID] {
+				if s.Person == person {
+					last = max(last, s.To)
+				}
+			}
+			j.Left = &last // empty for someone who left before the first day
 		}
 		j.Days, j.Best, j.BestDay = c.Walk.Days, metres(c.Walk.Best), c.Walk.BestDay
 		j.Others = j.Metres

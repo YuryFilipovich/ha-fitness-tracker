@@ -23,7 +23,7 @@ python3 $S/world.py out                                           # the map of t
 $S/pack.sh out /path/to/backend/internal/journey/routes
 ```
 
-- `vias.py` has the towns each route goes through, `texts.py` what is said about them, and `SOURCES.md` where that comes from.
+- `vias.py` has the towns each route goes through, `texts.py` what is said about them, and `SOURCES.md` where that comes from. `scenes.py` has the picture on each milestone's postcard.
 - `around.py` has the towns of the way around the world and where a ship takes over. Crossings add no distance.
 - `route.py` finds the way between two towns on OpenStreetMap's roads and paths. It prefers quiet ones, uses main roads only where there is no other way, never motorways, and avoids what is closed to people on foot. The distance is the sum of all pieces of road, measured on the WGS84 ellipsoid.
 - `map.py` straightens curves by up to 25 m to keep the files small, but every point keeps its distance along the real road. So the marker is right although the drawn line is a little shorter.

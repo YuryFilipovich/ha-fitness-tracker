@@ -20,6 +20,35 @@ const (
 	maxLists = 20
 )
 
+// scenes are the pictures a postcard can have, drawn in
+// frontend/src/lib/passport/scenes.ts.
+var scenes = []string{"mountains", "hills", "fields", "vineyard", "forest", "lake", "river", "sea", "harbour",
+	"oldtown", "city", "castle", "church", "ruins", "desert", "steppe", "temple", "mosque"}
+
+// knownScene returns a scene, or nothing for any other word.
+func knownScene(word string) string {
+	if word = strings.ToLower(strings.TrimSpace(word)); slices.Contains(scenes, word) {
+		return word
+	}
+	return ""
+}
+
+// sceneOf is the chosen picture, or else the one that a prepared route has for a place
+// of the same name.
+func sceneOf(s Stop) string {
+	if s.Scene != "" {
+		return s.Scene
+	}
+	for _, r := range Routes {
+		for _, known := range r.Stops {
+			if strings.EqualFold(known.Name, s.Name) {
+				return known.Scene
+			}
+		}
+	}
+	return ""
+}
+
 var listStart = regexp.MustCompile(`\[\s*\{`)
 
 // clean turns a pasted text into one line of plain text.
@@ -58,6 +87,7 @@ type suggestion struct {
 	Lat   *number `json:"lat"`
 	Lon   *number `json:"lon"`
 	About string  `json:"about"`
+	Scene any     `json:"scene"` // of any type, so that a wrong one does not cost the milestone
 }
 
 const errNoList = refusal("There is no list of milestones in this text. Copy the whole answer, from [ to ].")
@@ -111,7 +141,10 @@ search:
 		case len(stops) > maxStops:
 			problems = append(problems, fmt.Sprintf("%s is more than %d milestones.", name, maxStops))
 		default:
-			stops = append(stops, Stop{name, at, about})
+			scene, _ := s.Scene.(string)
+			stop := Stop{name, at, about, knownScene(scene)}
+			stop.Scene = sceneOf(stop)
+			stops = append(stops, stop)
 		}
 	}
 	slices.SortStableFunc(stops, func(a, b Stop) int { return int(a.At - b.At) })
@@ -127,6 +160,7 @@ func checkStops(stops []Stop, length float64) ([]Stop, error) {
 	out := make([]Stop, len(stops))
 	for i, s := range stops {
 		s.Name, s.About, s.At = clean(s.Name, maxName), clean(s.About, maxAbout), math.Round(s.At)
+		s.Scene = knownScene(s.Scene)
 		if s.Name == "" {
 			return nil, refusal("Every milestone needs a name, also the start and the end.")
 		}

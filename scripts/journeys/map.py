@@ -3,6 +3,7 @@ import json,os,math,unicodedata,shutil,time,numpy as np,shapely,pyarrow as pa,py
 from shapely.strtree import STRtree
 from pyproj import Geod
 from texts import T
+from scenes import S
 geod=Geod(ellps='WGS84'); s3=fs.S3FileSystem(anonymous=True,region='us-west-2')
 V=json.load(open('work/vias.json')); OUT=sys.argv[1]
 HALF=10_000      # metres of map on either side of the way
@@ -116,7 +117,7 @@ def main(r):
     os.makedirs(d,exist_ok=True); stops=[]
     mi=[i for i,v in enumerate(vias) if v[1]]
     for n,(i,key) in enumerate(zip(mi,keys)):
-        stops.append({'name':key.split('#')[0],'at':round(ends[i]),'about':facts[key]})
+        stops.append({'name':key.split('#')[0],'at':round(ends[i]),'about':facts[key],'scene':S[r].split()[n]})
     L=ends[-1]; stops[-1]['at']=round(L)
     # past 180 degrees the numbers go on, so that the line does not jump back
     land=xy.copy(); xy[1:,0]+=np.cumsum(-360*np.round(np.diff(xy[:,0])/360))

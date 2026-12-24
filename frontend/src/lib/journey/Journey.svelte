@@ -9,6 +9,9 @@
   import { daysBetween } from '../running/running'
   import { distance } from '../units.svelte'
   import { between, byShip, duration, loadPiece, loadRoutes, loadWay, nearby, percent, pieceAt, place, ranking, seen, shares, wayPath, type Journey, type Journeys, type Route, type Way } from './journey'
+  import Passport from '../passport/Passport.svelte'
+  import { shown as pressed, stamps } from '../passport/passport'
+  import Tabs from '../Tabs.svelte'
   import Finish from './Finish.svelte'
   import JourneyForm from './JourneyForm.svelte'
   import JourneyMap from './JourneyMap.svelte'
@@ -22,7 +25,9 @@
   let error = $state('')
   let busy = $state(false)
   let creating = $state(false)
-  let changing = $state(false)
+  /** The route that is being changed. */
+  let changing = $state.raw<Route | null>(null)
+  let page = $state<'map' | 'passport'>('map')
   let sure = $state(false)
   let chosen = $state<number | null>(null)
   let picked = $state<number | null>(null)
@@ -52,6 +57,23 @@
   const can = $derived(
     (['solo', 'household', 'race'] as const).filter((k) => (k === 'solo' || data.members.length > 1) && !current.some((j) => j.kind === k)),
   )
+  /** Stamps that this device has not shown yet. */
+  const waitingStamps = $derived.by(() => {
+    if (page === 'passport') return 0 // there they are being shown
+    return mine.reduce((n, j) => {
+      const r = routeOf(j)
+      const known = pressed.get(j.id) ?? []
+      return n + (r ? stamps(j, r).filter((s) => s.date && !known.includes(s.id)).length : 0)
+    }, 0)
+  })
+  const pages = $derived([
+    { id: 'map', name: 'Map' },
+    { id: 'passport', name: waitingStamps ? `Passport (${waitingStamps} new)` : 'Passport' },
+  ] as const)
+  function openPassport() {
+    page = 'passport'
+    window.scrollTo(0, 0)
+  }
   const how = { solo: 'alone', household: 'together', race: 'race' }
   const memberOf = (id: number) => (id === person.id ? person : data.members.find((m) => m.id === id))
   const nameOf = (id: number | null) => (id === null ? undefined : memberOf(id))?.name ?? 'Someone'
@@ -219,6 +241,21 @@
   </section>
 {/if}
 
+{#if mine.length && routes.length}
+  <Tabs label="Pages of Journey" tabs={pages} open={page} onopen={(id) => (page = id)} />
+{/if}
+
+{#if page === 'passport' && mine.length && routes.length}
+  <Passport
+    {person}
+    journeys={mine}
+    {routeOf}
+    {nameOf}
+    mayChange={data.may_change}
+    start={shown?.id ?? null}
+    onmilestones={(r) => (changing = r)}
+  />
+{:else}
 {#if current.length > 1 || (shown && past.includes(shown) && current.length)}
   <div class="range" role="group" aria-label="Journey">
     {#each current as j (j.id)}
@@ -277,6 +314,7 @@
                 : `You passed ${new Intl.ListFormat('en-GB').format(news.map((i) => r.stops[i].name))}`}
             </h2>
             <p>{r.stops[news.at(-1)!].about}</p>
+            <button type="button" class="btn" onclick={openPassport}>See your new {news.length > 1 ? 'stamps' : 'stamp'}</button>
           </div>
         </section>
       {/if}
@@ -369,7 +407,7 @@
       <section data-part="journey-stops" class="card" aria-label="Milestones">
         <div class="head">
           <h2>Milestones</h2>
-          {#if r.mine && data.may_change}<button type="button" class="btn" onclick={() => (changing = true)}>Change the route</button>{/if}
+          {#if r.mine && data.may_change}<button type="button" class="btn" onclick={() => (changing = r)}>Change the route</button>{/if}
         </div>
         <ol {@attach toPlace}>
           {#each r.stops as s, i (i)}
@@ -395,6 +433,7 @@
       {#if data.may_change && j.status !== 'left'}
         <div class="buttons end">
           {#if sure}
+            <p class="muted small">{j.kind === 'solo' || j.created_by === person.id ? 'If you delete it, its stamps and postcards go too.' : 'You keep the stamps you have.'}</p>
             {#if j.created_by === person.id}
               <button type="button" class="btn danger" disabled={busy} onclick={() => change(j, 'DELETE')}>
                 {j.kind === 'solo' ? 'Delete this journey' : 'Delete for everyone'}
@@ -447,9 +486,11 @@
   </div>
 {/if}
 
-{#if changing && route}
-  <Dialog title="Change the route" onclose={() => (changing = false)}>
-    <RouteForm {person} {data} {route} {onchange} onclose={() => (changing = false)} />
+{/if}
+
+{#if changing}
+  <Dialog title="Change the route" onclose={() => (changing = null)}>
+    <RouteForm {person} {data} route={changing} {onchange} onclose={() => (changing = null)} />
   </Dialog>
 {/if}
 {#if creating}
@@ -533,7 +574,13 @@
   }
   .news div {
     display: grid;
+    justify-items: start;
     gap: 0.25rem;
+  }
+  .news .btn {
+    margin-top: 0.5rem;
+    background: var(--on-accent);
+    color: var(--accent);
   }
   .bar {
     height: 14px;

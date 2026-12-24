@@ -1,4 +1,5 @@
 import { api } from '../api'
+import { scenes, type Scene } from '../passport/scenes'
 import { plural, shortDate } from '../progress'
 import { daysBetween } from '../running/running'
 import { distance } from '../units.svelte'
@@ -29,6 +30,10 @@ export type Journey = {
   finished: string | null
   /** The day of each stop passed, without the start. */
   reached: string[]
+  /** The day half of the way was done. */
+  halfway: string | null
+  /** The last day that counted for someone who left. */
+  left: string | null
   usual: number
   arrival: string | null
   /** Metres more today that bring the arrival one day closer. */
@@ -53,7 +58,8 @@ export type Journeys = {
   /** The servers outside the home that find places and ways. Empty if that is turned off. */
   search: string[]
 }
-export type Stop = { name: string; at: number; about: string }
+/** Without a scene, the postcard shows one that fits what is written about the place. */
+export type Stop = { name: string; at: number; about: string; scene?: Scene }
 export type Route = {
   id: string
   name: string
@@ -360,10 +366,10 @@ ${along.map((p) => `${p.km} km: ${p.lat}, ${p.lon}`).join('\n')}
 
 Suggest about ${count} milestones for me, in the order I reach them. They can be towns, sights or natural places. Each one must lie on this route or at most a few kilometres from it, and they should be spread evenly. Leave out the start and the end.
 
-For each milestone give its name, its latitude and longitude in decimal degrees, and one or two short sentences in English, at most 200 characters, with something interesting about it. Use only facts you are sure of.
+For each milestone give its name, its latitude and longitude in decimal degrees, and one or two short sentences in English, at most 200 characters, with something interesting about it. Use only facts you are sure of. Also choose the one word that describes how the place looks, for the picture on a postcard: ${Object.keys(scenes).join(', ')}.
 
 Answer only with JSON in exactly this form, without any other text:
-[{"name": "Example", "lat": 50.12, "lon": 19.34, "about": "What is interesting here."}]`
+[{"name": "Example", "lat": 50.12, "lon": 19.34, "about": "What is interesting here.", "scene": "river"}]`
 }
 
 export { percent } from '../progress'

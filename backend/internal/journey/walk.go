@@ -159,6 +159,7 @@ type course struct {
 	OfToday  map[int64]float64
 	Finished string   // the day the end was reached, or empty
 	Reached  []string // the day of each stop that has been passed
+	Halfway  string   // the day half of the way was done, or empty
 	Walk     walk     // everyone together
 	WalkOf   map[int64]walk
 }
@@ -234,6 +235,9 @@ func follow(route Route, today string, spans []span, days map[int64]map[string]f
 		}
 		if share < 1 || c.Total >= route.Length-0.5 {
 			c.Total, c.Finished = route.Length, date
+		}
+		if c.Halfway == "" && c.Total >= route.Length/2 {
+			c.Halfway = date
 		}
 		// The start is not something to reach.
 		for len(c.Reached)+1 < len(route.Stops) && route.Stops[len(c.Reached)+1].At <= c.Total {

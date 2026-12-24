@@ -25,6 +25,7 @@ The people and numbers in the pictures are invented.
 - **Weight and waist** get a trend line, visible only to the Home Assistant login they belong to.
 - **Together** puts the household side by side. Challenge each other, or work towards one shared target. A fair measure compares everyone with their own usual steps, so different goals do not matter.
 - **Virtual journeys** turn the distance you walk into progress along a real route on a map, such as Warsaw to Lisbon, the Camino de Santiago or Route 66, alone or added up as a household. Race the others in your household, walk around the world, or make your own route between any two places or from a GPX file. Milestones wait on the way. The maps are part of the app.
+- **The journey passport** collects a stamp and an illustrated postcard for each place you reach, on prepared routes and on your own. Turn a postcard over to read about the place, or save it as a picture. A journey together shows your names and the way, not who walked more.
 - **Your island** grows out of the sea from 1 January, drawn from what you do. Walking plants forests, runs make beaches and a coastal road, exercises raise mountains and buildings of their own, and each week of a streak adds a floor to a lighthouse. Rare finds such as a whale or a volcano mark records and other special days, and grow from common to legendary. A treasure hunt every week, matched to how you move and exercise, has more of them. No two islands are alike, the household can visit each other's, and a new one starts every year. The first year is 2027.
 - **Import** brings in past steps, distance and sleep from Apple Health, Samsung Health, Garmin, Fitbit, Google Fit or a CSV file. It shows what would change first, and can be undone.
 - **Weekly summary** shows your week at a glance every Sunday evening, compared with the week before.
@@ -34,6 +35,8 @@ The people and numbers in the pictures are invented.
 It works on a phone and on a PC, in a dark and a light look that follows your device.
 
 ![A virtual journey: a marker on the map near Kraków, the distance walked together and the next milestone](docs/images/pc-journey.png)
+
+![The journey passport: an illustrated postcard on the left page and the stamps of the places reached on the right](docs/images/pc-passport.png)
 
 | Progress | Together |
 | --- | --- |

@@ -109,152 +109,182 @@
   {
    "name": "Land's End",
    "at": 0,
-   "about": "Start at the most westerly point of mainland England."
+   "about": "Start at the most westerly point of mainland England.",
+   "scene": "sea"
   },
   {
    "name": "Penzance",
    "at": 17002,
-   "about": "In the shelter of Mount’s Bay. The railway runs above the beach, in view of St Michael’s Mount."
+   "about": "In the shelter of Mount’s Bay. The railway runs above the beach, in view of St Michael’s Mount.",
+   "scene": "sea"
   },
   {
    "name": "Truro",
    "at": 60686,
-   "about": "The only city in Cornwall. The highest spire of its cathedral reaches 76 m."
+   "about": "The only city in Cornwall. The highest spire of its cathedral reaches 76 m.",
+   "scene": "church"
   },
   {
    "name": "Launceston",
    "at": 142633,
-   "about": "The county town of Cornwall until 1838, with a Norman castle on the hill."
+   "about": "The county town of Cornwall until 1838, with a Norman castle on the hill.",
+   "scene": "castle"
   },
   {
    "name": "Okehampton",
    "at": 173748,
-   "about": "On the northern edge of Dartmoor."
+   "about": "On the northern edge of Dartmoor.",
+   "scene": "hills"
   },
   {
    "name": "Taunton",
    "at": 254577,
-   "about": "The county town of Somerset, in cider country."
+   "about": "The county town of Somerset, in cider country.",
+   "scene": "hills"
   },
   {
    "name": "Glastonbury",
    "at": 293825,
-   "about": "In 1191, monks claimed to have found King Arthur’s grave here."
+   "about": "In 1191, monks claimed to have found King Arthur’s grave here.",
+   "scene": "ruins"
   },
   {
    "name": "Bristol",
    "at": 334728,
-   "about": "The Clifton Suspension Bridge, based on a design by Brunel, crosses the Avon Gorge."
+   "about": "The Clifton Suspension Bridge, based on a design by Brunel, crosses the Avon Gorge.",
+   "scene": "river"
   },
   {
    "name": "Chepstow",
    "at": 362121,
-   "about": "Into Wales, past the oldest surviving stone castle in Britain built after the Romans."
+   "about": "Into Wales, past the oldest surviving stone castle in Britain built after the Romans.",
+   "scene": "castle"
   },
   {
    "name": "Hereford",
    "at": 417883,
-   "about": "The cathedral keeps the largest medieval map of the world known to exist."
+   "about": "The cathedral keeps the largest medieval map of the world known to exist.",
+   "scene": "church"
   },
   {
    "name": "Ludlow",
    "at": 460345,
-   "about": "Nearly 500 listed buildings around one castle."
+   "about": "Nearly 500 listed buildings around one castle.",
+   "scene": "castle"
   },
   {
    "name": "Shrewsbury",
    "at": 504697,
-   "about": "Birthplace of Charles Darwin, in a loop of the Severn."
+   "about": "Birthplace of Charles Darwin, in a loop of the Severn.",
+   "scene": "river"
   },
   {
    "name": "Warrington",
    "at": 597755,
-   "about": "Between Liverpool and Manchester, on the Mersey."
+   "about": "Between Liverpool and Manchester, on the Mersey.",
+   "scene": "river"
   },
   {
    "name": "Preston",
    "at": 648661,
-   "about": "The first motorway in the United Kingdom, the Preston Bypass, opened here in 1958."
+   "about": "The first motorway in the United Kingdom, the Preston Bypass, opened here in 1958.",
+   "scene": "city"
   },
   {
    "name": "Lancaster",
    "at": 687527,
-   "about": "Its castle served as a prison until 2011."
+   "about": "Its castle served as a prison until 2011.",
+   "scene": "castle"
   },
   {
    "name": "Kendal",
    "at": 722841,
-   "about": "Just outside the Lake District, and the home of mint cake."
+   "about": "Just outside the Lake District, and the home of mint cake.",
+   "scene": "hills"
   },
   {
    "name": "Penrith",
    "at": 768461,
-   "about": "A town of red sandstone, just outside the Lake District."
+   "about": "A town of red sandstone, just outside the Lake District.",
+   "scene": "forest"
   },
   {
    "name": "Carlisle",
    "at": 798679,
-   "about": "The largest fort on Hadrian’s Wall stood here, north of the river."
+   "about": "The largest fort on Hadrian’s Wall stood here, north of the river.",
+   "scene": "castle"
   },
   {
    "name": "Gretna Green",
    "at": 815132,
-   "about": "Into Scotland. Couples eloped here to be married by blacksmiths, the “anvil priests”."
+   "about": "Into Scotland. Couples eloped here to be married by blacksmiths, the “anvil priests”.",
+   "scene": "hills"
   },
   {
    "name": "Lanark",
    "at": 921164,
-   "about": "Close to the town is New Lanark, a village planned for mill workers and founded in 1785."
+   "about": "Close to the town is New Lanark, a village planned for mill workers and founded in 1785.",
+   "scene": "river"
   },
   {
    "name": "Falkirk",
    "at": 967419,
-   "about": "A rotating wheel lifts boats from one canal to another."
+   "about": "A rotating wheel lifts boats from one canal to another.",
+   "scene": "river"
   },
   {
    "name": "Stirling",
    "at": 986487,
-   "about": "“He who holds Stirling, holds Scotland”, says an old phrase."
+   "about": "“He who holds Stirling, holds Scotland”, says an old phrase.",
+   "scene": "castle"
   },
   {
    "name": "Callander",
    "at": 1014133,
-   "about": "Often called the gateway to the Highlands."
+   "about": "Often called the gateway to the Highlands.",
+   "scene": "hills"
   },
   {
    "name": "Killin",
    "at": 1048502,
-   "about": "The Falls of Dochart are right by the village, near the end of Loch Tay."
+   "about": "The Falls of Dochart are right by the village, near the end of Loch Tay.",
+   "scene": "river"
   },
   {
    "name": "Fort William",
    "at": 1146264,
-   "about": "Below Ben Nevis, the highest mountain in Britain at 1,345 m."
+   "about": "Below Ben Nevis, the highest mountain in Britain at 1,345 m.",
+   "scene": "mountains"
   },
   {
    "name": "Fort Augustus",
    "at": 1197716,
-   "about": "A series of locks takes the Caledonian Canal down to Loch Ness."
+   "about": "A series of locks takes the Caledonian Canal down to Loch Ness.",
+   "scene": "lake"
   },
   {
    "name": "Inverness",
    "at": 1251358,
-   "about": "Long seen as the capital of the Highlands, at the mouth of the River Ness."
+   "about": "Long seen as the capital of the Highlands, at the mouth of the River Ness.",
+   "scene": "river"
   },
   {
    "name": "Dornoch",
    "at": 1323225,
-   "about": "A seaside town with a cathedral of the 13th century and a golf club from 1877."
+   "about": "A seaside town with a cathedral of the 13th century and a golf club from 1877.",
+   "scene": "sea"
   },
   {
    "name": "Wick",
    "at": 1440653,
-   "about": "In the 1840s, more than 1,000 herring boats were reported in its harbour."
+   "about": "In the 1840s, more than 1,000 herring boats were reported in its harbour.",
+   "scene": "harbour"
   },
   {
    "name": "John o' Groats",
    "at": 1471881,
-   "about": "You made it: the other end of the famous route from Land’s End. Orkney lies 10 km across the water."
+   "about": "You made it: the other end of the famous route from Land’s End. Orkney lies 10 km across the water.",
+   "scene": "sea"
   }
  ]
 }

@@ -97,157 +97,188 @@
   {
    "name": "Chicago",
    "at": 0,
-   "about": "Start where Route 66 started, on the way to California."
+   "about": "Start where Route 66 started, on the way to California.",
+   "scene": "city"
   },
   {
    "name": "Joliet",
    "at": 64306,
-   "about": "Its old prison appears at the start of The Blues Brothers."
+   "about": "Its old prison appears at the start of The Blues Brothers.",
+   "scene": "river"
   },
   {
    "name": "Pontiac",
    "at": 171171,
-   "about": "Home of the Route 66 Hall of Fame and Museum of Illinois."
+   "about": "Home of the Route 66 Hall of Fame and Museum of Illinois.",
+   "scene": "fields"
   },
   {
    "name": "Springfield",
    "at": 348972,
-   "about": "Abraham Lincoln lived here until he became president, and is buried here."
+   "about": "Abraham Lincoln lived here until he became president, and is buried here.",
+   "scene": "city"
   },
   {
    "name": "St. Louis",
    "at": 519370,
-   "about": "The Gateway Arch, 192 m high, is the tallest arch in the world."
+   "about": "The Gateway Arch, 192 m high, is the tallest arch in the world.",
+   "scene": "river"
   },
   {
    "name": "Cuba",
    "at": 666309,
-   "about": "Twelve outdoor murals line Route 66 through the town."
+   "about": "Twelve outdoor murals line Route 66 through the town.",
+   "scene": "fields"
   },
   {
    "name": "Springfield",
    "at": 903859,
-   "about": "It calls itself the birthplace of Route 66."
+   "about": "It calls itself the birthplace of Route 66.",
+   "scene": "hills"
   },
   {
    "name": "Joplin",
    "at": 1028203,
-   "about": "Bonnie and Clyde spent some weeks here in 1933, until the police came to their door."
+   "about": "Bonnie and Clyde spent some weeks here in 1933, until the police came to their door.",
+   "scene": "fields"
   },
   {
    "name": "Miami",
    "at": 1081916,
-   "about": "In Oklahoma, not Florida. Its Coleman Theatre was built in 1929."
+   "about": "In Oklahoma, not Florida. Its Coleman Theatre was built in 1929.",
+   "scene": "fields"
   },
   {
    "name": "Tulsa",
    "at": 1255937,
-   "about": "Known as the oil capital of the world for most of the 20th century, with Art Deco buildings from that time."
+   "about": "Known as the oil capital of the world for most of the 20th century, with Art Deco buildings from that time.",
+   "scene": "city"
   },
   {
    "name": "Oklahoma City",
    "at": 1458819,
-   "about": "The only state capitol in the country with working oil rigs on its grounds."
+   "about": "The only state capitol in the country with working oil rigs on its grounds.",
+   "scene": "city"
   },
   {
    "name": "Clinton",
    "at": 1606156,
-   "about": "Home of the Oklahoma Route 66 Museum. Elvis Presley stayed in a motel here now and then."
+   "about": "Home of the Oklahoma Route 66 Museum. Elvis Presley stayed in a motel here now and then.",
+   "scene": "fields"
   },
   {
    "name": "Shamrock",
    "at": 1746879,
-   "about": "The U-Drop Inn, an Art Deco petrol station and café, inspired a building in the film Cars."
+   "about": "The U-Drop Inn, an Art Deco petrol station and café, inspired a building in the film Cars.",
+   "scene": "fields"
   },
   {
    "name": "Amarillo",
    "at": 1919083,
-   "about": "At Cadillac Ranch, ten Cadillacs stand buried nose-first in the ground."
+   "about": "At Cadillac Ranch, ten Cadillacs stand buried nose-first in the ground.",
+   "scene": "desert"
   },
   {
    "name": "Adrian",
    "at": 1997867,
-   "about": "A small place in Texas, notable as the midpoint of Route 66."
+   "about": "A small place in Texas, notable as the midpoint of Route 66.",
+   "scene": "fields"
   },
   {
    "name": "Tucumcari",
    "at": 2119320,
-   "about": "“Tucumcari Tonite!” say the signs along the road. Many of its old motels are still open."
+   "about": "“Tucumcari Tonite!” say the signs along the road. Many of its old motels are still open.",
+   "scene": "desert"
   },
   {
    "name": "Santa Fe",
    "at": 2410686,
-   "about": "The oldest and highest state capital in the United States, at 2,133 m."
+   "about": "The oldest and highest state capital in the United States, at 2,133 m.",
+   "scene": "church"
   },
   {
    "name": "Albuquerque",
    "at": 2518539,
-   "about": "Each October more than 500 hot-air balloons gather here."
+   "about": "Each October more than 500 hot-air balloons gather here.",
+   "scene": "desert"
   },
   {
    "name": "Gallup",
    "at": 2756656,
-   "about": "Film stars slept at the El Rancho hotel while shooting westerns."
+   "about": "Film stars slept at the El Rancho hotel while shooting westerns.",
+   "scene": "desert"
   },
   {
    "name": "Holbrook",
    "at": 2934483,
-   "about": "Home of the Wigwam Motel, built in 1950, where the rooms are wigwams."
+   "about": "Home of the Wigwam Motel, built in 1950, where the rooms are wigwams.",
+   "scene": "desert"
   },
   {
    "name": "Winslow",
    "at": 2991565,
-   "about": "The town from the Eagles’ song “Take It Easy”. A park in the centre shows its lyrics."
+   "about": "The town from the Eagles’ song “Take It Easy”. A park in the centre shows its lyrics.",
+   "scene": "desert"
   },
   {
    "name": "Flagstaff",
    "at": 3098421,
-   "about": "Pluto was discovered here in 1930."
+   "about": "Pluto was discovered here in 1930.",
+   "scene": "forest"
   },
   {
    "name": "Williams",
    "at": 3154798,
-   "about": "A heritage railway runs from here to the Grand Canyon."
+   "about": "A heritage railway runs from here to the Grand Canyon.",
+   "scene": "mountains"
   },
   {
    "name": "Seligman",
    "at": 3237418,
-   "about": "Home of the barber Angel Delgadillo, called the “guardian angel” of Route 66."
+   "about": "Home of the barber Angel Delgadillo, called the “guardian angel” of Route 66.",
+   "scene": "desert"
   },
   {
    "name": "Kingman",
    "at": 3369166,
-   "about": "The original Route 66 ran from here through Oatman to the Colorado River."
+   "about": "The original Route 66 ran from here through Oatman to the Colorado River.",
+   "scene": "desert"
   },
   {
    "name": "Oatman",
    "at": 3416068,
-   "about": "Wild donkeys wander the streets of this old mining town."
+   "about": "Wild donkeys wander the streets of this old mining town.",
+   "scene": "desert"
   },
   {
    "name": "Needles",
    "at": 3451689,
-   "about": "In California, and known for extreme heat in summer."
+   "about": "In California, and known for extreme heat in summer.",
+   "scene": "desert"
   },
   {
    "name": "Amboy",
    "at": 3571250,
-   "about": "The sign of Roy’s Motel, put up in 1959, stands in the Mojave Desert."
+   "about": "The sign of Roy’s Motel, put up in 1959, stands in the Mojave Desert.",
+   "scene": "desert"
   },
   {
    "name": "Barstow",
    "at": 3699242,
-   "about": "Its railway station of 1911 houses a Route 66 museum."
+   "about": "Its railway station of 1911 houses a Route 66 museum.",
+   "scene": "desert"
   },
   {
    "name": "Pasadena",
    "at": 3882137,
-   "about": "For a few years around 1940, Route 66 crossed the 45 m high Colorado Street Bridge here."
+   "about": "For a few years around 1940, Route 66 crossed the 45 m high Colorado Street Bridge here.",
+   "scene": "hills"
   },
   {
    "name": "Santa Monica",
    "at": 3921374,
-   "about": "You made it: the Pacific, and a Route 66 sign on the pier."
+   "about": "You made it: the Pacific, and a Route 66 sign on the pier.",
+   "scene": "sea"
   }
  ]
 }

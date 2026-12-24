@@ -125,62 +125,74 @@
   {
    "name": "Warsaw",
    "at": 0,
-   "about": "Start in the capital, whose Old Town was rebuilt after the Second World War with as many of the old bricks as possible."
+   "about": "Start in the capital, whose Old Town was rebuilt after the Second World War with as many of the old bricks as possible.",
+   "scene": "oldtown"
   },
   {
    "name": "Góra Kalwaria",
    "at": 32598,
-   "about": "Named New Jerusalem in 1671, with streets laid out in the shape of a cross."
+   "about": "Named New Jerusalem in 1671, with streets laid out in the shape of a cross.",
+   "scene": "church"
   },
   {
    "name": "Warka",
    "at": 58218,
-   "about": "Casimir Pulaski, later a general in the American War of Independence, spent his childhood here."
+   "about": "Casimir Pulaski, later a general in the American War of Independence, spent his childhood here.",
+   "scene": "river"
   },
   {
    "name": "Radom",
    "at": 104835,
-   "about": "A city since 1364, and home to the largest air show in Poland."
+   "about": "A city since 1364, and home to the largest air show in Poland.",
+   "scene": "city"
   },
   {
    "name": "Szydłowiec",
    "at": 136950,
-   "about": "The site of its castle was once a stronghold on an artificial island."
+   "about": "The site of its castle was once a stronghold on an artificial island.",
+   "scene": "castle"
   },
   {
    "name": "Święta Katarzyna",
    "at": 177599,
-   "about": "A village below Łysica, the highest peak of the Holy Cross Mountains at 614 m."
+   "about": "A village below Łysica, the highest peak of the Holy Cross Mountains at 614 m.",
+   "scene": "forest"
   },
   {
    "name": "Kielce",
    "at": 198495,
-   "about": "A bishop of Kraków built his palace here, near the market place."
+   "about": "A bishop of Kraków built his palace here, near the market place.",
+   "scene": "church"
   },
   {
    "name": "Chęciny",
    "at": 215657,
-   "about": "The royal castle on the hill above the town dates from around 1300."
+   "about": "The royal castle on the hill above the town dates from around 1300.",
+   "scene": "castle"
   },
   {
    "name": "Pińczów",
    "at": 252547,
-   "about": "One of the main centres of the Reformation in Lesser Poland in the 16th century."
+   "about": "One of the main centres of the Reformation in Lesser Poland in the 16th century.",
+   "scene": "oldtown"
   },
   {
    "name": "Miechów",
    "at": 300255,
-   "about": "Its basilica of the Holy Sepulchre was founded in 1163. A chapel of the tomb of Christ followed in 1525."
+   "about": "Its basilica of the Holy Sepulchre was founded in 1163. A chapel of the tomb of Christ followed in 1525.",
+   "scene": "church"
   },
   {
    "name": "Ojców",
    "at": 328847,
-   "about": "White limestone cliffs, in the smallest national park of Poland."
+   "about": "White limestone cliffs, in the smallest national park of Poland.",
+   "scene": "forest"
   },
   {
    "name": "Kraków",
    "at": 349232,
-   "about": "You made it: Wawel, for centuries the residence of the kings of Poland."
+   "about": "You made it: Wawel, for centuries the residence of the kings of Poland.",
+   "scene": "castle"
   }
  ]
 }
