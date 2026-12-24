@@ -114,3 +114,33 @@ test('switching units changes what is shown and no record', async ({ page, baseU
   await open(page, 'Running')
   await expect(page.getByRole('region', { name: 'All runs' })).toContainText('10.55 km')
 })
+
+test('a new exercise has a card, a graph and records on Progress', async ({ page }) => {
+  const form = page.getByRole('dialog')
+  await page.goto('')
+  await page.getByRole('button', { name: 'Rita' }).click()
+  await page.getByRole('button', { name: '+ Your own exercise' }).click()
+  await form.getByLabel('Name').fill('Ring rows')
+  await form.getByRole('button', { name: 'Save exercise' }).click()
+  await expect(form).toHaveCount(0)
+
+  // The card is there before anything is logged.
+  await open(page, 'Progress')
+  const card = page.getByRole('group', { name: 'Exercise', exact: true }).getByRole('button', { name: 'Ring rows' })
+  await card.click()
+  const graph = page.getByRole('region', { name: 'Ring rows', exact: true })
+  await expect(graph).toContainText('Nothing logged')
+
+  await open(page, 'Today')
+  await page.locator('li button').filter({ hasText: 'Ring rows' }).click()
+  await page.getByLabel('Set 1').fill('14')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('li button').filter({ hasText: 'Ring rows' })).toContainText('14')
+  await open(page, 'Progress')
+  await expect(card).toContainText('14')
+  await card.click()
+  await expect(graph).toContainText('14 reps')
+  await expect(graph.locator('svg path')).toHaveCount(1)
+  await expect(page.getByRole('region', { name: 'Records' })).toContainText('Ring rows, best set')
+  await expect(page.getByRole('region', { name: 'Records' })).toContainText('Ring rows, best day')
+})

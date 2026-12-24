@@ -52,3 +52,62 @@ test('a day in the calendar opens for editing', async ({ page }) => {
   await cells.first().click()
   await expect(page.getByLabel('Steps')).toBeVisible()
 })
+
+test('the exercise graph is as tall as the list and only moves beside a very long one', async ({ page }) => {
+  let count = 8
+  let filled = false
+  await page.route('**/api/people/*/progress', async (route) => {
+    // Without this header the answer could be an empty "not changed".
+    const headers = { ...route.request().headers() }
+    delete headers['if-none-match']
+    const response = await route.fetch({ headers })
+    const body = await response.json()
+    const pattern = body.exercises[0]
+    body.exercises = Array.from({ length: count }, (_, i) => ({
+      ...pattern,
+      id: 1000 + i,
+      slug: `test-${i}`,
+      name: `Exercise ${i + 1}`,
+      days: filled ? { [body.today]: 10 + i } : {},
+    }))
+    await route.fulfill({ response, json: body })
+  })
+  await page.goto('')
+  await page.getByRole('button', { name: 'Anna' }).click()
+  const list = page.getByRole('group', { name: 'Exercise', exact: true })
+  const graph = page.locator('.exercises > section')
+  const boxes = async () => ({ list: (await list.boundingBox())!, graph: (await graph.boundingBox())! })
+
+  for (filled of [false, true]) {
+    for (count of [2, 3, 4, 5, 8, 9, 15]) {
+      await page.reload()
+      await open(page, 'Progress')
+      await expect(list.getByRole('button')).toHaveCount(count)
+      const before = await boxes()
+      expect(Math.abs(before.list.y - before.graph.y)).toBeLessThanOrEqual(1)
+      expect(Math.abs(before.list.height - before.graph.height)).toBeLessThanOrEqual(1)
+      if (filled) {
+        // The drawing itself fills the card, and the table does not change its height.
+        const drawing = (await graph.locator('svg').boundingBox())!
+        expect(before.graph.y + before.graph.height - drawing.y - drawing.height).toBeLessThan(30)
+        await graph.getByRole('button', { name: 'Table' }).click()
+        expect((await boxes()).graph.height).toBeCloseTo(before.graph.height, 0)
+      }
+      // Scrolled past the top, both still go together.
+      await list.evaluate((e) => scrollBy(0, e.getBoundingClientRect().bottom - 200))
+      const after = await boxes()
+      expect(Math.abs(after.list.y - after.graph.y)).toBeLessThanOrEqual(1)
+    }
+  }
+
+  // With more exercises than fit in the window, the last one still shows its graph.
+  count = 30
+  await page.reload()
+  await open(page, 'Progress')
+  await list.getByRole('button').last().click()
+  await expect(graph.getByRole('heading')).toHaveText('Exercise 30')
+  await expect(graph).toBeInViewport({ ratio: 0.5 })
+  const end = await boxes()
+  expect(end.graph.height).toBeLessThan(700)
+  expect(end.graph.y - end.list.y).toBeGreaterThan(200)
+})

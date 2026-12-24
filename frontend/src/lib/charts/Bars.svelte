@@ -17,6 +17,7 @@
     target,
     empty,
     height = 200,
+    fill = false,
   }: {
     title: string
     /** The number the card leads with, and what it means. */
@@ -31,17 +32,21 @@
     /** Shown instead of the graph while nothing is recorded. */
     empty: string
     height?: number
+    /** The card may be taller than its content; the graph then grows from `height` to fill it. */
+    fill?: boolean
   } = $props()
 
   const top = 18
   const bottom = 24
   let width = $state(0)
+  let room = $state(0)
+  const tall = $derived(fill ? Math.max(height, room) : height)
   let active = $state<number | null>(null)
   let table = $state(false)
 
   const highest = $derived(Math.max(0, ...bars.map((b) => b.value ?? 0)))
   const scale = $derived(ticks(Math.max(highest, highest ? (target?.value ?? 0) : 0), kind))
-  const y = $derived((n: number) => top + (height - top - bottom) * (1 - n / (scale.at(-1) || 1)))
+  const y = $derived((n: number) => top + (tall - top - bottom) * (1 - n / (scale.at(-1) || 1)))
   const left = $derived(12 + 7 * Math.max(...scale.map((t) => axis(t).length)))
   const band = $derived(Math.max(0, width - left) / bars.length)
   const thick = $derived(Math.min(24, Math.max(3, band - Math.max(2, band * 0.3))))
@@ -70,7 +75,7 @@
   }
 </script>
 
-<section data-part="chart" class="card" aria-label={title}>
+<section data-part="chart" class={["card", { fill }]} aria-label={title}>
   <header>
     <div>
       <h2>{title}</h2>
@@ -93,7 +98,7 @@
       <p class="muted">{empty}</p>
     </div>
   {:else if table}
-    <div class="scroll" style:height="{height}px">
+    <div class="scroll" style:height={fill ? undefined : `${height}px`} style:min-height="{height}px">
       <table>
         <tbody>
           {#each [...bars].reverse() as b}
@@ -106,11 +111,11 @@
       </table>
     </div>
   {:else}
-    <div class="plot" bind:clientWidth={width} style:height="{height}px">
+    <div class="plot" bind:clientWidth={width} bind:clientHeight={room} style:min-height="{height}px">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
       <svg
         {width}
-        {height}
+        height={tall}
         role="img"
         aria-label="{title}. Use the left and right arrow keys to read the values."
         tabindex="0"
@@ -129,7 +134,7 @@
             <path d={shape(i, b.value)} fill={colour} opacity={active === null || active === i ? 1 : 0.45} />
           {/if}
           {#if (bars.length - 1 - i) % every === 0}
-            <text x={Math.min(x(i), width - 20)} y={height - 6} text-anchor="middle">{b.label}</text>
+            <text x={Math.min(x(i), width - 20)} y={tall - 6} text-anchor="middle">{b.label}</text>
           {/if}
         {/each}
         {#if target}
@@ -155,6 +160,13 @@
     align-content: space-between;
     gap: 0.75rem;
     min-width: 0;
+  }
+  section.fill {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  /* The rows of the table scroll and must not make the card taller. */
+  .fill .scroll {
+    contain: size;
   }
   header {
     display: flex;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.3
+
+A tidier Progress page on a wide screen. No saved record changes.
+
+- The graph of an exercise is now as tall as the list beside it, and no longer slides down a little while you scroll.
+- With more than eight exercises, the list has three columns, so it stays short. Only with more than fifteen does the graph still move along, so that you see it for the exercises further down.
+
 ## 0.14.2
 
 Many more tests, now also in the engine of Safari, and what they found. No saved record changes.

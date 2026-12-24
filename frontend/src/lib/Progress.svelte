@@ -23,7 +23,6 @@
     type Range,
   } from './progress'
   import { barUnit, formatAmount, formatTotal } from './exercises/log'
-  import { MediaQuery } from 'svelte/reactivity'
   import { decimals, distance as distanceText, inDistance, units } from './units.svelte'
   import Streaks from './Streaks.svelte'
 
@@ -50,7 +49,6 @@
   const span = $derived(ranges.find((r) => r.id === range)!.long)
   const list = $derived(buckets(range, progress.today))
   const goal = $derived(progress.goal)
-  const wide = new MediaQuery('min-width: 1000px')
   const untilStart = $derived(
     goal ? Math.round((Date.parse(`${goal.year}-01-01`) - Date.parse(progress.today)) / 86_400_000) : 0,
   )
@@ -225,8 +223,8 @@
     </div>
   {/if}
 
-  <div class="exercises wide">
-    <div class="tiles" role="group" aria-label="Exercise">
+  <div class={["exercises wide", { long: progress.exercises.length > 15 }]}>
+    <div class={["tiles", { few: progress.exercises.length < 4, many: progress.exercises.length > 8 }]} role="group" aria-label="Exercise">
       {#each progress.exercises as x (x.slug)}
         {const sum = $derived(total(of(x), 'sum'))}
         {const values = $derived(bars(of(x), 'sum').map((b) => b.value ?? 0))}
@@ -248,7 +246,8 @@
         axis={(n) => (exercise.unit === 'seconds' ? formatTotal(n, exercise) : formatAmount(n * barUnit(exercise.unit), exercise.unit))}
         kind={exercise.unit === 'seconds' ? 'seconds' : exercise.unit === 'reps' || exercise.unit === 'metres' ? 'whole' : 'number'}
         empty="Nothing logged {span}. Log it on Today and it appears here."
-        height={wide.current ? 380 : 220}
+        height={220}
+        fill
       />
     {/if}
   </div>
@@ -461,15 +460,25 @@
     }
     .exercises {
       grid-template-columns: 1fr 1fr;
-      align-items: start;
     }
-    /* The graph stays in view beside a long list of exercises. */
-    .exercises > :global(:last-child) {
+    /* The graph is as tall as the list beside it, so both scroll as one. Only
+       beside more than five rows does it stop growing and stay in view instead. */
+    .long > :global(:last-child) {
       position: sticky;
       top: 5rem;
+      max-height: clamp(24rem, calc(100vh - 6rem), 42rem);
     }
     .tiles {
       grid-template-columns: 1fr 1fr;
+    }
+    .tiles.few {
+      grid-template-columns: 1fr;
+    }
+    .tiles.many {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .tiles button {
+      max-height: 12rem;
     }
   }
   @media (min-width: 1000px) and (max-width: 1240px) {
