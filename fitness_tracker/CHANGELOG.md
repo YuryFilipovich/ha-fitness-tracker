@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.1
+
+A check of everything new since 0.11.5: island levels, treasure hunts, types of exercise and the passport. No saved record changes.
+
+- A postcard that you turned over no longer turns back by itself when new steps arrive.
+- The passport shows which journey has new stamps. Back on the map, the marker no longer walks the same way again.
+- Today loads less: the drawings of the postcards are fetched only with the Journey page.
+- Milestones of your own routes without a chosen picture get a better one. A text such as "you can see the peaks" no longer leads to a lake.
+- A hunt no longer mentions running to someone who has switched Running off.
+- On very narrow phones, words in the passport are no longer cut in two.
+- The download of your records now has the treasures you opened, and the type of each exercise.
+
 ## 0.14.0
 
 Your journeys have a passport. No saved record changes.

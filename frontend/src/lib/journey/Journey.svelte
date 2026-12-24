@@ -70,8 +70,13 @@
     { id: 'map', name: 'Map' },
     { id: 'passport', name: waitingStamps ? `Passport (${waitingStamps} new)` : 'Passport' },
   ] as const)
+  function turnTo(id: typeof page) {
+    // The marker has walked on already, so it does not do that again when the map comes back.
+    if (id === 'passport' && way) before = shown!.metres
+    page = id
+  }
   function openPassport() {
-    page = 'passport'
+    turnTo('passport')
     window.scrollTo(0, 0)
   }
   const how = { solo: 'alone', household: 'together', race: 'race' }
@@ -242,7 +247,7 @@
 {/if}
 
 {#if mine.length && routes.length}
-  <Tabs label="Pages of Journey" tabs={pages} open={page} onopen={(id) => (page = id)} />
+  <Tabs label="Pages of Journey" tabs={pages} open={page} onopen={turnTo} />
 {/if}
 
 {#if page === 'passport' && mine.length && routes.length}

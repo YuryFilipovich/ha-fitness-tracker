@@ -2,32 +2,8 @@
  * The pictures on the postcards. Each is a landscape of its own kind, not a portrait of
  * the place, so that every route can have them. The name of the place decides the light
  * and the details: two towns by a river look alike, but never the same.
- *
- * The words are also asked from an AI assistant and checked in
- * backend/internal/journey/milestones.go; keep both lists the same.
  */
-export const scenes = {
-  mountains: 'Mountains',
-  hills: 'Hills',
-  fields: 'Fields',
-  vineyard: 'Vineyard',
-  forest: 'Forest',
-  lake: 'Lake',
-  river: 'River',
-  sea: 'Sea',
-  harbour: 'Harbour',
-  oldtown: 'Old town',
-  city: 'Big city',
-  castle: 'Castle',
-  church: 'Church',
-  ruins: 'Ancient ruins',
-  desert: 'Desert',
-  steppe: 'Steppe',
-  temple: 'Temple',
-  mosque: 'Mosque',
-} as const
-export type Scene = keyof typeof scenes
-export const isScene = (word: string | undefined): word is Scene => !!word && Object.hasOwn(scenes, word)
+import type { Scene } from './names'
 
 export const WIDTH = 600
 export const HEIGHT = 400

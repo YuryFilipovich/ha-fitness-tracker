@@ -353,7 +353,6 @@ func TestSharedJourney(t *testing.T) {
 	}
 }
 
-// The list for the island agrees with what the Journey tab says.
 // The passport needs the day of the stamp for half of the way, and where the stamps of
 // someone who left end.
 func TestHalfwayAndLeft(t *testing.T) {
@@ -382,7 +381,7 @@ func TestHalfwayAndLeft(t *testing.T) {
 }
 
 func TestScenes(t *testing.T) {
-	page, err := os.ReadFile("../../../frontend/src/lib/passport/scenes.ts")
+	page, err := os.ReadFile("../../../frontend/src/lib/passport/names.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -403,6 +402,7 @@ func TestScenes(t *testing.T) {
 	}
 }
 
+// The list for the island agrees with what the Journey tab says.
 func TestCompletedBy(t *testing.T) {
 	a := newApp(t)
 	by := func(person int64, from, to string) []Completed {

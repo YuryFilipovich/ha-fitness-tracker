@@ -63,6 +63,9 @@
     })
   })
 
+  /** How many stamps of each journey this device has not shown. The open one is being shown. */
+  const unseen = $derived(new Map(books.map((b) => [b.j.id, b === book ? 0 : b.got.filter((s) => !shown.get(b.j.id)?.includes(s.id)).length])))
+
   let album = $state<HTMLElement>()
   function pick(s: Stamp) {
     picked = s.id
@@ -70,7 +73,7 @@
     album?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
   const machine = $derived(
-    `P<${person.name.normalize('NFD').replace(/[^A-Za-z]+/g, '<')}<<${String(total).padStart(3, '0')}<STAMPS`.toUpperCase().padEnd(80, '<').slice(0, 80),
+    `P<${person.name.replace(/ł/gi, 'l').normalize('NFD').replace(/[^A-Za-z]+/g, '<')}<<${String(total).padStart(3, '0')}<STAMPS`.toUpperCase().padEnd(80, '<').slice(0, 80),
   )
 </script>
 
@@ -107,7 +110,7 @@
       {#each books as b (b.j.id)}
         <button type="button" aria-pressed={b === book} onclick={() => ((chosen = b.j.id), (picked = ''))}>
           <strong>{b.route.name}</strong>
-          <small>{b.got.length === b.all.length ? 'Complete' : `${b.got.length} of ${plural(b.all.length, 'stamp')}`}</small>
+          <small>{b.got.length === b.all.length ? 'Complete' : `${b.got.length} of ${plural(b.all.length, 'stamp')}`}{unseen.get(b.j.id) ? `, ${unseen.get(b.j.id)} new` : ''}</small>
         </button>
       {/each}
     </div>
@@ -206,6 +209,11 @@
     margin: 0.75rem;
     filter: drop-shadow(0 4px 8px rgb(60 20 30 / 0.4));
   }
+  @media (max-width: 359px) {
+    .cover {
+      width: 84px;
+    }
+  }
   .data {
     display: grid;
     flex: 1;
@@ -234,9 +242,9 @@
     margin: 0;
     font-size: 1.0625rem;
     font-weight: 700;
-    overflow-wrap: anywhere;
   }
   .name dd {
+    overflow-wrap: anywhere;
     font-size: 1.375rem;
     line-height: 1.2;
   }

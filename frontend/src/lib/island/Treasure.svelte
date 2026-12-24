@@ -6,7 +6,7 @@
   import HuntMap from './HuntMap.svelte'
   import { finds, rarityOf, type FindId, type Hunt, type Island, type Plan } from './island'
   import Rarity from './Rarity.svelte'
-  import { countsText, huntsNow, huntText, starsText } from './words'
+  import { countsText, huntsNow, huntText, runs, starsText } from './words'
 
   /** The treasure hunt of the week, and the treasures that wait to be opened. */
   let { person, plan, colour, onchange, onshow }: {
@@ -20,7 +20,7 @@
 
   const island = $derived(plan.island)
   const hunts = $derived(huntsNow(island))
-  const text = $derived(hunts.now && huntText(hunts.now))
+  const text = $derived(hunts.now && huntText(hunts.now, runs(island)))
   const found = $derived(island.hunts.filter((h) => h.done).length)
 
   /** The treasure on the screen. Once it is open, `got` is what was in it. */
@@ -91,7 +91,7 @@
     <div class="reveal" aria-live="polite">
       {#if !got}
         <button type="button" class={['chest', { busy }]} disabled={busy} onclick={() => open(h)} aria-label="Open the chest"><Drawing of="chest" {colour} size={190} /></button>
-        <p class="muted">{huntText(h).task}: done on {shortDate(h.done)}.</p>
+        <p class="muted">{huntText(h, runs(island)).task}: done on {shortDate(h.done)}.</p>
         <button type="button" class="btn primary" disabled={busy} onclick={() => open(h)}>Open it</button>
       {:else if got.find}
         {const find = $derived(got.find)}

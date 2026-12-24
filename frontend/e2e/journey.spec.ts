@@ -163,6 +163,13 @@ test('a finished journey shows who walked how much, now and later', async ({ pag
   await expect(page.getByRole('img', { name: 'Postcard: Wieliczka' })).toBeVisible()
   await button(page, 'Turn over').tap()
   await expect(passport.getByText('Salt was mined here')).toBeVisible()
+  // New steps arrive while someone reads, and must not turn the postcard back.
+  await ada.walk(4, 9000, 9)
+  const news = page.waitForResponse((r) => r.url().endsWith('/journeys') && r.status() === 200)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await news
+  await page.waitForTimeout(300)
+  await expect(button(page, 'Turn over')).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'Next postcard').tap()
   await expect(page.getByRole('img', { name: 'Postcard: Myślenice' })).toBeVisible()
   await button(page, 'Save').tap()

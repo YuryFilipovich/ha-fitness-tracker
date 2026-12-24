@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import type { Journey, Route } from '../journey/journey'
 import { companions, guess, lines, sceneOf, stamps } from './passport'
-import { paint, scenes, type Scene } from './scenes'
+import { scenes, type Scene } from './names'
+import { paint } from './scenes'
 
 const stop = (name: string, at: number, about = '') => ({ name, at, about })
 const long = { name: 'A to D', length: 100, stops: [stop('A', 0), stop('B', 40), stop('C', 60), stop('D', 100)] }
@@ -43,6 +44,11 @@ test('names on a journey together say nothing about who walked more', () => {
 test('a place without a chosen picture gets a fitting one, always the same', () => {
   expect(guess('Somewhere', 'A fishing port with a castle.')).toBe('castle')
   expect(guess('Mount Hood')).toBe('mountains')
+  expect(guess('Giewont', 'From here you can see the Tatra peaks.')).toBe('mountains')
+  expect(guess('Plauer See')).toBe('lake')
+  expect(guess('Las Kabacki')).toBe('forest')
+  expect(guess('Las Vegas', 'A city in the desert.')).toBe('desert')
+  expect(guess('Kościół Mariacki')).toBe('church')
   expect(guess('Xyz')).toBe(guess('Xyz'))
   expect(sceneOf({ name: 'Xyz', about: '', scene: 'lake' })).toBe('lake')
   expect(Object.keys(scenes)).toContain(sceneOf({ name: 'Xyz', about: '', scene: 'toString' }))

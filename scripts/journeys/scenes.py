@@ -1,5 +1,5 @@
 # The picture on the postcard of each milestone, in the order of the route. The words are
-# those of frontend/src/lib/passport/scenes.ts. A picture shows the kind of place, not the
+# those of frontend/src/lib/passport/names.ts. A picture shows the kind of place, not the
 # place itself. Run this file to write the words into the routes that are already made.
 import json, pathlib
 S = {

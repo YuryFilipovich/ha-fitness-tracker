@@ -94,8 +94,8 @@ export function countsText(names: string[]): string {
   return `${shown.join(', ')}${last ? ` and ${last}` : ''} ${names.length > 1 ? 'count' : 'counts'}.`
 }
 
-/** What a hunt asks for, how far it is, and what is left. */
-export function huntText(h: Hunt): { task: string; so: string } {
+/** What a hunt asks for, how far it is, and what is left. Without `running`, nothing is said about runs. */
+export function huntText(h: Hunt, running = true): { task: string; so: string } {
   const days = (n: number) => plural(n, 'day')
   const of = `${plural(h.amount, 'step')} so far`
   switch (h.kind) {
@@ -104,7 +104,7 @@ export function huntText(h: Hunt): { task: string; so: string } {
     case 'big':
       return { task: `Walk ${plural(h.target, 'step')} in one day`, so: h.amount ? `Best day so far: ${plural(h.amount, 'step')}` : 'No steps yet this week' }
     case 'exercise':
-      return { task: `Exercise or run on ${days(h.target)}`, so: `${h.amount} of ${days(h.target)} so far` }
+      return { task: `${running ? 'Exercise or run' : 'Exercise'} on ${days(h.target)}`, so: `${h.amount} of ${days(h.target)} so far` }
     case 'strength':
     case 'core':
     case 'cardio':
@@ -116,6 +116,8 @@ export function huntText(h: Hunt): { task: string; so: string } {
       return { task: `Run ${distance(h.target)} this week`, so: `${distance(h.amount)} so far, ${distance(Math.max(0, h.target - h.amount))} to go` }
   }
 }
+/** Whether someone's finds can come from runs, which is so while Running is switched on. */
+export const runs = (island: Island) => island.possible.includes('serpent')
 /** The hunts of an island: the one of this week, and the treasures that wait to be opened. */
 export function huntsNow(island: Island): { now: Hunt | undefined; ready: Hunt[]; next: string } {
   const now = island.hunts.find((h) => h.week <= island.today && island.today <= addDays(h.week, 6))

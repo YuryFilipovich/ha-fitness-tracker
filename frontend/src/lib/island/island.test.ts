@@ -265,6 +265,8 @@ test('the hunt of this week and the treasures that wait', () => {
   expect(huntsNow(island(362, { today: '2027-12-28', hunts: [hunt('2027-12-20')] })).now).toBeUndefined()
   expect(huntText(list[2])).toEqual({ task: 'Walk 50,000 steps this week', so: '20,000 steps so far, 30,000 steps to go' })
   expect(huntText(hunt('2027-01-04', { kind: 'exercise', target: 3, amount: 1 })).so).toBe('1 of 3 days so far')
+  expect(huntText(hunt('2027-01-04', { kind: 'exercise', target: 3, amount: 1 })).task).toBe('Exercise or run on 3 days')
+  expect(huntText(hunt('2027-01-04', { kind: 'exercise', target: 3, amount: 1 }), false).task).toBe('Exercise on 3 days')
   expect(huntText(hunt('2027-01-04', { kind: 'cardio', target: 1, amount: 0 }))).toEqual({ task: 'Do cardio on 1 day', so: '0 of 1 day so far' })
   expect([[], ['Squats'], ['A', 'B'], ['A', 'B', 'C', 'D'], ['A', 'B', 'C', 'D', 'E']].map(countsText)).toEqual(['', 'Squats counts.', 'A and B count.', 'A, B, C and D count.', 'A, B, C and 2 more count.'])
 })

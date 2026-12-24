@@ -20,8 +20,8 @@ const (
 	maxLists = 20
 )
 
-// scenes are the pictures a postcard can have, drawn in
-// frontend/src/lib/passport/scenes.ts.
+// scenes are the pictures a postcard can have, named in
+// frontend/src/lib/passport/names.ts.
 var scenes = []string{"mountains", "hills", "fields", "vineyard", "forest", "lake", "river", "sea", "harbour",
 	"oldtown", "city", "castle", "church", "ruins", "desert", "steppe", "temple", "mosque"}
 

@@ -27,7 +27,8 @@ var files = []struct{ name, query string }{
 	{"exercises.csv", `SELECT e.date, x.name AS exercise,
 		CASE WHEN x.unit = 'kilometres' THEN 'metres' WHEN x.unit = 'weight' THEN 'reps'
 		     WHEN x.count_name <> '' THEN x.count_name ELSE x.unit END AS unit,
-		e.set_number AS "set", e.amount, e.weight_g / 1000.0 AS weight_kg
+		e.set_number AS "set", e.amount, e.weight_g / 1000.0 AS weight_kg,
+		(SELECT tag FROM exercise_tags t WHERE t.exercise_id = x.id ORDER BY since DESC LIMIT 1) AS type
 		FROM exercise_entries e JOIN exercises x ON x.id = e.exercise_id
 		WHERE e.person_id = ? ORDER BY e.date, x.position, x.id, e.set_number`},
 	{"runs.csv", `SELECT date, distance_m / 1000.0 AS distance_km, seconds, pulse AS average_pulse, note
@@ -44,6 +45,7 @@ var files = []struct{ name, query string }{
 		       CASE WHEN j.race THEN 'race' WHEN j.kind = 'solo' THEN 'alone' ELSE 'together' END AS kind, w.first_day, w.last_day
 		FROM journey_walks w JOIN journeys j ON j.id = w.journey_id
 		  LEFT JOIN journey_routes r ON 'own-' || r.id = j.route WHERE w.person_id = ? ORDER BY w.first_day, j.id`},
+	{"treasures.csv", `SELECT week, date, find FROM island_treasures WHERE person_id = ? ORDER BY week`},
 }
 
 // measurements is only for the login they belong to, see package body.

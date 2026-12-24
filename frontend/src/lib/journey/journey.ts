@@ -1,5 +1,5 @@
 import { api } from '../api'
-import { scenes, type Scene } from '../passport/scenes'
+import { scenes, type Scene } from '../passport/names'
 import { plural, shortDate } from '../progress'
 import { daysBetween } from '../running/running'
 import { distance } from '../units.svelte'

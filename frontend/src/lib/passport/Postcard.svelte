@@ -26,8 +26,10 @@
   const id = $props.id()
   let turned = $state(false)
   let front = $state<HTMLElement>()
+  /** New steps bring a new object for the same postcard. Only another postcard starts with its front. */
+  const card = $derived(`${j.id} ${s.id}`)
   $effect(() => {
-    void s.id
+    void card
     turned = false
     problem = ''
   })
@@ -49,7 +51,7 @@
   const touch = matchMedia('(pointer: coarse)').matches
   let ready: { of: string; png: Promise<Blob> } | undefined
   function png(): Promise<Blob> {
-    const of = `${j.id} ${s.id} ${s.name} ${s.scene} ${s.date} ${distance(s.at, 0)}`
+    const of = `${card} ${route.name} ${s.name} ${s.scene} ${s.date} ${distance(s.at, 0)}`
     if (ready?.of !== of) {
       const made = { of, png: toPng(front!.querySelector('svg')!, 2) }
       made.png.catch(() => ready === made && (ready = undefined))

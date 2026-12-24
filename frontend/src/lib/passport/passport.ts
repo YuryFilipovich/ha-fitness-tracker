@@ -1,5 +1,6 @@
 import type { Journey, Route } from '../journey/journey'
-import { isScene, random, scenes, type Scene } from './scenes'
+import { isScene, scenes, type Scene } from './names'
+import { random } from './scenes'
 
 export type Stamp = {
   /** The same for as long as the milestone is where it is. */
@@ -14,20 +15,20 @@ export type Stamp = {
   scene: Scene
 }
 
-/** Words that say what a place looks like. The first line that fits wins. */
+/** Words that say what a place looks like. The first line that fits wins. A letter such as "ł" is no part of a word for \b. */
 const words: [Scene, RegExp][] = [
   ['mosque', /\b(mosques?|minarets?|madrasas?)\b/i],
   ['temple', /\b(temples?|shrines?|pagodas?)\b/i],
   ['castle', /\b(castles?|fortress|citadel|palaces?|zamek|schloss|burg|château)\b/i],
-  ['church', /\b(cathedrals?|church(es)?|basilica|monastery|abbey|chapels?|kościół|katedra)\b/i],
+  ['church', /\b(cathedrals?|church(es)?|basilica|monastery|abbey|chapels?|katedra)\b|\bkościół/i],
   ['ruins', /\b(ruins?|romans?|aqueduct|amphitheatre|ancient)\b/i],
   ['vineyard', /\b(vineyards?|wines?|winery)\b/i],
   ['desert', /\b(deserts?|canyons?|dunes)\b/i],
   ['harbour', /\b(harbours?|harbors?|ports?|shipyards?|ferry|ferries)\b/i],
   ['sea', /\b(sea|ocean|beach(es)?|coast|cliffs?|lighthouse|bay|cape|morze)\b/i],
-  ['lake', /\b(lakes?|reservoir|jezioro|see)\b/i],
+  ['lake', /\b(lakes?|reservoir|jezioro)\b/i],
   ['mountains', /\b(mountains?|peaks?|summit|alps|volcano|glacier|tatra|góry|mount|mt)\b/i],
-  ['forest', /\b(forests?|woods?|woodland|national park|las|puszcza|wald)\b/i],
+  ['forest', /\b(forests?|woods?|woodland|national park|puszcza|wald)\b/i],
   ['river', /\b(rivers?|bridges?|canals?|waterfalls?|rzeka)\b/i],
   ['steppe', /\b(steppes?|nomads?)\b/i],
   ['oldtown', /\b(old town|market square|town hall|medieval|stare miasto)\b/i],
@@ -35,15 +36,18 @@ const words: [Scene, RegExp][] = [
   ['fields', /\b(fields?|farms?|villages?|windmills?)\b/i],
   ['hills', /\b(hills?|valley|uplands?)\b/i],
 ]
+/** These are something else in an English sentence, such as "you can see the peaks", so they count only in a name. */
+const inNames: [Scene, RegExp][] = [
+  ['lake', /\bsee$/i],
+  ['forest', /^las (?!vegas|palmas|cruces)/i],
+]
 const anywhere: Scene[] = ['hills', 'fields', 'river', 'oldtown', 'forest']
 const outside: Scene[] = ['hills', 'fields', 'forest', 'river']
 
 /** The picture for a place without a chosen one: from what is written about it, or else any that fits most places. */
 export function guess(name: string, about = '', list = anywhere): Scene {
-  for (const text of [about, name]) {
-    const found = words.find(([, word]) => word.test(text))
-    if (found) return found[0]
-  }
+  const found = words.find(([, word]) => word.test(about)) ?? [...words, ...inNames].find(([, word]) => word.test(name))
+  if (found) return found[0]
   return list[Math.floor(random(name)() * list.length)]
 }
 export const sceneOf = (s: { name: string; about: string; scene?: string }): Scene => (isScene(s.scene) ? s.scene : guess(s.name, s.about))
