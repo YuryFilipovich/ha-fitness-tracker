@@ -167,3 +167,56 @@ func TestIslandForOldPeople(t *testing.T) {
 		t.Errorf("%d buildings of nobody, %v", left, err)
 	}
 }
+
+// The exercises that people added before there were types get one from their name and measure.
+func TestExercisesGetAType(t *testing.T) {
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "old.db")+"?_pragma=foreign_keys(ON)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	all, err := fs.Sub(embedded, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := fstest.MapFS{}
+	names, _ := fs.Glob(all, "*.sql")
+	for _, name := range names {
+		if name < "0090" {
+			body, err := fs.ReadFile(all, name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			old[name] = &fstest.MapFile{Data: body}
+		}
+	}
+	if err := migrate(db, old); err != nil {
+		t.Fatal(err)
+	}
+	// The same examples are in log.test.ts.
+	own := []struct{ name, unit, counted, want string }{
+		{"Bench press", "weight", "", "strength"}, {"Barbell row", "weight", "", "strength"}, {"Weighted plank", "weight", "", "strength"},
+		{"Pull-ups", "reps", "", "strength"}, {"Dead hang", "seconds", "", "strength"}, {"Sit-ups", "reps", "", "core"},
+		{"Reverse crunch", "reps", "", "core"}, {"Mountain climbers", "reps", "", "core"}, {"Cycling", "kilometres", "", "cardio"},
+		{"Pool", "reps", "laps", "cardio"}, {"Sledge", "metres", "", "cardio"}, {"Jump rope", "seconds", "", "cardio"},
+		{"Morning YOGA", "seconds", "", "stretch"}, {"Balance board", "reps", "", "stretch"}, {"Przysiady", "reps", "", "strength"},
+	}
+	for i, x := range own {
+		if _, err := db.Exec(`INSERT INTO exercises (id, slug, name, unit, count_name, position) VALUES (?1, 'own-' || ?1, ?2, ?3, ?4, ?1)`, 9+i, x.name, x.unit, x.counted); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := migrate(db, all); err != nil {
+		t.Fatal(err)
+	}
+	for i, x := range own {
+		var tag string
+		if err := db.QueryRow(`SELECT tag FROM exercise_tags WHERE exercise_id = ? AND since = ''`, 9+i).Scan(&tag); err != nil || tag != x.want {
+			t.Errorf("%s is %s, want %s, %v", x.name, tag, x.want, err)
+		}
+	}
+	var without int
+	if err := db.QueryRow(`SELECT count(*) FROM exercises WHERE id NOT IN (SELECT exercise_id FROM exercise_tags)`).Scan(&without); err != nil || without != 0 {
+		t.Errorf("%d without a type, %v", without, err)
+	}
+}

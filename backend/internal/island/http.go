@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/journey"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/people"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
@@ -60,7 +61,10 @@ type answer struct {
 	Finds     []Find     `json:"finds"`
 	Possible  []string   `json:"possible"`
 	// Hunts are the weekly treasure hunts that have begun, the oldest first.
-	Hunts   []Hunt              `json:"hunts"`
+	Hunts []Hunt `json:"hunts"`
+	// Counts names the exercises on this person's list that count for the newest hunt, if it
+	// asks for a type of exercise.
+	Counts  []string            `json:"counts"`
 	Voyages []journey.Completed `json:"voyages"`
 	Titles  []Title             `json:"titles"`
 }
@@ -111,7 +115,7 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 func (h handler) build(r *http.Request, person int64, year int, today string) (*answer, error) {
 	ctx := r.Context()
 	a := &answer{Today: today, Year: year, Years: []int{}, Days: []Day{}, Buildings: []building{}, Towers: []Tower{},
-		Finds: []Find{}, Possible: []string{}, Hunts: []Hunt{}, Voyages: []journey.Completed{}, Titles: []Title{}}
+		Finds: []Find{}, Possible: []string{}, Hunts: []Hunt{}, Counts: []string{}, Voyages: []journey.Completed{}, Titles: []Title{}}
 	current, _ := strconv.Atoi(today[:4])
 	for y := max(current, FirstYear); y >= FirstYear; y-- {
 		a.Years = append(a.Years, y)
@@ -183,7 +187,14 @@ func (h handler) build(r *http.Request, person int64, year int, today string) (*
 		return nil, err
 	}
 	earned, records := findAll(all, year, goals[year], longest, running)
-	a.Hunts = hunts(all, year, a.Seed, running, opened)
+	tags, err := exercises.LoadTags(ctx, h.db)
+	if err != nil {
+		return nil, err
+	}
+	a.Hunts = hunts(all, year, a.Seed, running, tags, opened)
+	if a.Counts, err = h.counting(ctx, person, tags, a.Hunts); err != nil {
+		return nil, err
+	}
 	a.Finds = withTreasures(earned, a.Hunts, a.Possible)
 	a.Titles = titles(days, a.Days, records, open)
 	a.Voyages, err = journey.CompletedBy(ctx, h.db, person, a.MayChange, today, from, end)
@@ -201,6 +212,32 @@ func (h handler) longest(ctx context.Context, person int64) (map[string]int64, e
 		longest[x.Date] = max(longest[x.Date], x.DistanceM)
 	}
 	return longest, nil
+}
+
+// counting names the exercises that count for the newest hunt.
+func (h handler) counting(ctx context.Context, person int64, tags exercises.Tags, hunts []Hunt) ([]string, error) {
+	names := []string{}
+	if len(hunts) == 0 || !slices.Contains(exercises.TagNames, hunts[len(hunts)-1].Kind) {
+		return names, nil
+	}
+	rows, err := h.db.QueryContext(ctx, `SELECT x.id, x.name FROM exercises x
+		LEFT JOIN exercise_choices c ON c.exercise_id = x.id AND c.person_id = ?
+		WHERE ifnull(c.shown, NOT x.hidden) ORDER BY ifnull(c.position, x.position), x.id`, person)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		if now := hunts[len(hunts)-1]; tags.On(id, now.Week) == now.Kind {
+			names = append(names, name)
+		}
+	}
+	return names, rows.Err()
 }
 
 // treasures lists what someone has opened, by the Monday of its week.

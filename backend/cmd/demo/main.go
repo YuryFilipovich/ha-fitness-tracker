@@ -256,6 +256,7 @@ func fillOwn(tx *sql.Tx, now time.Time) error {
 		INSERT INTO exercises (id, slug, name, unit, count_name, hidden, position) VALUES
 			(9, 'own-9', 'Bench press', 'weight', '', 1, 9), (10, 'own-10', 'Cycling', 'kilometres', '', 1, 10),
 			(11, 'own-11', 'Swimming', 'reps', 'laps', 1, 11);
+		INSERT INTO exercise_tags (exercise_id, tag) VALUES (9, 'strength'), (10, 'cardio'), (11, 'cardio');
 		INSERT INTO exercise_choices (person_id, exercise_id, shown) VALUES (1, 9, 1), (1, 10, 1), (1, 11, 1)`); err != nil {
 		return err
 	}

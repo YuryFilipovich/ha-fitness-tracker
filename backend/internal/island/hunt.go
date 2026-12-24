@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/exercises"
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/progress"
 )
 
@@ -16,7 +17,7 @@ import (
 // the weekend is left out, because a phone may send its last steps on the Monday.
 type Hunt struct {
 	Week   string `json:"week"` // the Monday
-	Kind   string `json:"kind"` // steps, exercise, big, active or run
+	Kind   string `json:"kind"` // steps, exercise, big, active, run or a type of exercise
 	Target int64  `json:"target"`
 	Amount int64  `json:"amount"`
 	// Done is the day on which the target was reached, or empty.
@@ -30,7 +31,7 @@ type treasure struct{ date, find string }
 
 // hunts lists the hunts that have begun, the oldest first. all holds every day up to the
 // newest one, without a gap.
-func hunts(all []progress.Day, year int, seed int64, running bool, opened map[string]treasure) []Hunt {
+func hunts(all []progress.Day, year int, seed int64, running bool, tags exercises.Tags, opened map[string]treasure) []Hunt {
 	list := []Hunt{}
 	if len(all) == 0 {
 		return list
@@ -46,9 +47,10 @@ func hunts(all []progress.Day, year int, seed int64, running bool, opened map[st
 	end := strconv.Itoa(year) + "-12-31"
 	for i := 0; week <= last && day.Add(week, 6) <= end; i, week = i+1, day.Add(week, 7) {
 		h := Hunt{Week: week}
-		h.Kind, h.Target = task(between(day.Add(week, -30), day.Add(week, -3)), int64(i)+seed, running)
+		of := tagsOn(tags, week)
+		h.Kind, h.Target = task(between(day.Add(week, -30), day.Add(week, -3)), int64(i)+seed, running, of)
 		for _, d := range between(week, day.Add(week, 6)) {
-			h.count(d, running)
+			h.count(d, running, of)
 			if h.Done == "" && h.Amount >= h.Target {
 				h.Done = d.Date
 			}
@@ -61,13 +63,26 @@ func hunts(all []progress.Day, year int, seed int64, running bool, opened map[st
 	return list
 }
 
-func (h *Hunt) count(d progress.Day, running bool) {
+// tagsOn tells which types of exercise were done on a day, by the types that count in the
+// week of a hunt.
+func tagsOn(tags exercises.Tags, week string) func(d progress.Day, tag string) bool {
+	return func(d progress.Day, tag string) bool {
+		for id := range d.Amounts {
+			if tags.On(id, week) == tag {
+				return true
+			}
+		}
+		return false
+	}
+}
+
+func (h *Hunt) count(d progress.Day, running bool, of func(progress.Day, string) bool) {
 	switch {
 	case h.Kind == "steps" && d.Steps != nil:
 		h.Amount += *d.Steps
 	case h.Kind == "big" && d.Steps != nil:
 		h.Amount = max(h.Amount, *d.Steps)
-	case h.Kind == "exercise" && d.Exercised(), h.Kind == "active" && d.Active():
+	case h.Kind == "exercise" && d.Exercised(), h.Kind == "active" && d.Active(), of(d, h.Kind):
 		h.Amount++
 	case h.Kind == "run" && running:
 		h.Amount += d.RunM
@@ -76,9 +91,10 @@ func (h *Hunt) count(d progress.Day, running bool) {
 
 // task chooses what a hunt asks for: about as much as in a usual week before it. The kinds
 // that fit someone take turns.
-func task(before []progress.Day, turn int64, running bool) (kind string, target int64) {
+func task(before []progress.Day, turn int64, running bool, of func(progress.Day, string) bool) (kind string, target int64) {
 	var steps, metres int64
 	stepDays, exercised, active := 0, 0, 0
+	tagged := map[string]int{}
 	for _, d := range before {
 		if d.Steps != nil && *d.Steps > 0 {
 			steps += *d.Steps
@@ -93,27 +109,42 @@ func task(before []progress.Day, turn int64, running bool) (kind string, target 
 		if running {
 			metres += d.RunM
 		}
+		for _, tag := range exercises.TagNames {
+			if of(d, tag) {
+				tagged[tag]++
+			}
+		}
 	}
 	type choice struct {
 		kind   string
 		target int64
 	}
 	fits := []choice{}
+	// A type of exercise is only asked of someone who does it, and once a week is enough.
+	addTag := func(tag string) {
+		if n := tagged[tag]; n > 0 {
+			fits = append(fits, choice{tag, upTo(math.Round(float64(n)/4), 1, 1, 5)})
+		}
+	}
 	usual := float64(steps) / float64(max(stepDays, 1))
 	if stepDays >= 7 {
 		fits = append(fits, choice{"steps", upTo(usual*7*0.95, 1000, 14_000, 84_000)})
 	}
-	if exercised >= 6 { // someone who does it once a week is not asked for more
-		fits = append(fits, choice{"exercise", upTo(math.Round(float64(exercised)/4), 1, 2, 5)})
-	}
+	addTag("strength")
 	if stepDays >= 7 {
 		fits = append(fits, choice{"big", upTo(usual*1.25, 500, 4000, 20_000)})
 	}
+	addTag("core")
 	if active > 0 {
 		fits = append(fits, choice{"active", upTo(math.Round(float64(active)/4), 1, 3, 6)})
 	}
+	addTag("cardio")
 	if metres > 0 {
 		fits = append(fits, choice{"run", upTo(float64(metres)/4, 1000, 3000, 60_000)})
+	}
+	addTag("stretch")
+	if exercised >= 6 { // someone who does it once a week is not asked for more
+		fits = append(fits, choice{"exercise", upTo(math.Round(float64(exercised)/4), 1, 2, 5)})
 	}
 	if len(fits) == 0 {
 		return "active", 3

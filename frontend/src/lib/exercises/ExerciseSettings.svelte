@@ -4,7 +4,7 @@
   import Icon from '../Icon.svelte'
   import type { Person } from '../people'
   import ExerciseDialog from './ExerciseDialog.svelte'
-  import { measures, type ListItem } from './log'
+  import { measures, tagName, type ListItem } from './log'
 
   // Mounted afresh for each person.
   let { person, onchange }: { person: Person; onchange: () => void } = $props()
@@ -52,7 +52,7 @@
       <li class={{ off: !x.shown }}>
         <span class="name">
           {x.name}
-          <small class="muted">{measure(x)}{x.shown ? '' : ' · hidden'}</small>
+          <small class="muted">{measure(x)} · {tagName(x.tag)}{x.shown ? '' : ' · hidden'}</small>
         </span>
         <button type="button" class="icon" disabled={busy || i === 0} aria-label="Move {x.name} up" onclick={() => move(i, -1)}>
           <Icon name="up" size={18} />

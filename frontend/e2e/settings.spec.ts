@@ -30,6 +30,29 @@ test('own exercises can be added, moved and hidden', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Badges' })).toContainText('Exercise days')
 })
 
+test('a new exercise gets a type, and the choice is kept', async ({ page }) => {
+  await page.goto('')
+  await button(page, 'Tom').tap()
+  await openSettings(page, 'Exercises')
+  await button(page, 'Add an exercise').tap()
+  const type = page.getByLabel('Type of exercise')
+  await expect(type).toHaveValue('strength')
+  await page.getByLabel('Name').fill('Evening yoga')
+  await expect(type).toHaveValue('stretch')
+  await type.selectOption('Core')
+  await page.getByLabel('Name').fill('Evening swim')
+  await expect(type).toHaveValue('core') // a choice is not changed again
+  await button(page, 'Save exercise').tap()
+  const row = page.getByRole('list', { name: 'Exercise list' }).getByRole('listitem').filter({ hasText: 'Evening swim' })
+  await expect(row).toContainText('repetitions · core')
+  await button(page, 'Edit Evening swim').tap()
+  await expect(type).toHaveValue('core')
+  await type.selectOption('Cardio')
+  await button(page, 'Save exercise').tap()
+  await expect(row).toContainText('repetitions · cardio')
+  await button(page, 'Hide Evening swim').tap()
+})
+
 test('every way to measure can be logged and is shown in its own unit', async ({ page }) => {
   await page.goto('')
   await button(page, 'Rita').tap()

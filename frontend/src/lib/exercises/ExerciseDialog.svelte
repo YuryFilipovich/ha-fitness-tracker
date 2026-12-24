@@ -2,7 +2,7 @@
   import { untrack } from 'svelte'
   import { api, explain } from '../api'
   import Dialog from '../Dialog.svelte'
-  import { measures, sameStorage, type ListItem } from './log'
+  import { measures, sameStorage, suggestTag, tags, type ListItem, type Tag } from './log'
 
   let { personId, exercise, onsaved, onclose }: {
     personId: number
@@ -20,6 +20,9 @@
     count_name: start?.count_name ?? '',
     hint: start?.hint ?? '',
   })
+  /** Follows the name and the measure of a new exercise until someone chooses. */
+  let chosen = $state<Tag | undefined>(start?.tag)
+  const tag = $derived(chosen ?? suggestTag(form.name, form))
   let busy = $state(false)
   let problem = $state('')
 
@@ -31,7 +34,7 @@
       onsaved(
         await api<ListItem[]>(`api/people/${personId}/exercises${start ? `/${start.id}` : ''}`, {
           method: start ? 'PUT' : 'POST',
-          body: { ...form, shown: start?.shown ?? true },
+          body: { ...form, tag, shown: start?.shown ?? true },
         }),
       )
     } catch (err) {
@@ -61,6 +64,16 @@
         <input bind:value={form.count_name} maxlength="12" autocomplete="off" placeholder="Repetitions, or a word such as laps" />
       </label>
     {/if}
+    <label>
+      Type of exercise
+      <select bind:value={() => tag, (t) => (chosen = t)}>
+        {#each tags as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+      </select>
+      <small class="muted">
+        {#if start?.used && tag !== start.tag}Treasure hunts go by the new type from next Monday.
+        {:else}The treasure hunts of your island can ask for it.{chosen ? '' : ' This is a suggestion, so change it if it does not fit.'}{/if}
+      </small>
+    </label>
     <label>
       Hint while logging
       <input bind:value={form.hint} maxlength="100" autocomplete="off" placeholder="Optional, such as: count both sides" />

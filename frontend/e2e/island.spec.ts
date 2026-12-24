@@ -74,7 +74,7 @@ test('a treasure is opened once and gives a find a star', async ({ page }) => {
   await expect(part(page, 'island-card')).toContainText('A treasure is waiting')
   await open(page, 'Island')
   const hunt = part(page, 'island-hunt')
-  await expect(hunt).toContainText(/this week|in one day|on \d days/)
+  await expect(hunt).toContainText(/this week|in one day|on \d days?/)
   const stars = async () => (await (await page.request.get('api/people/1/island')).json()).finds.reduce((sum: number, f: { dates: string[] }) => sum + f.dates.length, 0)
   const before = await stars()
   const waiting = Number((await hunt.getByRole('button').textContent())!.match(/\((\d+) waiting/)![1])

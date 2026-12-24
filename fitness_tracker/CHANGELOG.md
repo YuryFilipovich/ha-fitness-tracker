@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+
+Treasure hunts can ask for a type of exercise. No saved record changes.
+
+- **Types of exercise:** every exercise now is strength, core, cardio, or stretching and balance. The included exercises have theirs. Your own ones got one from their name and measure, so please check them: Settings, Exercises, **Edit**.
+- **Hunts that fit:** a hunt can ask for days with one of these types, such as "Do strength exercises on 3 days", and names the exercises that count. It only asks for types you have done in the four weeks before.
+- A hunt for running still counts only the runs you log, never walking.
+- If you change the type of an exercise that has records, hunts go by it from the next Monday, so no hunt changes halfway.
+
 ## 0.12.0
 
 Rare finds have levels, every week brings a treasure hunt, and the island is bigger. No saved record changes.

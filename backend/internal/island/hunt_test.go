@@ -29,7 +29,7 @@ func TestAHuntForEveryFullWeek(t *testing.T) {
 	for year := 2027; year <= 2040; year++ {
 		first := strconv.Itoa(year) + "-01-01"
 		all := span(first, same(daysFrom(first, strconv.Itoa(year+1)+"-01-01"), 9000)...)
-		list := hunts(all, year, 7, true, nil)
+		list := hunts(all, year, 7, true, nil, nil)
 		if len(list) != 51 && len(list) != 52 {
 			t.Fatalf("%d: %d hunts", year, len(list))
 		}
@@ -42,7 +42,7 @@ func TestAHuntForEveryFullWeek(t *testing.T) {
 			t.Errorf("%d: a week is missing", year)
 		}
 	}
-	if list := hunts(span("2027-01-01", 1, 1, 1), 2027, 0, false, nil); len(list) != 0 {
+	if list := hunts(span("2027-01-01", 1, 1, 1), 2027, 0, false, nil, nil); len(list) != 0 {
 		t.Errorf("before the first Monday: %+v", list)
 	}
 }
@@ -66,7 +66,7 @@ func TestWhatAHuntAsksFor(t *testing.T) {
 		{"very few steps", span("2027-02-01", same(28, 100)...), 0, true, "steps", 14_000},
 		{"very many steps", span("2027-02-01", same(28, 40_000)...), 1, true, "big", 20_000},
 	} {
-		if kind, target := task(c.days, c.turn, c.running); kind != c.kind || target != c.target {
+		if kind, target := task(c.days, c.turn, c.running, tagsOn(nil, "")); kind != c.kind || target != c.target {
 			t.Errorf("%s: %s %d, want %s %d", c.name, kind, target, c.kind, c.target)
 		}
 	}
@@ -76,11 +76,11 @@ func TestWhatAHuntAsksFor(t *testing.T) {
 			runs[i].RunM = 5200
 		}
 	}
-	if kind, target := task(runs, 2, true); kind != "run" || target != 10_000 { // 36.4 km in four weeks
+	if kind, target := task(runs, 1, true, tagsOn(nil, "")); kind != "run" || target != 10_000 { // 36.4 km in four weeks
 		t.Errorf("a runner: %s %d", kind, target)
 	}
 	for turn := range int64(6) {
-		if kind, _ := task(runs, turn, false); kind == "run" {
+		if kind, _ := task(runs, turn, false, tagsOn(nil, "")); kind == "run" {
 			t.Error("a run is asked of someone without running")
 		}
 	}
@@ -93,7 +93,7 @@ func TestAHuntIsDoneOnTheDayOfItsTarget(t *testing.T) {
 		1: {Kind: "big", Target: 10_000, Amount: 90_000, Done: "2027-02-01"},
 		2: {Kind: "active", Target: 6, Amount: 5},
 	} {
-		list := hunts(days, 2027, turn-4+30, false, nil) // the fifth hunt
+		list := hunts(days, 2027, turn-4+30, false, nil, nil) // the fifth hunt
 		got := list[len(list)-1]
 		want.Week = "2027-02-01"
 		if (4+turn-4+30)%3 != turn%3 {
@@ -104,10 +104,10 @@ func TestAHuntIsDoneOnTheDayOfItsTarget(t *testing.T) {
 		}
 	}
 	// The Sunday steps that arrive on Monday do not change what the new week asks for.
-	before := hunts(days, 2027, 0, false, nil)
+	before := hunts(days, 2027, 0, false, nil, nil)
 	late := int64(100_000)
 	days[29].Steps, days[30].Steps = &late, &late
-	after := hunts(days, 2027, 0, false, nil)
+	after := hunts(days, 2027, 0, false, nil, nil)
 	if a, b := before[len(before)-1], after[len(after)-1]; a != b {
 		t.Errorf("%+v became %+v", a, b)
 	}
@@ -208,5 +208,65 @@ func TestNoFindHasMoreThanAllItsStars(t *testing.T) {
 	got := withTreasures([]Find{{ID: "whale", Dates: dates, Count: 9, Next: 10}, {ID: "deer", Count: 3, Next: 25}}, hunts, []string{"whale", "deer"})
 	if len(got) != 1 || len(got[0].Dates) != mostStars || got[0].Dates[0] != "2027-02-03" || got[0].Dates[9] != "2027-05-01" || got[0].Next != 0 {
 		t.Errorf("%+v", got)
+	}
+}
+
+func TestHuntsForATypeOfExercise(t *testing.T) {
+	h := open(t, "2027-02-10") // a Wednesday
+	h.exec(`INSERT INTO exercises (id, slug, name, unit, position) VALUES (9, 'own-9', 'Cycling', 'kilometres', 9);
+		INSERT INTO exercise_tags (exercise_id, tag) VALUES (9, 'cardio')`)
+	log := func(date string, exercise int) {
+		t.Helper()
+		h.exec(`INSERT INTO exercise_entries (person_id, exercise_id, date, amount, created_at) VALUES (1, ?, ?, 20, '')`, exercise, date)
+	}
+	// The four weeks before the hunt of 8 February are 9 January to 5 February.
+	for i := range 12 {
+		log(day.Add("2027-01-10", i*2), 1) // push-ups
+	}
+	log("2027-01-12", 9)
+	log("2027-01-08", 3) // a plank, one day too early
+	kinds := func() map[string]Hunt {
+		t.Helper()
+		got := map[string]Hunt{}
+		for seed := range 40 {
+			h.exec(`UPDATE people SET island_seed = ? WHERE id = 1`, seed)
+			a := h.get("1/island")
+			now := a.Hunts[len(a.Hunts)-1]
+			got[now.Kind] = now
+			want := map[string][]string{"cardio": {"Cycling"}, "strength": {"Push-ups", "Bulgarian split squats", "Squats", "Wall sit"}}[now.Kind]
+			if !slices.Equal(a.Counts, want) && len(a.Counts)+len(want) > 0 {
+				t.Errorf("%s counts %v", now.Kind, a.Counts)
+			}
+		}
+		return got
+	}
+	log("2027-02-08", 1)
+	log("2027-02-09", 9)
+	log("2027-02-09", 3)
+	log("2027-02-10", 7)
+	got := kinds()
+	if s, c := got["strength"], got["cardio"]; s.Target != 3 || s.Amount != 2 || s.Done != "" || c.Target != 1 || c.Amount != 1 || c.Done != "2027-02-09" {
+		t.Errorf("strength %+v, cardio %+v", s, c)
+	}
+	for _, never := range []string{"core", "stretch", "run", "steps"} {
+		if _, ok := got[never]; ok {
+			t.Errorf("asked for %s, which was not done in the four weeks", never)
+		}
+	}
+	// A type that changes next Monday leaves the hunts that have begun alone.
+	h.exec(`INSERT INTO exercise_tags VALUES (1, '2027-02-15', 'stretch')`)
+	if again := kinds(); len(again) != len(got) || again["strength"] != got["strength"] {
+		t.Errorf("%+v became %+v", got, again)
+	}
+	h.on("2027-02-15")
+	asked := map[string]int64{}
+	for seed := range 40 {
+		h.exec(`UPDATE people SET island_seed = ? WHERE id = 1`, seed)
+		a := h.get("1/island")
+		now := a.Hunts[len(a.Hunts)-1]
+		asked[now.Kind] = now.Target
+	}
+	if asked["stretch"] != 3 || asked["strength"] != 1 { // ten days of push-ups, and one of squats
+		t.Errorf("the new week asks for %v", asked)
 	}
 }

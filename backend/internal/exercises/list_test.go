@@ -101,3 +101,64 @@ func TestExerciseList(t *testing.T) {
 		t.Errorf("the record became %d, %v", kept, err)
 	}
 }
+
+func TestTypesOfExercise(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`INSERT INTO people (id, name, colour) VALUES (1, 'A', '#ffffff')`); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	Register(mux, db, func() time.Time { return time.Date(2027, 1, 6, 12, 0, 0, 0, time.UTC) }) // a Wednesday
+	call := func(method, path, body string, status int) (tags []string) {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(method, "/api/people/1/exercises"+path, strings.NewReader(body)))
+		if rec.Code != status {
+			t.Fatalf("%s %s: status %d, want %d: %s", path, body, rec.Code, status, rec.Body)
+		}
+		var list []ListItem
+		json.Unmarshal(rec.Body.Bytes(), &list)
+		for _, x := range list {
+			tags = append(tags, x.Tag)
+		}
+		return tags
+	}
+	on := func(exercise int64, date, want string) {
+		t.Helper()
+		tags, err := LoadTags(t.Context(), db)
+		if got := tags.On(exercise, date); err != nil || got != want {
+			t.Errorf("exercise %d counts as %q on %s, want %q, %v", exercise, got, date, want, err)
+		}
+	}
+	want := []string{"strength", "core", "core", "core", "core", "strength", "strength", "strength"}
+	if got := call("GET", "", "", 200); !slices.Equal(got, want) {
+		t.Errorf("the included ones are %v", got)
+	}
+	call("POST", "", `{"name":"Yoga","unit":"seconds","tag":"running"}`, 400)
+	call("POST", "", `{"name":"Yoga","unit":"seconds","tag":"strength"}`, 200)
+	// Nobody has logged it, so a mistake is put right at once.
+	call("PUT", "/9", `{"name":"Yoga","unit":"seconds","tag":"stretch"}`, 200)
+	on(9, "2027-01-04", "stretch")
+	// With records the change waits for the next week, and only the last one counts.
+	if _, err := db.Exec(`INSERT INTO exercise_entries (person_id, exercise_id, date, amount, created_at) VALUES (1, 9, '2027-01-05', 600, '')`); err != nil {
+		t.Fatal(err)
+	}
+	call("PUT", "/9", `{"name":"Yoga","unit":"seconds","tag":"core"}`, 200)
+	if got := call("PUT", "/9", `{"name":"Yoga","unit":"seconds","tag":"cardio"}`, 200); got[8] != "cardio" {
+		t.Errorf("the list shows %v", got)
+	}
+	on(9, "2027-01-04", "stretch")
+	on(9, "2027-01-10", "stretch")
+	on(9, "2027-01-11", "cardio")
+	// A page from before the update sends no type.
+	if got := call("PUT", "/9", `{"name":"Hot yoga","unit":"seconds"}`, 200); got[8] != "cardio" {
+		t.Errorf("without a type it became %v", got)
+	}
+	if got := call("POST", "", `{"name":"Tour","unit":"kilometres"}`, 200); got[9] != "cardio" {
+		t.Errorf("without a type it was added as %v", got)
+	}
+}

@@ -28,7 +28,9 @@ const entriesOfX = `SELECT 1 FROM people p CROSS JOIN exercise_entries e
 // ListItem is an exercise as one person sees it in Settings.
 type ListItem struct {
 	Exercise
-	Shown bool `json:"shown"`
+	// Tag is the type of exercise, one of TagNames.
+	Tag   string `json:"tag"`
+	Shown bool   `json:"shown"`
 	// Used means that someone has records of it.
 	Used bool `json:"used"`
 }
@@ -40,7 +42,8 @@ func (h handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := h.store.db.QueryContext(r.Context(), `
 		SELECT x.id, x.slug, x.name, x.unit, x.count_name, x.hint, ifnull(c.shown, NOT x.hidden),
-		       EXISTS (`+entriesOfX+`)
+		       EXISTS (`+entriesOfX+`),
+		       ifnull((SELECT tag FROM exercise_tags t WHERE t.exercise_id = x.id ORDER BY since DESC LIMIT 1), 'strength')
 		  FROM exercises x
 		  LEFT JOIN exercise_choices c ON c.exercise_id = x.id AND c.person_id = ?
 		 ORDER BY ifnull(c.position, x.position), x.id`, person)
@@ -52,7 +55,7 @@ func (h handler) list(w http.ResponseWriter, r *http.Request) {
 	items := []ListItem{}
 	for rows.Next() {
 		var x ListItem
-		if err := rows.Scan(&x.ID, &x.Slug, &x.Name, &x.Unit, &x.CountName, &x.Hint, &x.Shown, &x.Used); err != nil {
+		if err := rows.Scan(&x.ID, &x.Slug, &x.Name, &x.Unit, &x.CountName, &x.Hint, &x.Shown, &x.Used, &x.Tag); err != nil {
 			web.ServerError(w, err)
 			return
 		}
@@ -80,6 +83,7 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 		Unit      string `json:"unit"`
 		CountName string `json:"count_name"`
 		Hint      string `json:"hint"`
+		Tag       string `json:"tag"` // without one a changed exercise keeps its own
 		Shown     bool   `json:"shown"`
 	}
 	if !web.Decode(w, r, &in) {
@@ -96,6 +100,9 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 	case stored[in.Unit] == "":
 		web.Error(w, http.StatusBadRequest, "Choose how the exercise is measured.")
 		return
+	case in.Tag != "" && !knownTag(in.Tag):
+		web.Error(w, http.StatusBadRequest, "Choose the type of exercise.")
+		return
 	case len([]rune(in.CountName)) > 12:
 		web.Error(w, http.StatusBadRequest, "The word for what you count can have up to 12 characters.")
 		return
@@ -111,9 +118,9 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback()
 
 	var id int64
+	var used bool
 	if text := r.PathValue("id"); text != "" {
 		var unit string
-		var used bool
 		id, _ = strconv.ParseInt(text, 10, 64)
 		err = tx.QueryRow(`SELECT unit, EXISTS (`+entriesOfX+`)
 			FROM exercises x WHERE id = ?`, id).Scan(&unit, &used)
@@ -145,9 +152,15 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 		return
 	default:
 		in.Shown = true
+		if in.Tag == "" {
+			in.Tag = usualTag(in.Unit)
+		}
 		err = tx.QueryRow(`INSERT INTO exercises (slug, name, unit, count_name, hint, hidden, position)
 			SELECT 'own-' || (MAX(id) + 1), ?, ?, ?, ?, 1, MAX(position) + 1 FROM exercises RETURNING id`,
 			in.Name, in.Unit, in.CountName, in.Hint).Scan(&id)
+	}
+	if err == nil && in.Tag != "" {
+		err = setTag(tx, id, in.Tag, used, h.today())
 	}
 	if err == nil {
 		_, err = tx.Exec(`INSERT INTO exercise_choices (person_id, exercise_id, shown) VALUES (?, ?, ?)

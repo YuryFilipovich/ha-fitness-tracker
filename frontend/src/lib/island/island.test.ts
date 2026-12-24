@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { corners, known, plan, plantOf, titleOf, type Island, type IslandDay, type Kind, type Trait, type Land, type Find, type FindId, random, bigness, finds, flat, levelOn, looks, plots, rarityOf, shown, starsOn, type Hunt, type Look } from './island'
 import { daylight, isSouth, scene } from './scene'
 import { season } from './nature'
-import { buildingText, huntsNow, huntText, nextStar, starsText } from './words'
+import { buildingText, countsText, huntsNow, huntText, nextStar, starsText } from './words'
 import { building as drawBuilding } from './buildings'
 import { extentOf } from './extent'
 import { extents, flagExtent, type Extent } from './extents'
@@ -30,7 +30,7 @@ const building = (exercise: number, since: string) => ({
 })
 const island = (count: number, more: Partial<Island> = {}): Island => ({
   on: true, may_change: true, today: '2027-06-01', year: 2027, years: [2027], state: 'growing', seed: 77, days: days(count),
-  buildings: [], towers: [], finds: [], voyages: [], hunts: [], titles: [], possible: [], ...more,
+  buildings: [], towers: [], finds: [], voyages: [], hunts: [], counts: [], titles: [], possible: [], ...more,
 })
 const found = (id: FindId, ...dates: string[]): Find => ({ id, dates, count: dates.length, next: 0 })
 const place = (p: ReturnType<typeof plan>, before: number) => p.things.filter((t) => t.day < before).map((t) => [t.type, t.day, t.x, t.y, ...(t.type === 'plant' ? [t.dx, t.dy] : [])])
@@ -265,4 +265,6 @@ test('the hunt of this week and the treasures that wait', () => {
   expect(huntsNow(island(362, { today: '2027-12-28', hunts: [hunt('2027-12-20')] })).now).toBeUndefined()
   expect(huntText(list[2])).toEqual({ task: 'Walk 50,000 steps this week', so: '20,000 steps so far, 30,000 steps to go' })
   expect(huntText(hunt('2027-01-04', { kind: 'exercise', target: 3, amount: 1 })).so).toBe('1 of 3 days so far')
+  expect(huntText(hunt('2027-01-04', { kind: 'cardio', target: 1, amount: 0 }))).toEqual({ task: 'Do cardio on 1 day', so: '0 of 1 day so far' })
+  expect([[], ['Squats'], ['A', 'B'], ['A', 'B', 'C', 'D'], ['A', 'B', 'C', 'D', 'E']].map(countsText)).toEqual(['', 'Squats counts.', 'A and B count.', 'A, B, C and D count.', 'A, B, C and 2 more count.'])
 })

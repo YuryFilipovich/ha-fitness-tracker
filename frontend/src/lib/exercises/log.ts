@@ -94,11 +94,37 @@ export function describe(log: Log, unit: Unit): string {
     .join(' · ')
 }
 
+/** The type of an exercise. A treasure hunt can ask for one. Runs have a log of their own and need none. */
+export type Tag = 'strength' | 'core' | 'cardio' | 'stretch'
+export const tags: { id: Tag; name: string }[] = [
+  { id: 'strength', name: 'Strength' },
+  { id: 'core', name: 'Core' },
+  { id: 'cardio', name: 'Cardio' },
+  { id: 'stretch', name: 'Stretching and balance' },
+]
+export const tagName = (tag: Tag) => tags.find((t) => t.id === tag)?.name.toLowerCase() ?? ''
+
+const stretching = / (stretch|yoga|balanc|mobility|flexib|tai chi)/
+const core = / (plank|crunch|sit ?up|dead bug|abs|core|leg raise|russian twist|hollow|pilates|mountain climb)/
+const cardio = / (cardio|cycl|bik|swim|rowing|run|jog|walk|hik|sprint|skip|jump|burpee|stair|elliptical|treadmill|danc|skat|ski|boxing)/
+/**
+ * The type that fits a new exercise best, by the words in its name and otherwise by its
+ * measure. The migration 0090 did the same for the exercises that were already there.
+ */
+export function suggestTag(name: string, { unit, count_name }: Measure): Tag {
+  const text = ` ${name.toLowerCase().replaceAll('-', ' ')}`
+  if (stretching.test(text)) return 'stretch'
+  if (unit === 'weight') return 'strength'
+  if (core.test(text)) return 'core'
+  return cardio.test(text) || unit === 'metres' || unit === 'kilometres' || (unit === 'reps' && count_name.trim()) ? 'cardio' : 'strength'
+}
+
 /** An exercise in the list that a person chooses from. */
 export interface ListItem extends Measure {
   id: number
   name: string
   hint: string
+  tag: Tag
   shown: boolean
   /** Someone has records of it. */
   used: boolean

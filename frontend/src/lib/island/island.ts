@@ -28,7 +28,7 @@ export type Building = {
 export type Tower = { from: string; to: string; days: number; standing: boolean }
 /** Dates holds the day of each star, count how much was done and next the count that earns a star, or 0. */
 export type Find = { id: FindId; dates: string[]; count: number; next: number }
-export type HuntKind = 'steps' | 'exercise' | 'big' | 'active' | 'run'
+export type HuntKind = keyof typeof huntKinds
 /** The treasure hunt of the week that begins on the Monday `week`. */
 export type Hunt = { week: string; kind: HuntKind; target: number; amount: number; done: string; opened: boolean; find: FindId | '' }
 export type Voyage = { date: string; name: string }
@@ -46,6 +46,8 @@ export type Island = {
   towers: Tower[]
   finds: Find[]
   hunts: Hunt[]
+  /** The person's exercises that count for the newest hunt, if it asks for a type of exercise. */
+  counts: string[]
   voyages: Voyage[]
   titles: Title[]
   /** What this person can find. Without running, nothing asks for a run. */
@@ -101,7 +103,7 @@ export const rarities = [
 export const rarityOf = (stars: number) => rarities.filter((r) => r.stars <= stars).length
 export const starsOn = (f: Find, date: string) => f.dates.filter((d) => d <= date).length
 
-export const huntKinds = { steps: 'Steps', exercise: 'Exercise', big: 'One big day', active: 'Active days', run: 'Running' } as const
+export const huntKinds = { steps: 'Steps', exercise: 'Exercise', big: 'One big day', active: 'Active days', run: 'Running', strength: 'Strength', core: 'Core', cardio: 'Cardio', stretch: 'Stretching and balance' } as const
 
 const traits = {
   unbroken: ['Unbroken', 'You were active every single day.'],

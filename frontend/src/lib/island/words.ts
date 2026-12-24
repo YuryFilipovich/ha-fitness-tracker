@@ -85,6 +85,15 @@ export function nextStar(f: Find): string {
   return `${plural(f.next - f.count, finds[f.id].more)} for the next star.`
 }
 
+const typed = { strength: 'Do strength exercises', core: 'Do core exercises', cardio: 'Do cardio', stretch: 'Stretch or train your balance' }
+/** Names what counts for a hunt, such as "Squats, Wall sit and 2 more count." */
+export function countsText(names: string[]): string {
+  if (!names.length) return ''
+  const shown = names.slice(0, names.length > 4 ? 3 : 4)
+  const last = names.length > shown.length ? `${names.length - shown.length} more` : shown.length > 1 ? shown.pop()! : ''
+  return `${shown.join(', ')}${last ? ` and ${last}` : ''} ${names.length > 1 ? 'count' : 'counts'}.`
+}
+
 /** What a hunt asks for, how far it is, and what is left. */
 export function huntText(h: Hunt): { task: string; so: string } {
   const days = (n: number) => plural(n, 'day')
@@ -96,6 +105,11 @@ export function huntText(h: Hunt): { task: string; so: string } {
       return { task: `Walk ${plural(h.target, 'step')} in one day`, so: h.amount ? `Best day so far: ${plural(h.amount, 'step')}` : 'No steps yet this week' }
     case 'exercise':
       return { task: `Exercise or run on ${days(h.target)}`, so: `${h.amount} of ${days(h.target)} so far` }
+    case 'strength':
+    case 'core':
+    case 'cardio':
+    case 'stretch':
+      return { task: `${typed[h.kind]} on ${days(h.target)}`, so: `${h.amount} of ${days(h.target)} so far` }
     case 'active':
       return { task: `Be active on ${days(h.target)}`, so: `${h.amount} of ${days(h.target)} so far` }
     case 'run':

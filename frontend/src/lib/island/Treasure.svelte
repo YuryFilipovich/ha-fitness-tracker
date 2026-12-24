@@ -6,7 +6,7 @@
   import HuntMap from './HuntMap.svelte'
   import { finds, rarityOf, type FindId, type Hunt, type Island, type Plan } from './island'
   import Rarity from './Rarity.svelte'
-  import { huntsNow, huntText, starsText } from './words'
+  import { countsText, huntsNow, huntText, starsText } from './words'
 
   /** The treasure hunt of the week, and the treasures that wait to be opened. */
   let { person, plan, colour, onchange, onshow }: {
@@ -58,7 +58,7 @@
     <HuntMap {plan} day={island.days.length - 1} hunt={now} {colour} />
     {#if !now.done}
       <p><strong>{text.task}</strong></p>
-      <p class="muted">{text.so}. The hunt ends on Sunday.</p>
+      <p class="muted">{text.so}. {countsText(island.counts)} The hunt ends on Sunday.</p>
       <div class="bar" role="progressbar" aria-label="Treasure hunt" aria-valuemin="0" aria-valuemax={now.target} aria-valuenow={Math.min(now.amount, now.target)}><i style:width="{Math.min(100, (now.amount / now.target) * 100)}%"></i></div>
     {:else if now.opened}
       <p><strong>You found this week’s treasure</strong></p>
