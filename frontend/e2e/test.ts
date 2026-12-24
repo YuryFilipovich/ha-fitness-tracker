@@ -1,4 +1,4 @@
-import { expect, test as base } from '@playwright/test'
+import { expect, test as base, type Download } from '@playwright/test'
 
 export * from '@playwright/test'
 
@@ -14,3 +14,7 @@ export const test = base.extend<{ noErrors: void }>({
     { auto: true },
   ],
 })
+
+/** The name of a saved file. WebKit on some Linux systems writes "_" for each space. */
+export const savedName = (file: Download) =>
+  file.page().context().browser()?.browserType().name() === 'webkit' ? file.suggestedFilename().replaceAll('_', ' ') : file.suggestedFilename()

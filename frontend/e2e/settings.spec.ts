@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './test'
+import { expect, savedName, test, type Page } from './test'
 import { open, openSettings } from './open'
 
 // One after another, because they add to the same list.
@@ -120,5 +120,5 @@ test('all records download as one file', async ({ page }) => {
   await button(page, 'Anna').tap()
   await openSettings(page, 'App')
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download Anna’s records' }).click()])
-  expect(file.suggestedFilename()).toMatch(/^Fitness Anna \d{4}-\d\d-\d\d\.zip$/)
+  expect(savedName(file)).toMatch(/^Fitness Anna \d{4}-\d\d-\d\d\.zip$/)
 })

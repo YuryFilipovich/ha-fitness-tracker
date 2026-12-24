@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './test'
+import { expect, savedName, test, type Page } from './test'
 import { open, openSettings, tab } from './open'
 
 // The people of the demo: Wanda walks, Remy runs and Stella trains.
@@ -97,7 +97,7 @@ test('the picture is saved as an image', async ({ browser }) => {
   await visit(page, 'Remy')
   await open(page, 'Island')
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save picture' }).click()])
-  expect(file.suggestedFilename()).toBe('Island 2027-03-20.png')
+  expect(savedName(file)).toBe('Island 2027-03-20.png')
   await page.close()
 })
 

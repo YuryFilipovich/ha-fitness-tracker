@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './test'
+import { expect, savedName, test, type Page } from './test'
 import { readFile } from 'node:fs/promises'
 
 async function open(page: Page, person: string) {
@@ -99,7 +99,7 @@ test.describe('on a PC', () => {
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Save image' }).click(),
     ])
-    expect(download.suggestedFilename()).toBe('Anna 2027 01 cover.png')
+    expect(savedName(download)).toBe('Anna 2027 01 cover.png')
     const png = await readFile(await download.path())
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1350])
   })
