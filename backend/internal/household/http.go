@@ -163,7 +163,7 @@ func (h handler) build(r *http.Request, person int64) (*answer, error) {
 	from = day.Add(from, -usualDays)
 	records := map[int64]record{}
 	for _, m := range members {
-		days, err := progress.Load(ctx, h.db, m.ID, from, today)
+		days, err := progress.LoadPlain(ctx, h.db, m.ID, from, today)
 		if err != nil {
 			return nil, err
 		}

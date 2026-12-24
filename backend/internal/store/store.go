@@ -26,6 +26,9 @@ func Open(path string) (*sql.DB, error) {
 	q.Add("_pragma", "synchronous(FULL)")
 	q.Add("_pragma", "foreign_keys(ON)")
 	q.Add("_pragma", "temp_store(MEMORY)") // the container has no /tmp
+	// In KB, for each connection. SQLite's own 2 MB would be held about ten times once the
+	// records fill it, and the system keeps the file in memory anyway.
+	q.Add("_pragma", "cache_size(-512)")
 	q.Set("_txlock", "immediate")
 	db, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Opaque: path, RawQuery: q.Encode()}).String())
 	if err != nil {

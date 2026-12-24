@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.4
+
+Less memory and less work for the processor. No saved record changes.
+
+- The app holds on to much less memory once you have records of several years.
+- The moving island keeps the browser half as busy after a minute without a touch, and rests after ten minutes. It goes on as soon as you move the mouse or touch the page.
+- Together is worked out faster.
+
 ## 0.14.3
 
 A tidier Progress page on a wide screen. No saved record changes.

@@ -60,7 +60,7 @@ func Build(ctx context.Context, db *sql.DB, person int64, monday, today string) 
 	if last < monday {
 		return s, nil
 	}
-	both, err := progress.Load(ctx, db, person, day.Add(monday, -7), last)
+	both, err := progress.LoadPlain(ctx, db, person, day.Add(monday, -7), last)
 	if err != nil {
 		return nil, err
 	}

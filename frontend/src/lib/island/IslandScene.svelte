@@ -41,7 +41,9 @@
     return daylight(today, h + m / 60, south)
   })
 
-  const begin = performance.now()
+  /** Seconds that things have been moving. It stands still during a break, so that nothing jumps after it. */
+  let time = 0
+  let drawnAt = performance.now()
   function fit(canvas: HTMLCanvasElement) {
     // More than two dots per pixel cannot be told apart here and would only be slow.
     const ratio = Math.min(2, window.devicePixelRatio || 1)
@@ -58,7 +60,10 @@
     const ratio = fit(over)
     g.setTransform(1, 0, 0, 1, 0, 0)
     g.clearRect(0, 0, over.width, over.height)
-    drawn.alive(g, ratio, still || calm.matches ? 3 : (performance.now() - begin) / 1000)
+    const now = performance.now()
+    time += Math.min(200, now - drawnAt) / 1000
+    drawnAt = now
+    drawn.alive(g, ratio, still || calm.matches ? 3 : time)
   }
   function marked() {
     const spot = drawn?.spots.find((s) => s.of === picked || (s.of.type === 'mountains' && picked?.type === 'mountains'))
@@ -78,13 +83,23 @@
 
   // Waves and clouds need few pictures a second. Nothing moves while nobody can see it.
   let seen = false
+  let used = performance.now()
+  const use = () => (used = performance.now())
   onMount(() => {
     const clockwork = setInterval(() => document.visibilityState === 'visible' && minute++, 60_000)
     if (still) return () => clearInterval(clockwork)
     const watch = new IntersectionObserver(([e]) => (seen = e.isIntersecting))
     watch.observe(box)
     // A timer, because asking for every frame of the screen keeps the browser busy also in between.
-    const motion = setInterval(() => seen && !calm.matches && document.visibilityState === 'visible' && move(), 50)
+    // Each picture costs the same however little moves in it, so there are half as many once
+    // nobody has touched anything for a minute, and none on a page that was left open.
+    let odd = false
+    const motion = setInterval(() => {
+      const quiet = performance.now() - used
+      if (!seen || calm.matches || document.visibilityState !== 'visible' || quiet > 600_000) return
+      odd = !odd
+      if (quiet < 60_000 || odd) move()
+    }, 50)
     return () => {
       clearInterval(clockwork)
       clearInterval(motion)
@@ -190,7 +205,11 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && large && (large = false)} />
+<svelte:window onpointermove={use} onpointerdown={use} onscroll={use} onfocus={use} onkeydown={(e) => {
+  use()
+  if (e.key === 'Escape' && large) large = false
+}} />
+<svelte:document onvisibilitychange={use} />
 
 <div class={['scene', { large, still }]} bind:this={box} bind:clientWidth={width} bind:clientHeight={height}>
   <canvas bind:this={base} aria-hidden="true"></canvas>

@@ -58,7 +58,7 @@ func StreakOn(ctx context.Context, db *sql.DB, person int64, date, today string)
 // streakBefore reads back from a date until the streak that reaches it is complete.
 func streakBefore(ctx context.Context, db *sql.DB, person int64, date, today string) ([]Day, Streak, error) {
 	for span := 60; ; span *= 4 {
-		days, err := Load(ctx, db, person, day.Add(date, 1-span), date)
+		days, err := LoadPlain(ctx, db, person, day.Add(date, 1-span), date)
 		if err != nil {
 			return nil, Streak{}, err
 		}

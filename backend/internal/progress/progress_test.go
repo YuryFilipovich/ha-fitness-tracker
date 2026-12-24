@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -309,5 +310,42 @@ func TestLastSyncIsThatOfTheSteps(t *testing.T) {
 	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/people/1/progress", nil))
 	if !strings.Contains(rec.Body.String(), `"last_sync":"2027-03-01T21:40:00Z"`) {
 		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+}
+
+// Both ways of reading the days must agree on which of them count.
+func TestLoadPlainAgreesWithLoad(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`
+		INSERT INTO people (id, name, colour) VALUES (1, 'A', '#ff0000'), (2, 'B', '#00ff00');
+		INSERT INTO daily_metrics (person_id, date, steps_auto, sleep_min_auto) VALUES (1, '2027-03-01', 9000, 400), (1, '2027-03-04', 10, NULL);
+		INSERT INTO runs (person_id, date, distance_m, seconds, note, client_key, created_at) VALUES (1, '2027-03-02', 5000, 1800, '', 'a', '');
+		INSERT INTO days_off VALUES (1, '2027-03-03', 'rest', '');
+		INSERT INTO exercise_entries (person_id, exercise_id, date, set_number, amount, created_at) VALUES
+			(1, 1, '2027-03-04', 1, 10, ''), (1, 1, '2027-03-04', 2, 12, ''), (1, 3, '2027-03-04', NULL, 60, ''),
+			(1, 1, '2027-03-06', 1, 10, ''), (2, 1, '2027-03-05', 1, 10, '')`); err != nil {
+		t.Fatal(err)
+	}
+	full, err := Load(t.Context(), db, 1, "2027-02-28", "2027-03-05")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := LoadPlain(t.Context(), db, 1, "2027-02-28", "2027-03-05")
+	if err != nil {
+		t.Fatal(err)
+	}
+	logged := ""
+	for i, d := range full {
+		if len(d.Amounts) > 0 {
+			logged += d.Date + " "
+			full[i].Amounts, full[i].Logged = nil, true
+		}
+	}
+	if logged != "2027-03-04 " || !reflect.DeepEqual(full, plain) {
+		t.Errorf("logged on %q\nLoad      %+v\nLoadPlain %+v", logged, full, plain)
 	}
 }

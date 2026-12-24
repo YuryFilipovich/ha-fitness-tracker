@@ -126,3 +126,37 @@ test('the island can be switched off and comes back as it was', async ({ page })
   await tab(page, 'Today').click()
   await expect(part(page, 'island-card')).toBeVisible()
 })
+
+test('the drawing moves less while nobody touches the page, and rests when it is left open', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-03-20T12:00:00+01:00') })
+  await page.addInitScript(() => {
+    const clear = CanvasRenderingContext2D.prototype.clearRect
+    const counted = window as unknown as { pictures: number }
+    counted.pictures = 0
+    CanvasRenderingContext2D.prototype.clearRect = function (...a) {
+      if (this.canvas.closest('[data-part=island-scene]')) counted.pictures++
+      clear.apply(this, a)
+    }
+  })
+  /** Pictures drawn in the next five seconds. */
+  const pictures = async () => {
+    const count = () => page.evaluate(() => (window as unknown as { pictures: number }).pictures)
+    const before = await count()
+    await page.clock.runFor(5000)
+    return (await count()) - before
+  }
+  await visit(page, 'Remy')
+  await open(page, 'Island')
+  await part(page, 'island-scene').scrollIntoViewIfNeeded()
+  await page.mouse.move(100, 300)
+  await expect.poll(pictures).toBeGreaterThan(90)
+  await page.clock.fastForward(61_000)
+  const slower = await pictures()
+  expect(slower).toBeGreaterThan(40)
+  expect(slower).toBeLessThan(60)
+  await page.clock.fastForward(600_000)
+  // The light of the day is still followed, once a minute.
+  expect(await pictures()).toBeLessThan(3)
+  await page.mouse.move(120, 320)
+  expect(await pictures()).toBeGreaterThan(90)
+})

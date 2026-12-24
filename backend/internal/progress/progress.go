@@ -33,58 +33,23 @@ type Day struct {
 	StepTarget int64           // 0 without a goal
 	Amounts    map[int64]int64 // exercise id to reps, seconds, metres, or grams lifted; nil if none
 	RunM       int64           // metres of the logged runs
+	Logged     bool            // any exercise was logged; only LoadPlain sets it, in place of Amounts
 	Off        bool            // marked as a rest, sick or holiday day
 }
 
 func (d Day) StepTargetMet() bool {
 	return d.StepTarget > 0 && d.Steps != nil && *d.Steps >= d.StepTarget
 }
-func (d Day) Exercised() bool { return len(d.Amounts) > 0 || d.RunM > 0 }
+func (d Day) Exercised() bool { return d.Logged || len(d.Amounts) > 0 || d.RunM > 0 }
 func (d Day) Active() bool    { return d.StepTargetMet() || d.Exercised() }
 
 // Load returns every date from one to the other, both included, oldest first.
 // Dates without records are included too.
 func Load(ctx context.Context, db *sql.DB, personID int64, from, to string) ([]Day, error) {
-	start, err := time.Parse(time.DateOnly, from)
+	days, index, err := load(ctx, db, personID, from, to)
 	if err != nil {
 		return nil, err
 	}
-	end, err := time.Parse(time.DateOnly, to)
-	if err != nil {
-		return nil, err
-	}
-	goals, err := Goals(ctx, db, personID)
-	if err != nil {
-		return nil, err
-	}
-	days := []Day{}
-	index := map[string]int{}
-	for t := start; !t.After(end); t = t.AddDate(0, 0, 1) {
-		date := t.Format(time.DateOnly)
-		index[date] = len(days)
-		days = append(days, Day{Date: date, StepTarget: dailyTarget(goals, t.Year())})
-	}
-
-	rows, err := db.QueryContext(ctx, `SELECT date, steps, distance_km, sleep_min FROM daily_totals
-		WHERE person_id = ? AND date BETWEEN ? AND ?`, personID, from, to)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var date string
-		var steps, sleep *int64
-		var km *float64
-		if err := rows.Scan(&date, &steps, &km, &sleep); err != nil {
-			return nil, err
-		}
-		d := &days[index[date]]
-		d.Steps, d.DistanceKm, d.SleepMin = steps, km, sleep
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-
 	logged, err := db.QueryContext(ctx, `SELECT date, exercise_id, SUM(amount * ifnull(weight_g, 1)) FROM exercise_entries
 		WHERE person_id = ? AND date BETWEEN ? AND ? GROUP BY date, exercise_id`, personID, from, to)
 	if err != nil {
@@ -103,42 +68,106 @@ func Load(ctx context.Context, db *sql.DB, personID int64, from, to string) ([]D
 		}
 		d.Amounts[exercise] = amount
 	}
-	if err := logged.Err(); err != nil {
+	return days, logged.Err()
+}
+
+// LoadPlain is Load without the Amounts, for those who only ask whether anything was
+// logged. Over years of records it takes less than half the time.
+func LoadPlain(ctx context.Context, db *sql.DB, personID int64, from, to string) ([]Day, error) {
+	days, index, err := load(ctx, db, personID, from, to)
+	if err != nil {
 		return nil, err
+	}
+	logged, err := db.QueryContext(ctx, `SELECT DISTINCT date FROM exercise_entries
+		WHERE person_id = ? AND date BETWEEN ? AND ?`, personID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer logged.Close()
+	for logged.Next() {
+		var date string
+		if err := logged.Scan(&date); err != nil {
+			return nil, err
+		}
+		days[index[date]].Logged = true
+	}
+	return days, logged.Err()
+}
+
+// load reads everything but the exercises, and returns the place of each date.
+func load(ctx context.Context, db *sql.DB, personID int64, from, to string) ([]Day, map[string]int, error) {
+	start, err := time.Parse(time.DateOnly, from)
+	if err != nil {
+		return nil, nil, err
+	}
+	end, err := time.Parse(time.DateOnly, to)
+	if err != nil {
+		return nil, nil, err
+	}
+	goals, err := Goals(ctx, db, personID)
+	if err != nil {
+		return nil, nil, err
+	}
+	days := []Day{}
+	index := map[string]int{}
+	for t := start; !t.After(end); t = t.AddDate(0, 0, 1) {
+		date := t.Format(time.DateOnly)
+		index[date] = len(days)
+		days = append(days, Day{Date: date, StepTarget: dailyTarget(goals, t.Year())})
+	}
+
+	rows, err := db.QueryContext(ctx, `SELECT date, steps, distance_km, sleep_min FROM daily_totals
+		WHERE person_id = ? AND date BETWEEN ? AND ?`, personID, from, to)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var date string
+		var steps, sleep *int64
+		var km *float64
+		if err := rows.Scan(&date, &steps, &km, &sleep); err != nil {
+			return nil, nil, err
+		}
+		d := &days[index[date]]
+		d.Steps, d.DistanceKm, d.SleepMin = steps, km, sleep
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
 	}
 
 	runs, err := db.QueryContext(ctx, `SELECT date, SUM(distance_m) FROM runs
 		WHERE person_id = ? AND date BETWEEN ? AND ? GROUP BY date`, personID, from, to)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer runs.Close()
 	for runs.Next() {
 		var date string
 		var metres int64
 		if err := runs.Scan(&date, &metres); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		days[index[date]].RunM = metres
 	}
 	if err := runs.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	off, err := db.QueryContext(ctx, `SELECT date FROM days_off
 		WHERE person_id = ? AND date BETWEEN ? AND ?`, personID, from, to)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer off.Close()
 	for off.Next() {
 		var date string
 		if err := off.Scan(&date); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		days[index[date]].Off = true
 	}
-	return days, off.Err()
+	return days, index, off.Err()
 }
 
 // FirstDate is the earliest date with any record, or "" if there is none. Records
