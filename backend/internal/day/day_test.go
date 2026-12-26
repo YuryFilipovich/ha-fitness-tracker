@@ -36,14 +36,14 @@ func TestValid(t *testing.T) {
 }
 
 func TestUse(t *testing.T) {
-	before := Location
-	defer func() { Location = before }()
+	before := Location()
+	defer func() { current.Store(before) }()
 	at := time.Date(2027, 1, 1, 3, 0, 0, 0, time.UTC)
 	if err := Use("America/New_York"); err != nil || Of(at) != "2026-12-31" {
 		t.Errorf("New York: %s, %v", Of(at), err)
 	}
-	if err := Use("Mars/Olympus"); err == nil || Location.String() != "America/New_York" {
-		t.Errorf("an unknown zone gave %v and %v", Location, err)
+	if err := Use("Mars/Olympus"); err == nil || Location().String() != "America/New_York" {
+		t.Errorf("an unknown zone gave %v and %v", Location(), err)
 	}
 }
 

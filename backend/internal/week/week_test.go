@@ -99,7 +99,7 @@ func TestReady(t *testing.T) {
 		{"2027-03-28 20:00", "2027-03-22"}, {"2027-10-31 19:59", "2027-10-18"}, {"2027-10-31 20:00", "2027-10-25"},
 		{"2027-01-01 12:00", "2026-12-21"}, {"2027-01-03 20:00", "2026-12-28"},
 	} {
-		now, err := time.ParseInLocation("2006-01-02 15:04", x.now, day.Location)
+		now, err := time.ParseInLocation("2006-01-02 15:04", x.now, day.Location())
 		if err != nil {
 			t.Fatal(err)
 		}

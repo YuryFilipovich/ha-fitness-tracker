@@ -64,7 +64,7 @@ func (s *Service) remind(ctx context.Context) error {
 	rows.Close()
 	var errs []error
 	for _, r := range list {
-		if err := s.remindPerson(ctx, r, s.now().In(day.Location)); err != nil {
+		if err := s.remindPerson(ctx, r, s.now().In(day.Location())); err != nil {
 			errs = append(errs, fmt.Errorf("reminder of person %d: %w", r.person, err))
 		}
 	}
@@ -187,7 +187,7 @@ func stepsText(n *progress.Now, synced, now time.Time) ha.Notification {
 	steps, target := stepsOf(n), n.Day.StepTarget
 	text := fmt.Sprintf("%s of %s so far.", whole(steps), whole(target))
 	if !synced.IsZero() && now.Sub(synced) > fresh {
-		text = fmt.Sprintf("%s of %s at %s, when your phone last sent its steps.", whole(steps), whole(target), synced.In(day.Location).Format("15:04"))
+		text = fmt.Sprintf("%s of %s at %s, when your phone last sent its steps.", whole(steps), whole(target), synced.In(day.Location()).Format("15:04"))
 	}
 	return ha.Notification{Title: plural(target-steps, "step") + " left today", Message: text}
 }

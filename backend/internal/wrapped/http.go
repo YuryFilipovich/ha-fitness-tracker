@@ -51,7 +51,7 @@ func (h handler) get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	now := h.now().In(day.Location)
+	now := h.now().In(day.Location())
 	answer := response{Years: []int{}}
 	latest := now.Year()
 	if day.Of(now) < fmt.Sprintf("%d-%s", latest, opens) {

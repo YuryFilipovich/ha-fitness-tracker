@@ -102,6 +102,7 @@ http
     if (outside.pathname.startsWith('/foot/route/v1/foot/')) return res.end(JSON.stringify(wayBetween(outside.pathname.split('/').at(-1))))
     if (req.headers.authorization !== `Bearer ${TOKEN}`) return res.writeHead(401).end()
     if (req.method === 'POST' && req.url === '/core/api/template') return res.end(JSON.stringify(snapshot()))
+    if (req.url === '/core/api/config') return res.end(JSON.stringify({ time_zone: process.env.HOME_ZONE ?? 'Europe/Warsaw' }))
     if (req.url === '/core/api/services') return res.end(JSON.stringify([{ domain: 'notify', services: { notify: {}, mobile_app_example_phone: {} } }]))
     if (req.url === '/addons/self/info') return res.end(JSON.stringify({ data: { slug: 'abc_fitness_tracker', ingress_panel: true } }))
     if (req.url === '/test/taken') return res.end(JSON.stringify(taken))

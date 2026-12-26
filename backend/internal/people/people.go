@@ -78,7 +78,7 @@ func Register(mux *http.ServeMux, db *sql.DB, sensors SensorLister, now func() t
 }
 
 func (a *api) goalYear() int {
-	return max(a.now().In(day.Location).Year(), firstYear)
+	return max(a.now().In(day.Location()).Year(), firstYear)
 }
 
 func (a *api) list(w http.ResponseWriter, r *http.Request) {
@@ -267,10 +267,10 @@ type meResponse struct {
 func (a *api) me(w http.ResponseWriter, r *http.Request) {
 	u, ok := ingress.UserFrom(r.Context())
 	if !ok {
-		web.JSON(w, http.StatusOK, meResponse{TimeZone: day.Location.String()})
+		web.JSON(w, http.StatusOK, meResponse{TimeZone: day.Location().String()})
 		return
 	}
-	res := meResponse{User: &u, TimeZone: day.Location.String()}
+	res := meResponse{User: &u, TimeZone: day.Location().String()}
 	var id int64
 	switch err := a.db.QueryRowContext(r.Context(), `SELECT id FROM people WHERE ha_user_id = ?`, u.ID).Scan(&id); {
 	case err == nil:
@@ -318,7 +318,7 @@ func (a *api) link(w http.ResponseWriter, r *http.Request) {
 		web.ServerError(w, err)
 		return
 	}
-	web.JSON(w, http.StatusOK, meResponse{User: &u, PersonID: &in.PersonID, TimeZone: day.Location.String()})
+	web.JSON(w, http.StatusOK, meResponse{User: &u, PersonID: &in.PersonID, TimeZone: day.Location().String()})
 }
 
 type sensor struct {

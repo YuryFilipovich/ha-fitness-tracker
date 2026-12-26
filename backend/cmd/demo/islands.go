@@ -45,7 +45,7 @@ func fillIslands(db *sql.DB, now time.Time) error {
 		}
 		return nil
 	}
-	first := time.Date(2026, 12, 10, 12, 0, 0, 0, day.Location)
+	first := time.Date(2026, 12, 10, 12, 0, 0, 0, day.Location())
 	for i, t := 0, first; !t.After(now); i, t = i+1, t.AddDate(0, 0, 1) {
 		date, weekend := day.Of(t), t.Weekday() == time.Saturday || t.Weekday() == time.Sunday
 		mood := 0.75 + 0.5*rnd.Float64()

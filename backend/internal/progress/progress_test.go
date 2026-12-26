@@ -305,7 +305,7 @@ func TestLastSyncIsThatOfTheSteps(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	Register(mux, db, func() time.Time { return time.Date(2027, 3, 2, 0, 10, 0, 0, day.Location) })
+	Register(mux, db, func() time.Time { return time.Date(2027, 3, 2, 0, 10, 0, 0, day.Location()) })
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/people/1/progress", nil))
 	if !strings.Contains(rec.Body.String(), `"last_sync":"2027-03-01T21:40:00Z"`) {

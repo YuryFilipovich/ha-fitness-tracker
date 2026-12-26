@@ -2,22 +2,28 @@
 package day
 
 import (
+	"sync/atomic"
 	"time"
 	_ "time/tzdata" // the container has no time zone files
 )
 
-// Location is the time zone that every date in the app follows. The tests use
-// this value; the app itself calls Use at start-up.
-var Location = mustLoad("Europe/Warsaw")
+// current is what the tests use until something else is chosen. The app itself calls
+// Use at start-up, and again when the time zone of Home Assistant changes.
+var current atomic.Pointer[time.Location]
 
-// Use sets Location to a named time zone, such as "Europe/Warsaw". Call it
-// before anything else reads a date.
+func init() { current.Store(mustLoad("Europe/Warsaw")) }
+
+// Location is the time zone that every date in the app follows.
+func Location() *time.Location { return current.Load() }
+
+// Use sets Location to a named time zone, such as "Europe/Warsaw". It can be called
+// while the app is running.
 func Use(name string) error {
 	loc, err := time.LoadLocation(name)
 	if err != nil {
 		return err
 	}
-	Location = loc
+	current.Store(loc)
 	return nil
 }
 
@@ -30,7 +36,7 @@ func mustLoad(name string) *time.Location {
 }
 
 // Of returns the local date of t as YYYY-MM-DD.
-func Of(t time.Time) string { return t.In(Location).Format(time.DateOnly) }
+func Of(t time.Time) string { return t.In(Location()).Format(time.DateOnly) }
 
 // First is the earliest date that can be used. Progress and badges go through every
 // day since the first record, so a mistyped year such as 0202 would keep them busy.

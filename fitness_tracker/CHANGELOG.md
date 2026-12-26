@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.5
+
+Ready for the new year. No saved record changes.
+
+- If you change the time zone in Home Assistant, the app now follows within five minutes. Until now it kept the old one until you restarted the app, so a new day, and the island on 1 January, could begin at the wrong hour.
+
 ## 0.14.4
 
 Less memory and less work for the processor. No saved record changes.

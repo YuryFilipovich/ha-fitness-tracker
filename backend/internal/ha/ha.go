@@ -67,6 +67,25 @@ func (c *Client) Sensors(ctx context.Context) ([]State, error) {
 	return sensors, err
 }
 
+// TimeZone returns the name of the time zone that is set in Home Assistant.
+func (c *Client) TimeZone(ctx context.Context) (string, error) {
+	body, err := c.call(ctx, http.MethodGet, "config", nil)
+	if err != nil {
+		return "", err
+	}
+	defer body.Close()
+	var config struct {
+		TimeZone string `json:"time_zone"`
+	}
+	if err := json.NewDecoder(body).Decode(&config); err != nil {
+		return "", err
+	}
+	if config.TimeZone == "" {
+		return "", errors.New("Home Assistant did not tell its time zone")
+	}
+	return config.TimeZone, nil
+}
+
 // Template renders a Home Assistant template and returns the text.
 func (c *Client) Template(ctx context.Context, template string) (string, error) {
 	in, err := json.Marshal(map[string]string{"template": template})

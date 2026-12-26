@@ -168,7 +168,7 @@ func add[T int64 | float64](sum **T, n T) {
 // Ready returns the Monday of the newest summary that is ready: this week's from
 // Sunday at the chosen time (HH:MM), the last one before that.
 func Ready(now time.Time, at string) string {
-	now = now.In(day.Location)
+	now = now.In(day.Location())
 	monday := day.Monday(now.Format(time.DateOnly))
 	if now.Weekday() == time.Sunday && now.Format("15:04") >= at {
 		return monday

@@ -92,7 +92,7 @@ func newWorld(t *testing.T, now string) *world {
 
 func (w *world) at(s string) {
 	w.t.Helper()
-	t, err := time.ParseInLocation("2006-01-02 15:04", s, day.Location)
+	t, err := time.ParseInLocation("2006-01-02 15:04", s, day.Location())
 	if err != nil {
 		w.t.Fatal(err)
 	}

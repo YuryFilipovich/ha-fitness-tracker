@@ -79,7 +79,7 @@ func newApp(t testing.TB, now string) *app {
 
 func (a *app) at(s string) {
 	a.t.Helper()
-	now, err := time.ParseInLocation("2006-01-02 15:04", s, day.Location)
+	now, err := time.ParseInLocation("2006-01-02 15:04", s, day.Location())
 	if err != nil {
 		a.t.Fatal(err)
 	}

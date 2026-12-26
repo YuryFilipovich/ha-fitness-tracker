@@ -52,7 +52,11 @@ func main() {
 	date := flag.String("date", "2027-09-02", "the day the demo takes place")
 	islands := flag.Bool("islands", false, "three people with very different islands instead")
 	clock := flag.Bool("clock", false, "POST /clock?at=2027-09-03T00:01 moves the time, for tests")
+	zone := flag.String("zone", "Europe/Warsaw", "the time zone of the home")
 	flag.Parse()
+	if err := day.Use(*zone); err != nil {
+		log.Fatal(err)
+	}
 	people := fill
 	if *islands {
 		people = fillIslands
@@ -79,7 +83,7 @@ func (noHome) Notify(context.Context, string, ha.Notification) error { return ni
 func (noHome) Clear(context.Context, string, string) error           { return nil }
 
 func run(addr, date string, clock bool, fill func(*sql.DB, time.Time) error) error {
-	start, err := time.ParseInLocation(time.DateOnly, date, day.Location)
+	start, err := time.ParseInLocation(time.DateOnly, date, day.Location())
 	if err != nil {
 		return err
 	}
@@ -123,7 +127,7 @@ func run(addr, date string, clock bool, fill func(*sql.DB, time.Time) error) err
 	mux.Handle("/", http.FileServerFS(ui.Files()))
 	if clock {
 		mux.HandleFunc("POST /clock", func(w http.ResponseWriter, r *http.Request) {
-			t, err := time.ParseInLocation("2006-01-02T15:04", r.FormValue("at"), day.Location)
+			t, err := time.ParseInLocation("2006-01-02T15:04", r.FormValue("at"), day.Location())
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
@@ -161,7 +165,7 @@ func fill(db *sql.DB, now time.Time) error {
 		return err
 	}
 	rnd := rand.New(rand.NewPCG(2027, 1)) // the same data on every run
-	first := time.Date(2026, 12, 20, 12, 0, 0, 0, day.Location)
+	first := time.Date(2026, 12, 20, 12, 0, 0, 0, day.Location())
 	for i, t := 0, first; !t.After(now); i, t = i+1, t.AddDate(0, 0, 1) {
 		date := day.Of(t)
 		left := int(now.Sub(t).Hours() / 24)

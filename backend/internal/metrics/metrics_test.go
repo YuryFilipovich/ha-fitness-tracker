@@ -49,7 +49,7 @@ type world struct {
 }
 
 func at(s string) time.Time {
-	t, err := time.ParseInLocation("2006-01-02 15:04", s, day.Location)
+	t, err := time.ParseInLocation("2006-01-02 15:04", s, day.Location())
 	if err != nil {
 		panic(err)
 	}

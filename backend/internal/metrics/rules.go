@@ -119,7 +119,7 @@ func maxSinceMidnight(m Metric, at time.Time) float64 {
 
 // decideSleep dates a night by the morning it ends.
 func decideSleep(minutes float64, at, now time.Time) decision {
-	hour := at.In(day.Location).Hour()
+	hour := at.In(day.Location()).Hour()
 	var lastNight string // date of the night that has already ended
 	var bedtime, clearAt time.Time
 	switch {
@@ -149,6 +149,6 @@ func decideSleep(minutes float64, at, now time.Time) decision {
 
 // atHour is the given local hour, offset by whole calendar days from t's date.
 func atHour(t time.Time, days, hour int) time.Time {
-	y, m, d := t.In(day.Location).Date()
-	return time.Date(y, m, d+days, hour, 0, 0, 0, day.Location)
+	y, m, d := t.In(day.Location()).Date()
+	return time.Date(y, m, d+days, hour, 0, 0, 0, day.Location())
 }

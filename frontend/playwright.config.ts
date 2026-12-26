@@ -46,6 +46,8 @@ export default defineConfig({
           { name: 'access', testMatch: 'access.spec.ts', timeout: 90_000, use: { baseURL: 'http://127.0.0.1:8092/' } },
           // An own demo, because these save records, and one of them moves its clock.
           { name: 'trouble', testMatch: 'trouble.spec.ts', use: { baseURL: 'http://127.0.0.1:8095/' } },
+          // A home in Los Angeles, looked at from Warsaw.
+          { name: 'newyear', testMatch: 'newyear.spec.ts', use: { baseURL: 'http://127.0.0.1:8096/' } },
           { name: 'midnight', testMatch: 'midnight.spec.ts', dependencies: ['trouble'], use: { baseURL: 'http://127.0.0.1:8095/' } },
         ]),
   ],
@@ -78,6 +80,7 @@ export default defineConfig({
         { command: 'go run ./cmd/demo -islands -date 2027-03-20 -addr 127.0.0.1:8093', cwd: '../backend', port: 8093 },
         { command: 'go run ./cmd/demo -islands -date 2026-12-30 -addr 127.0.0.1:8094', cwd: '../backend', port: 8094 },
         { command: 'go run ./cmd/demo -clock -date 2027-09-02 -addr 127.0.0.1:8095', cwd: '../backend', port: 8095 },
+        { command: 'go run ./cmd/demo -islands -clock -zone America/Los_Angeles -date 2026-12-31 -addr 127.0.0.1:8096', cwd: '../backend', port: 8096 },
         { command: 'node e2e/fake-home-assistant.mjs', url: 'http://127.0.0.1:8123/ready' },
       ],
 })

@@ -239,7 +239,7 @@ func (s *Service) putReminders(w http.ResponseWriter, r *http.Request) {
 		web.ServerError(w, err)
 		return
 	}
-	now := s.now().In(day.Location)
+	now := s.now().In(day.Location())
 	fresh := was.Phone == "" // nothing was sent before
 	_, err = s.db.ExecContext(r.Context(), `
 		INSERT INTO reminders (person_id, phone, steps, steps_at, streak, streak_at, summary, steps_done, streak_done, summary_done)
@@ -375,7 +375,7 @@ func (s *Service) putWeekly(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil {
 		_, err = s.db.ExecContext(r.Context(), `UPDATE reminders SET summary_done = ifnull(?, summary_done) WHERE person_id = ?`,
-			start(!was.On || was.ReadyAt != in.ReadyAt, in.ReadyAt, s.now().In(day.Location)), person)
+			start(!was.On || was.ReadyAt != in.ReadyAt, in.ReadyAt, s.now().In(day.Location())), person)
 	}
 	if err != nil {
 		web.ServerError(w, err)

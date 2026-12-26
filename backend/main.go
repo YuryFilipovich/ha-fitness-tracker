@@ -52,13 +52,14 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// Home Assistant passes its own time zone to every app.
+	// Home Assistant passes its own time zone to every app when it starts. followZone
+	// asks for it later, so one that cannot be read is no reason to stay closed.
 	if tz := os.Getenv("TZ"); tz != "" {
 		if err := day.Use(tz); err != nil {
-			return err
+			log.Printf("the time zone at start-up is not known: %v", err)
 		}
 	}
-	log.Printf("Days follow the time zone %s", day.Location)
+	log.Printf("Days follow the time zone %s", day.Location())
 
 	// The defaults are the real Home Assistant values. The variables exist for
 	// development only.
@@ -92,6 +93,7 @@ func run() error {
 	// The database may only be closed once these have stopped.
 	var workers sync.WaitGroup
 	defer workers.Wait()
+	workers.Go(func() { followZone(ctx, client, 5*time.Minute) })
 	workers.Go(func() { readings.Run(ctx) })
 	workers.Go(func() { home.Run(ctx) })
 
@@ -113,6 +115,30 @@ func run() error {
 	}
 	log.Print("Fitness Tracker stopped")
 	return nil
+}
+
+// followZone keeps the days in the time zone that is set in Home Assistant. The one from
+// start-up can be out of date: it stays the same until the app is started again, and
+// the Supervisor does not take over a change to UTC. As long as Home Assistant does not
+// answer, for example while it starts, the last one stays.
+func followZone(ctx context.Context, client *ha.Client, every time.Duration) {
+	unknown := ""
+	for {
+		zone, err := client.TimeZone(ctx)
+		if err == nil && zone != day.Location().String() && zone != unknown {
+			if err := day.Use(zone); err != nil {
+				unknown = zone
+				log.Printf("the time zone of Home Assistant is not known: %v", err)
+			} else {
+				log.Printf("Days now follow the time zone %s", zone)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(every):
+		}
+	}
 }
 
 // routes adds the whole API. The tests use it too, so that they see what the app serves.
