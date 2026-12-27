@@ -2,7 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import Icon from '../Icon.svelte'
   import { distance } from '../units.svelte'
-  import { between, crossings, latitude, loadArea, loadPiece, mercator, metresPerUnit, pieceAt, nearSide, place, stopPlace, stretch, type Base, type Label, type Piece, type Route, type Way } from './journey'
+  import { between, crossings, latitude, lean, loadArea, loadPiece, mercator, metresPerUnit, pieceAt, nearSide, place, stopPlace, stretch, type Base, type Label, type Piece, type Route, type Way } from './journey'
 
   let { route, way, metres, today, from, colour, shared, ride = false, rivals = [], preview = false, picked = $bindable() }: {
     route: Route
@@ -286,13 +286,7 @@
 
     // Names never cover each other: the important ones choose their place first.
     const m = screen(place(way, shown))
-    // Pins at the same place lean to the sides, so that each can be seen.
-    const placed: { x: number; y: number; turn: number }[] = [{ ...m, turn: 0 }]
-    for (const p of rivals) {
-      const at = screen(place(way, p.metres))
-      const beside = placed.filter((q) => Math.hypot(q.x - at.x, q.y - at.y) < 30).length
-      placed.push({ ...at, turn: beside ? (beside % 2 ? 1 : -1) * 38 * Math.ceil(beside / 2) : 0 })
-    }
+    const placed = lean([m, ...rivals.map((p) => screen(place(way, p.metres)))])
     const others = placed.slice(1)
     const taken: [number, number, number, number][] = [
       ...(preview ? [] : placed).map((p): [number, number, number, number] => [p.x - (p.turn < 0 ? 40 : 18), p.y - 46, p.x + (p.turn > 0 ? 40 : 18), p.y + 4]),

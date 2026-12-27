@@ -372,7 +372,7 @@
             <p class="muted">The date already counts a usual day for today, and {distance(j.usual - j.today)} of it are still to go.</p>
           {/if}
         {/if}
-        {#if j.ride && j.status === 'walking'}{#key person.id}<Rides {person} brief />{/key}{/if}
+        {#if j.ride && j.status === 'walking'}{#key person.id}<Rides {person} brief {onchange} />{/key}{/if}
       </section>
       {/if}
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1
+
+- "Add Indoor cycling" in a journey by bike no longer adds a second exercise when there is one with that name that did not count for journeys by bike. It makes that one count instead.
+- In a race, the pin of someone just behind or ahead of you is no longer hidden behind your own.
+
 ## 0.16.0
 
 Virtual journeys by bike, indoors and outdoors. No saved record changes, and journeys on foot count exactly as before.

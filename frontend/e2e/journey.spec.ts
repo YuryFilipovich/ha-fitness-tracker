@@ -176,6 +176,21 @@ test('a journey by bike counts rides and no steps, next to one on foot', async (
   await expect(form).toContainText('What counts: Indoor cycling')
   const after = await (await request.get(`api/people/${odette.id}/exercises`)).json()
   expect(after.filter((x: { name: string }) => x.name === 'Indoor cycling')).toHaveLength(1)
+
+  // Adding one that is no longer marked as a ride marks it again.
+  const { id, hint } = after.find((x: { name: string }) => x.name === 'Indoor cycling')
+  await odette.send('put', `exercise-days/today/own-${id}`, { log: { sets: [20_000], total: null }, expected: { sets: [], total: null } })
+  await odette.send('post', 'journeys', { key: 'bike-odette', route: 'krakow-zakopane', kind: 'solo', ride: true, from: odette.date(0), people: [] })
+  await odette.send('put', `exercises/${id}`, { name: 'Indoor cycling', unit: 'kilometres', count_name: '', hint, ride: false, shown: true })
+  await page.reload()
+  await button(page, 'Odette').tap()
+  await open(page, 'Journey')
+  await expect(card).toContainText('0 km of 116 km')
+  await button(page, 'Add Indoor cycling').tap()
+  await expect(card).toContainText('What counts: Indoor cycling.')
+  await expect(card).toContainText('20 km of 116 km')
+  const again = await (await request.get(`api/people/${odette.id}/exercises`)).json()
+  expect(again.filter((x: { name: string }) => x.name.startsWith('Indoor cycling'))).toEqual([expect.objectContaining({ id, ride: true })])
 })
 
 test('a finished journey shows who walked how much, now and later', async ({ page, request }) => {

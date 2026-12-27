@@ -359,6 +359,19 @@ export function ranking(people: Walker[]): (Walker & { rank: number })[] {
   const list = people.filter((p) => p.status !== 'invited').toSorted(order)
   return list.map((p) => ({ ...p, rank: list.findIndex((q) => order(p, q) === 0) + 1 }))
 }
+
+/**
+ * How far each pin on the map turns, in degrees. Pins at the same place lean to the sides,
+ * so that each can be seen. The own pin is the first and stays upright, and the next one
+ * leans away from it, because towards it would hide it.
+ */
+export function lean(pins: { x: number; y: number }[]): { x: number; y: number; turn: number }[] {
+  return pins.map((p, i) => {
+    const beside = pins.slice(0, i).filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < 30).length
+    const away = p.x < pins[0].x ? -1 : 1
+    return { ...p, turn: beside ? (beside % 2 ? away : -away) * 38 * Math.ceil(beside / 2) : 0 }
+  })
+}
 export const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`
 
 export type Pass = { km: number; lat: number; lon: number }

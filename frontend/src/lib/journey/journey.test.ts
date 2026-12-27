@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { between, byShip, duration, facts, latitude, mercator, metresPerUnit, nearby, once, ordinal, percent, place, pieceAt, prompt, ranking, room, shares, stopPlace, unpack, unpackWay, wrap, type Journey, type Route } from './journey'
+import { between, byShip, duration, facts, latitude, lean, mercator, metresPerUnit, nearby, once, ordinal, percent, place, pieceAt, prompt, ranking, room, shares, stopPlace, unpack, unpackWay, wrap, type Journey, type Route } from './journey'
 
 test('the projection goes there and back', () => {
   for (const lat of [-40, 0, 38.7, 52.2, 60]) expect(latitude(mercator(lat))).toBeCloseTo(lat, 9)
@@ -113,4 +113,13 @@ test('only the last pieces of a map are kept', async () => {
   const load = once(async (key: string) => (asked.push(key), key), 2)
   for (const key of ['a', 'b', 'b', 'c', 'c', 'a']) expect(await load(key)).toBe(key)
   expect(asked).toEqual(['a', 'b', 'c', 'a'])
+})
+
+test('a pin close to the own one leans away from it', () => {
+  const own = { x: 100, y: 100 }
+  const turns = (...others: { x: number; y: number }[]) => lean([own, ...others]).map((p) => p.turn)
+  expect(turns({ x: 85, y: 110 })).toEqual([0, -38])
+  expect(turns({ x: 115, y: 110 })).toEqual([0, 38])
+  expect(turns({ x: 100, y: 100 }, { x: 100, y: 100 })).toEqual([0, 38, -38])
+  expect(turns({ x: 200, y: 100 })).toEqual([0, 0])
 })

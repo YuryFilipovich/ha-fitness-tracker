@@ -108,7 +108,7 @@
           ? 'Only the rides you log count, indoors and outdoors. Your steps do not move it.'
           : 'Counts what you walk and run each day. Rides do not move it.'}
       </p>
-      {#if ride}<Rides {person} />{/if}
+      {#if ride}<Rides {person} {onchange} />{/if}
     </div>
     <div class="who">
       {#if free.length > 1}

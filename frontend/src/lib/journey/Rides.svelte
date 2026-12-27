@@ -2,12 +2,15 @@
   import { api, explain } from '../api'
   import type { ListItem } from '../exercises/log'
   import type { Person } from '../people'
+  import type { Journeys } from './journey'
 
   /** Which exercises move a journey by bike, and a button for each that is not on Today yet. */
-  let { person, brief = false }: {
+  let { person, brief = false, onchange }: {
     person: Person
     /** Offers more exercises only as long as there is none. */
     brief?: boolean
+    /** Rides that were logged before count now too. */
+    onchange: (d: Journeys) => void
   } = $props()
 
   let list = $state.raw<ListItem[] | null>(null)
@@ -25,7 +28,8 @@
   }
   void load()
 
-  const rides = $derived(list?.filter((x) => x.ride && (x.unit === 'kilometres' || x.unit === 'metres')) ?? [])
+  const far = (x: ListItem) => x.unit === 'kilometres' || x.unit === 'metres'
+  const rides = $derived(list?.filter((x) => x.ride && far(x)) ?? [])
   const shown = $derived(rides.filter((x) => x.shown))
   const missing = $derived([
     ...rides.filter((x) => !x.shown).map((x) => ({ id: x.id, name: x.name })),
@@ -39,14 +43,24 @@
     busy = true
     problem = ''
     try {
-      // An exercise that is measured by time may have the name already, and it keeps its measure.
-      const taken = list!.some((y) => y.name.toLowerCase() === x.name.toLowerCase())
+      // The name may be taken. An exercise measured by distance only has to be marked as a ride.
+      // One that is measured by time keeps its measure, and the new one gets a longer name.
+      const longer = `${x.name}, distance`
+      const named = (name: string) => list!.find((y) => y.name.toLowerCase() === name.toLowerCase())
+      const there = [named(x.name), named(longer)].find((y) => y && far(y))
       list = x.id
         ? await api<ListItem[]>(`${path}/${x.id}/shown`, { method: 'PUT', body: { shown: true } })
-        : await api<ListItem[]>(path, {
-            method: 'POST',
-            body: { name: taken ? `${x.name}, distance` : x.name, unit: 'kilometres', count_name: '', hint: '', tag: 'cardio', ride: true, shown: true },
-          })
+        : there
+          ? await api<ListItem[]>(`${path}/${there.id}`, {
+              method: 'PUT',
+              body: { name: there.name, unit: there.unit, count_name: '', hint: there.hint, ride: true, shown: true },
+            })
+          : await api<ListItem[]>(path, {
+              method: 'POST',
+              body: { name: named(x.name) ? longer : x.name, unit: 'kilometres', count_name: '', hint: '', tag: 'cardio', ride: true, shown: true },
+            })
+      // It is saved already, so without an answer the next refresh shows it.
+      if (there) await api<Journeys>(`api/people/${person.id}/journeys`).then(onchange, () => {})
     } catch (err) {
       problem = `Not saved. ${explain(err)}`
     } finally {
