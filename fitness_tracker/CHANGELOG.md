@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.2
+
+- The list of sensors under **Settings > People** is readable in the Home Assistant app on Android. The phone could show it without a background, on top of the text behind it. The app now draws the list itself, and finds sensors by any words from their name.
+
 ## 0.16.1
 
 - "Add Indoor cycling" in a journey by bike no longer adds a second exercise when there is one with that name that did not count for journeys by bike. It makes that one count instead.

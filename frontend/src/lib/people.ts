@@ -27,6 +27,15 @@ export type Me = {
 
 export type Sensor = { entity_id: string; name: string; state: string; unit: string; distance: boolean; sleep: boolean }
 
+/** The sensors with every typed word somewhere in their name or entity id. */
+export function matching(sensors: Sensor[], typed: string): Sensor[] {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
+  return sensors.filter((s) => {
+    const text = `${s.entity_id} ${s.name}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+}
+
 const key = 'fitness-person'
 
 /** The person chosen on this device, used when Home Assistant sends no login. */

@@ -98,3 +98,43 @@ test('sensors with other names and units are explained and saved', async ({ page
   await page.getByRole('button', { name: 'Edit Bob' }).click()
   await expect(page.getByLabel('Distance sensor')).toHaveValue('sensor.example_miles')
 })
+
+test('the app draws the list of sensors itself, for touch and keyboard', async ({ page, context, baseURL }) => {
+  await logIn(context, baseURL!, 'user-2:Bob')
+  // What is left of a phone's screen above its keyboard.
+  await page.setViewportSize({ width: 390, height: 480 })
+  await page.goto('')
+  await openSettings(page, 'People')
+  await page.getByRole('button', { name: 'Edit Bob' }).click()
+  const [steps, sleep] = [page.getByLabel('Steps sensor'), page.getByLabel('Sleep sensor')]
+  const list = page.getByRole('listbox', { name: 'Sensors' })
+
+  // The Home Assistant app on Android shows the list of a <datalist> without a background.
+  await expect(page.locator('datalist')).toHaveCount(0)
+  await sleep.tap()
+  await sleep.fill('')
+  await sleep.pressSequentially('Sleep example')
+  await expect(list.getByRole('option')).toHaveCount(2)
+  const box = list.locator('..')
+  expect(await box.evaluate((e) => getComputedStyle(e).backgroundColor)).toMatch(/^rgb\(/)
+  // The whole list is in view, above the bar with the tabs.
+  const [listBox, bar] = [(await box.boundingBox())!, (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!]
+  expect(listBox.y).toBeGreaterThan(0)
+  expect(listBox.y + listBox.height).toBeLessThanOrEqual(bar.y)
+  await list.getByRole('option', { name: 'sensor.example_unsynced_sleep' }).tap()
+  await expect(sleep).toHaveValue('sensor.example_unsynced_sleep')
+  await expect(list).toBeHidden()
+
+  await steps.fill('example')
+  await steps.press('ArrowDown')
+  await steps.press('ArrowDown')
+  await expect(list.getByRole('option', { selected: true })).toContainText('sensor.example_distance')
+  await steps.press('ArrowUp')
+  // Enter takes the sensor and does not send the form yet.
+  await steps.press('Enter')
+  await expect(steps).toHaveValue('sensor.example_steps')
+  await steps.fill('example')
+  await steps.press('Escape')
+  await expect(list).toBeHidden()
+  await expect(steps).toHaveValue('example')
+})

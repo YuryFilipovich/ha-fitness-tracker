@@ -3,6 +3,7 @@
   import { api, explain } from './api'
   import { typedWhole } from './key'
   import type { Person, Sensor } from './people'
+  import SensorField from './SensorField.svelte'
 
   let {
     person,
@@ -88,25 +89,6 @@
   }
 </script>
 
-{#snippet sensorField(kind: Kind, label: string, id: string, value: string, set: (v: string) => void)}
-  {const said = $derived(check(kind, value))}
-  <div class="field">
-    <label for={id}>{label}</label>
-    <input
-      {id}
-      {value}
-      oninput={(e) => set(e.currentTarget.value.trim())}
-      list="{uid}-sensors"
-      placeholder="sensor."
-      autocapitalize="none"
-      autocomplete="off"
-      autocorrect="off"
-      spellcheck="false"
-    />
-    {#if said.text}<small class={said.bad ? 'error' : 'muted'}>{said.text}</small>{/if}
-  </div>
-{/snippet}
-
 <form data-part="person" class="card" onsubmit={save}>
   <h2>{person ? `Edit ${person.name}` : 'Add a person'}</h2>
 
@@ -126,14 +108,9 @@
     <input id="{uid}-goal" bind:value={goal} inputmode="numeric" autocomplete="off" placeholder="No goal" />
   </div>
 
-  {@render sensorField('steps', 'Steps sensor', `${uid}-steps`, stepSensor, (v) => (stepSensor = v))}
-  {@render sensorField('distance', 'Distance sensor', `${uid}-distance`, distanceSensor, (v) => (distanceSensor = v))}
-  {@render sensorField('sleep', 'Sleep sensor (leave empty without a watch or band)', `${uid}-sleep`, sleepSensor, (v) => (sleepSensor = v))}
-  <datalist id="{uid}-sensors">
-    {#each sensors as s (s.entity_id)}
-      <option value={s.entity_id}>{s.name}</option>
-    {/each}
-  </datalist>
+  <SensorField label="Steps sensor" value={stepSensor} {sensors} note={check('steps', stepSensor)} onchange={(v) => (stepSensor = v)} />
+  <SensorField label="Distance sensor" value={distanceSensor} {sensors} note={check('distance', distanceSensor)} onchange={(v) => (distanceSensor = v)} />
+  <SensorField label="Sleep sensor (leave empty without a watch or band)" value={sleepSensor} {sensors} note={check('sleep', sleepSensor)} onchange={(v) => (sleepSensor = v)} />
   <small class="muted">
     {sensorNote || 'Sensors are optional. They usually come from the Home Assistant app on the phone. Steps and distance must count from midnight, not from the last restart of the phone. On an iPhone, choose “Health Steps”: “Steps” counts only what the phone itself measured.'}
   </small>
