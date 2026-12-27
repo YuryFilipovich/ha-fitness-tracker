@@ -4,7 +4,7 @@
   import { distance } from '../units.svelte'
   import { between, crossings, latitude, loadArea, loadPiece, mercator, metresPerUnit, pieceAt, nearSide, place, stopPlace, stretch, type Base, type Label, type Piece, type Route, type Way } from './journey'
 
-  let { route, way, metres, today, from, colour, shared, rivals = [], preview = false, picked = $bindable() }: {
+  let { route, way, metres, today, from, colour, shared, ride = false, rivals = [], preview = false, picked = $bindable() }: {
     route: Route
     way: Way
     metres: number
@@ -14,6 +14,7 @@
     from: number
     colour: string
     shared: boolean
+    ride?: boolean
     /** The others in a race. */
     rivals?: { id: number; name: string; colour: string; metres: number }[]
     /** Only the route, before anyone walks it. */
@@ -563,7 +564,7 @@
   {#if !preview}
   <div class="marker" style:transform="translate({marker.x}px, {marker.y}px)" style:--c={colour} aria-hidden="true">
     {@render pin()}
-    <span><Icon name={shared ? 'together' : 'steps'} size={18} /></span>
+    <span><Icon name={shared ? 'together' : ride ? 'bike' : 'steps'} size={18} /></span>
   </div>
   {/if}
 

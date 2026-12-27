@@ -12,9 +12,11 @@
   import JourneyMap from './JourneyMap.svelte'
 
   /** Makes a route, or changes one. A route is saved as soon as its way is known. */
-  let { person, data, route: given = null, onchange, onclose }: {
+  let { person, data, ride = false, route: given = null, onchange, onclose }: {
     person: Person
     data: Journeys
+    /** For a journey by bike. */
+    ride?: boolean
     route?: Route | null
     onchange: (d: Journeys) => void
     /** With the route to use next, or null. */
@@ -26,6 +28,7 @@
   const end = (title: string): End => ({ title, text: '', found: null, chosen: null, error: '' })
 
   const uid = $props.id()
+  const usual = $derived(ride ? data.usual_ride : data.usual)
   let id = $state(untrack(() => given?.id ?? ''))
   const route = $derived(data.routes.find((r) => r.id === id))
   const base = $derived(`api/people/${person.id}/`)
@@ -69,7 +72,7 @@
       const next =
         how === 'file'
           ? await api<Journeys>(`${base}journey-files?${query}`, { method: 'POST', body: file })
-          : await api<Journeys>(`${base}journey-routes`, { method: 'POST', body: { key, start: ends[0].chosen, end: ends[1].chosen } })
+          : await api<Journeys>(`${base}journey-routes`, { method: 'POST', body: { key, start: ends[0].chosen, end: ends[1].chosen, ride } })
       onchange(next)
       open(next.routes.find((r) => r.mine && !old.has(r.id)))
     } catch (err) {
@@ -108,7 +111,7 @@
     try {
       way = await loadWay(wayPath(r.id, person.id))
       along = (await ask(r.id, '')).along
-      question = prompt(r.stops[0].name, r.stops.at(-1)!.name, r.length, along)
+      question = prompt(r.stops[0].name, r.stops.at(-1)!.name, r.length, along, ride)
     } catch (err) {
       problem = explain(err)
     }
@@ -122,9 +125,9 @@
 
   /** The question follows the names of the start and the end, unless it was changed by hand. */
   function rename(index: number, value: string) {
-    const was = prompt(stops[0].name, stops.at(-1)!.name, route!.length, along)
+    const was = prompt(stops[0].name, stops.at(-1)!.name, route!.length, along, ride)
     stops[index].name = value
-    if (question === was) question = prompt(stops[0].name, stops.at(-1)!.name, route!.length, along)
+    if (question === was) question = prompt(stops[0].name, stops.at(-1)!.name, route!.length, along, ride)
   }
 
   async function copy() {
@@ -264,7 +267,7 @@
       {#if problem}<p class="error" role="alert">{problem}</p>{/if}
       <div class="foot">
         <button type="button" class="btn primary" disabled={!!busy || !ends[0].chosen || !ends[1].chosen} onclick={make}>
-          {busy === 'way' ? 'Finding the way… Long ones take a minute' : 'Find the way on foot'}
+          {busy === 'way' ? 'Finding the way… Long ones take a minute' : ride ? 'Find the way by bike' : 'Find the way on foot'}
         </button>
         <button type="button" class="btn" onclick={() => onclose(null)}>Back</button>
       </div>
@@ -294,7 +297,7 @@
   <form onsubmit={save} {@attach top}>
     <p>
       <span class="figure">{distance(route.length, 0)}</span>
-      {#if data.usual >= 100}<span class="muted">about {duration(Math.ceil(route.length / data.usual))} at your usual pace</span>{/if}
+      {#if usual >= 100}<span class="muted">about {duration(Math.ceil(route.length / usual))} at your usual pace</span>{/if}
     </p>
     <div class="route">
       <div class="steps">

@@ -10,6 +10,7 @@
   import { plural, shortDate } from '../progress'
   import { distance } from '../units.svelte'
   import { duration, type Journey, type Journeys, type Route } from './journey'
+  import Rides from './Rides.svelte'
   import RouteForm from './RouteForm.svelte'
   import Shape from './Shape.svelte'
 
@@ -17,8 +18,8 @@
     person: Person
     data: Journeys
     routes: Route[]
-    /** The kinds of which there is no unfinished journey. */
-    can: Journey['kind'][]
+    /** The kinds of which there is no unfinished journey, on foot and by bike. */
+    can: Pick<Journey, 'kind' | 'ride'>[]
     onsaved: (d: Journeys) => void
     /** The routes changed, and the form stays open. */
     onchange: (d: Journeys) => void
@@ -27,12 +28,17 @@
 
   const key = newKey()
   const others = untrack(() => data.members.filter((m) => m.id !== person.id))
-  const kinds = {
-    solo: { name: 'Alone', about: 'Your own distance counts' },
-    household: { name: 'Together', about: 'Everyone’s distance is added up' },
-    race: { name: 'Race', about: 'Each walks the whole way. Who arrives first?' },
-  }
-  let kind = $state<Journey['kind']>(untrack(() => can[0]))
+  let ride = $state(untrack(() => can[0].ride))
+  let kind = $state<Journey['kind']>(untrack(() => can[0].kind))
+  const kinds = $derived({
+    solo: { name: 'Alone', about: ride ? 'Your own rides count' : 'Your own distance counts' },
+    household: { name: 'Together', about: ride ? 'Everyone’s rides are added up' : 'Everyone’s distance is added up' },
+    race: { name: 'Race', about: `Each ${ride ? 'rides' : 'walks'} the whole way. Who arrives first?` },
+  })
+  /** The kinds that are free on foot, or by bike. */
+  const free = $derived(can.filter((c) => c.ride === ride).map((c) => c.kind))
+  const bothWays = $derived(can.some((c) => c.ride) && can.some((c) => !c.ride))
+  const usual = $derived(ride ? data.usual_ride : data.usual)
   let route = $state('')
   let from = $state(untrack(() => data.today))
   let invited = $state(others.map((m) => m.id))
@@ -55,7 +61,7 @@
       onsaved(
         await api<Journeys>(`api/people/${person.id}/journeys`, {
           method: 'POST',
-          body: { key, route, kind, from, people: kind !== 'solo' ? $state.snapshot(invited) : [] },
+          body: { key, route, kind, ride, from, people: kind !== 'solo' ? $state.snapshot(invited) : [] },
         }),
       )
     } catch (err) {
@@ -71,6 +77,7 @@
     <RouteForm
       {person}
       {data}
+      {ride}
       route={making.route}
       {onchange}
       onclose={(r) => {
@@ -82,10 +89,32 @@
   {/if}
   <form onsubmit={save} hidden={!!making}>
     <div class="who">
-      {#if can.length > 1}
+      {#if bothWays}
         <Choice
-          label="Who walks"
-          options={can.map((id) => ({ id, name: kinds[id].name }))}
+          label="On foot or by bike"
+          options={[{ id: 'foot', name: 'Walking' }, { id: 'bike', name: 'Cycling' }]}
+          chosen={ride ? 'bike' : 'foot'}
+          onchoose={(by) => {
+            ride = by === 'bike'
+            if (!free.includes(kind)) kind = free[0]
+            if (kind !== 'solo' && from < data.today) from = data.today
+          }}
+        />
+      {:else}
+        <p><strong>{ride ? 'Cycling' : 'Walking'}</strong></p>
+      {/if}
+      <p class="muted">
+        {ride
+          ? 'Only the rides you log count, indoors and outdoors. Your steps do not move it.'
+          : 'Counts what you walk and run each day. Rides do not move it.'}
+      </p>
+      {#if ride}<Rides {person} />{/if}
+    </div>
+    <div class="who">
+      {#if free.length > 1}
+        <Choice
+          label={ride ? 'Who rides' : 'Who walks'}
+          options={free.map((id) => ({ id, name: kinds[id].name }))}
           chosen={kind}
           onchoose={(k) => {
             kind = k
@@ -93,7 +122,7 @@
           }}
         />
       {/if}
-      <p class="muted">{#if can.length === 1}<strong>{kinds[kind].name}:</strong>{/if} {kinds[kind].about}</p>
+      <p class="muted">{#if free.length === 1}<strong>{kinds[kind].name}:</strong>{/if} {kinds[kind].about}</p>
     </div>
 
     <fieldset class="routes">
@@ -108,7 +137,7 @@
               <span>
                 <strong>{r.name}</strong>
                 <small class="muted">
-                  {distance(r.length, 0)}{kind !== 'household' && data.usual >= 100 ? ` · about ${duration(Math.ceil(r.length / data.usual))}` : ''}
+                  {distance(r.length, 0)}{kind !== 'household' && usual >= 100 ? ` · about ${duration(Math.ceil(r.length / usual))}` : ''}
                 </small>
               </span>
             </label>
@@ -138,7 +167,7 @@
     <label class="day">
       <span>First day</span>
       <input type="date" required min={kind !== 'solo' ? data.today : '2000-01-01'} max={addDays(data.today, 366)} bind:value={from} />
-      {#if kind === 'solo'}<small class="muted">An earlier day counts what you have already walked since then.</small>{/if}
+      {#if kind === 'solo'}<small class="muted">An earlier day counts what you have already {ride ? 'cycled' : 'walked'} since then.</small>{/if}
     </label>
 
     <div class="foot">

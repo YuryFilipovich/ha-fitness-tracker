@@ -33,7 +33,7 @@
         {#if j.finished}
           <span>Finished in {plural(daysBetween(j.from, j.finished) + 1, 'day')}</span>
         {:else}
-          <span>{distance(j.metres)} done, {percent(j.metres, route.length)}%</span>
+          <span>{distance(j.metres)} {j.ride ? 'by bike' : 'done'}, {percent(j.metres, route.length)}%</span>
         {/if}
         {#if rank(j)}<span>{rank(j)}</span>{/if}
         <small class="muted">

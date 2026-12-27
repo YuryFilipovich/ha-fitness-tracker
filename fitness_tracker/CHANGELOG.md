@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0
+
+Virtual journeys by bike, indoors and outdoors. No saved record changes, and journeys on foot count exactly as before.
+
+- When you start a journey, choose **Walking** or **Cycling**. A journey by bike counts only the rides you log, a journey on foot only what you walk and run. You can have both at the same time.
+- Alone, together or as a race, on every prepared route and on your own ones. The search for an own route finds a way by bike.
+- **Add Indoor cycling** and **Add Outdoor cycling** put the exercises on Today with one tap. Rides are typed in by distance.
+- Do you already log cycling by distance? An exercise whose name begins a word with cycl, bik or spinning counts at once. For any other name, edit it under **Settings > Exercises** and turn on **Counts for journeys by bike**.
+- Stamps, postcards and the summary at the end say that you came by bike.
+
 ## 0.15.1
 
 Only for Home Assistant in Docker. Nothing changes on Home Assistant Operating System.

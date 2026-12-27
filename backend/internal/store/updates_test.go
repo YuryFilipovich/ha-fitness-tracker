@@ -35,6 +35,7 @@ var released = map[string]string{
 	"0060_island.sql":            "a48605281322023c",
 	"0070_treasures.sql":         "150635bc4784e3ca",
 	"0090_exercise_tags.sql":     "863cecb0755e7498",
+	"0100_cycling.sql":          "0e5f0674c0f86460",
 }
 
 func TestReleasedMigrationsStayAsTheyWere(t *testing.T) {

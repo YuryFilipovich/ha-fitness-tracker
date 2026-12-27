@@ -206,8 +206,17 @@ func TestExercisesGetAType(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := db.Exec(`INSERT INTO exercises (id, slug, name, unit, position) VALUES (90, 'a', 'E-bike', 'metres', 90),
+		(91, 'b', 'Indoor cycling', 'kilometres', 91), (92, 'c', 'Cycling class', 'seconds', 92), (93, 'd', 'Motorbike', 'kilometres', 93)`); err != nil {
+		t.Fatal(err)
+	}
 	if err := migrate(db, all); err != nil {
 		t.Fatal(err)
+	}
+	// Of these, only those that are cycled for a distance count for journeys by bike.
+	var ridden string
+	if err := db.QueryRow(`SELECT group_concat(name) FROM exercises WHERE ride`).Scan(&ridden); err != nil || ridden != "Cycling,E-bike,Indoor cycling" {
+		t.Errorf("rides are %q, %v", ridden, err)
 	}
 	for i, x := range own {
 		var tag string

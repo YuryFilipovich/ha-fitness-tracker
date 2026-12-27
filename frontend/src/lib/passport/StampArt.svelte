@@ -5,7 +5,7 @@
   import { random } from './scenes'
 
   /** The print of a rubber stamp. Shape, ink and wear follow from the name, so a stamp always looks the same. */
-  let { stamp: s, number = 0 }: { stamp: Stamp; number?: number } = $props()
+  let { stamp: s, number = 0, by }: { stamp: Stamp; number?: number; by: 'on foot' | 'by bike' } = $props()
 
   const inks = ['#1f4f91', '#a8272f', '#1c6a4c', '#5c3987', '#95480f', '#25506b']
   const id = $props.id()
@@ -36,7 +36,7 @@
   const wide = $derived({ box: 156, ticket: 120, hexagon: 146, shield: 132 }[look.shape] ?? 134)
   const name = $derived(lines(s.name.toUpperCase(), 17))
   const size = $derived(Math.min(name.length > 1 ? 20 : 27, wide / (Math.max(4, ...name.map((n) => [...n].length)) * 0.74)))
-  const far = $derived(s.kind === 'start' ? 'ON FOOT' : distance(s.at, 0).toUpperCase())
+  const far = $derived(s.kind === 'start' ? by.toUpperCase() : distance(s.at, 0).toUpperCase())
 </script>
 
 <svg viewBox="0 0 200 200" aria-hidden="true" style:color={look.ink} style:rotate="{look.turn}deg">

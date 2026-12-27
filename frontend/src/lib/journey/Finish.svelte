@@ -29,7 +29,7 @@
     if (j.kind === 'solo') return []
     const list = j.people.filter((p) => p.status !== 'invited').toSorted((a, b) => b.metres - a.metres)
     const parts = shares([...list.map((p) => p.metres), j.others])
-    const all = list.map((p, i) => row(p.person_id, p.metres, parts[i], `Walked on ${plural(p.days, 'day')}${p.status === 'left' ? ', then left' : ''}`))
+    const all = list.map((p, i) => row(p.person_id, p.metres, parts[i], `${j.ride ? 'Cycled' : 'Walked'} on ${plural(p.days, 'day')}${p.status === 'left' ? ', then left' : ''}`))
     if (j.others) all.push({ id: 0, name: 'People who no longer take part', colour: 'var(--muted)', metres: j.others, share: parts.at(-1)!, note: '' })
     return all
   })
@@ -44,14 +44,14 @@
     <span class="medal"><Icon name="flag" size={30} /></span>
     <div>
       <h2>{title}</h2>
-      <p><strong>{route.name}</strong>, {distance(route.length, 0)} in <strong>{plural(days, 'day')}</strong></p>
+      <p><strong>{route.name}</strong>, {distance(route.length, 0)}{j.ride ? ' by bike' : ''} in <strong>{plural(days, 'day')}</strong></p>
       <p class="muted">Started on {longDate(j.from)}. Arrived on {longDate(j.finished!)}.</p>
     </div>
   </header>
 
   {#if rows.length}
     <div class="who">
-      <h3>{j.kind === 'race' ? 'The race' : 'Who walked how much'}</h3>
+      <h3>{j.kind === 'race' ? 'The race' : j.ride ? 'Who cycled how much' : 'Who walked how much'}</h3>
       {#if j.kind === 'household'}
         <div class="parts" aria-hidden="true">
           {#each rows as r (r.id)}<span style:flex-grow={r.metres} style:background={r.colour}></span>{/each}

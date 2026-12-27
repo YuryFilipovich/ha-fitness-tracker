@@ -21,6 +21,8 @@ export type Journey = {
   id: number
   route: string
   kind: 'solo' | 'household' | 'race'
+  /** By bike: only logged rides count. Otherwise only what people walk. */
+  ride: boolean
   from: string
   state: 'upcoming' | 'walking' | 'finished'
   status: 'invited' | 'walking' | 'left'
@@ -51,6 +53,8 @@ export type Journeys = {
   may_change: boolean
   step: { mm: number; source: 'typed' | 'measured' | 'assumed' | ''; used: boolean }
   usual: number
+  /** The same for rides. */
+  usual_ride: number
   members: { id: number; name: string; colour: string }[]
   journeys: Journey[]
   /** Made by people themselves. */
@@ -359,9 +363,9 @@ export const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n
 
 export type Pass = { km: number; lat: number; lon: number }
 /** The question for a language model. It names places by where they are, because it knows that better than distances along a way. */
-export function prompt(start: string, end: string, length: number, along: Pass[]): string {
+export function prompt(start: string, end: string, length: number, along: Pass[], ride = false): string {
   const count = Math.min(25, Math.max(4, Math.round(length / 40_000)))
-  return `I am walking a virtual journey on foot from ${start} to ${end}. The route is ${Math.round(length / 1000)} km long and passes these points (kilometres from the start: latitude, longitude):
+  return `I am ${ride ? 'cycling a virtual journey' : 'walking a virtual journey on foot'} from ${start} to ${end}. The route is ${Math.round(length / 1000)} km long and passes these points (kilometres from the start: latitude, longitude):
 ${along.map((p) => `${p.km} km: ${p.lat}, ${p.lon}`).join('\n')}
 
 Suggest about ${count} milestones for me, in the order I reach them. They can be towns, sights or natural places. Each one must lie on this route or at most a few kilometres from it, and they should be spread evenly. Leave out the start and the end.
@@ -392,7 +396,7 @@ export function facts(j: Journey, route: Route, nameOf: (id: number) => string):
   const days = daysBetween(j.from, j.finished!) + 1
   const list: Fact[] = [
     { label: 'On average', value: `${distance(route.length / days)} a day`, note: j.kind === 'household' ? 'together' : '' },
-    { label: 'Days with a walk', value: `${j.days} of ${days}`, note: '' },
+    { label: j.ride ? 'Days with a ride' : 'Days with a walk', value: `${j.days} of ${days}`, note: '' },
     { label: j.kind === 'household' ? 'Best day together' : 'Longest day', value: distance(j.best), note: shortDate(j.best_day) },
   ]
   if (j.kind === 'household') {
@@ -402,7 +406,7 @@ export function facts(j: Journey, route: Route, nameOf: (id: number) => string):
       list.push({ label: 'Longest day of one person', value: distance(top.best), note: `${nameOf(top.person_id)}, ${shortDate(top.best_day)}` })
       const most = walked.toSorted((a, b) => b.most - a.most)
       if (most[0].most > most[1].most)
-        list.push({ label: 'Walked more than anyone', value: `${nameOf(most[0].person_id)}, on ${plural(most[0].most, 'day')}`, note: most.slice(1).filter((p) => p.most).map((p) => `${nameOf(p.person_id)} ${p.most}`).join(', ') })
+        list.push({ label: j.ride ? 'Cycled more than anyone' : 'Walked more than anyone', value: `${nameOf(most[0].person_id)}, on ${plural(most[0].most, 'day')}`, note: most.slice(1).filter((p) => p.most).map((p) => `${nameOf(p.person_id)} ${p.most}`).join(', ') })
     }
   }
   // The stretch between two milestones that took the most days.
@@ -416,7 +420,7 @@ export function facts(j: Journey, route: Route, nameOf: (id: number) => string):
     if (slow.days > 1) list.push({ label: 'Slowest stretch', value: plural(slow.days, 'day'), note: `${slow.from} to ${slow.to}` })
   }
   const marathons = Math.floor(route.length / 42_195)
-  if (marathons) list.push({ label: 'As far as', value: plural(marathons, 'marathon'), note: '' })
+  if (marathons && !j.ride) list.push({ label: 'As far as', value: plural(marathons, 'marathon'), note: '' })
   return list
 }
 

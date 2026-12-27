@@ -124,6 +124,60 @@ test('a journey together counts each person from the day they join', async ({ pa
   await expect(page.getByRole('region', { name: 'Warsaw to Kraków' })).toContainText('40 km of 349 km')
 })
 
+test('a journey by bike counts rides and no steps, next to one on foot', async ({ page, request }) => {
+  const quentin = await person(request, 'Quentin')
+  const odette = await person(request, 'Odette')
+  await quentin.send('put', 'journeys', { on: true, step_mm: 700 })
+  await odette.send('put', 'journeys', { on: true, step_mm: 700 })
+  await quentin.walk(1, 10_000, 9)
+  await quentin.send('post', 'journeys', { key: 'bike-foot', route: 'krakow-zakopane', kind: 'solo', from: quentin.date(1), people: [] })
+  await openAs(page, quentin.id)
+  await open(page, 'Journey')
+  const card = page.getByRole('region', { name: 'Kraków to Zakopane' })
+  await expect(card).toContainText('9 km of 116 km')
+
+  // Alone on foot is taken, so what is left is by bike.
+  await button(page, 'New journey').tap()
+  const form = page.getByRole('dialog')
+  const by = form.getByRole('group', { name: 'On foot or by bike' })
+  if (await by.isVisible()) await by.getByRole('button', { name: 'Cycling' }).tap()
+  await expect(form).toContainText('Your steps do not move it')
+  await form.getByRole('button', { name: 'Add Indoor cycling' }).tap()
+  await expect(form).toContainText('What counts: Indoor cycling')
+  await form.getByText('Kraków to Zakopane').tap()
+  await form.getByLabel('First day').fill(quentin.date(1))
+  await form.getByRole('button', { name: /^Start/ }).tap()
+  await expect(card).toContainText('By bike')
+  await expect(card).toContainText('0 km of 116 km')
+
+  // A ride on Today moves the journey by bike, and only that one.
+  await open(page, 'Today')
+  await expect(page.getByText('Indoor cycling')).toBeVisible()
+  const list = await (await request.get(`api/people/${quentin.id}/exercises`)).json()
+  const slug = `own-${list.find((x: { name: string }) => x.name === 'Indoor cycling').id}`
+  await quentin.send('put', `exercise-days/today/${slug}`, { log: { sets: [20_000, 15_000], total: null }, expected: { sets: [], total: null } })
+  await page.reload()
+  const cards = page.locator('[data-part="journey-card"]')
+  await expect(cards.filter({ hasText: '35 km by bike' })).toBeVisible()
+  await expect(cards.filter({ hasText: '9 km done' })).toBeVisible()
+  await open(page, 'Journey')
+  await page.getByRole('group', { name: 'Journey', exact: true }).getByRole('button', { name: /by bike/ }).tap()
+  await expect(card).toContainText('35 km of 116 km')
+  await expect(page.locator('canvas')).toHaveAttribute('data-metres', '35000')
+  await button(page, 'Passport').or(page.getByRole('button', { name: /^Passport/ })).first().tap()
+  await expect(page.locator('main')).toContainText('by bike')
+
+  // Someone else in the home finds the same exercise instead of adding a second one.
+  await button(page, 'Odette').tap()
+  await open(page, 'Journey')
+  await button(page, 'Choose a route').tap()
+  await form.getByRole('button', { name: 'Cycling', exact: true }).tap()
+  await form.getByRole('button', { name: 'Add Indoor cycling' }).tap()
+  await expect(form).toContainText('What counts: Indoor cycling')
+  const after = await (await request.get(`api/people/${odette.id}/exercises`)).json()
+  expect(after.filter((x: { name: string }) => x.name === 'Indoor cycling')).toHaveLength(1)
+})
+
 test('a finished journey shows who walked how much, now and later', async ({ page, request }) => {
   const ada = await person(request, 'Ada', true)
   const bo = await person(request, 'Bo', true)

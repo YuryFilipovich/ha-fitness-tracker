@@ -119,12 +119,17 @@ export function suggestTag(name: string, { unit, count_name }: Measure): Tag {
   return cardio.test(text) || unit === 'metres' || unit === 'kilometres' || (unit === 'reps' && count_name.trim()) ? 'cardio' : 'strength'
 }
 
+/** Whether a new exercise is probably cycling. The migration 0100 did the same for those that were already there. */
+export const suggestRide = (name: string) => / (cycl|bik|spinning)/.test(` ${name.toLowerCase().replaceAll('-', ' ')}`)
+
 /** An exercise in the list that a person chooses from. */
 export interface ListItem extends Measure {
   id: number
   name: string
   hint: string
   tag: Tag
+  /** Its distances count for journeys by bike. */
+  ride: boolean
   shown: boolean
   /** Someone has records of it. */
   used: boolean

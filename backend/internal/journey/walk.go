@@ -1,4 +1,4 @@
-// Package journey moves people along real routes by the distance they walk.
+// Package journey moves people along real routes by the distance they walk or cycle.
 package journey
 
 import (
@@ -144,6 +144,38 @@ func walked(ctx context.Context, db *sql.DB, person int64, step steps, from, to 
 		}
 	}
 	return days, rows.Err()
+}
+
+// ridden returns the metres that someone logged for rides on each day from one date to
+// another. Neither steps nor the distance sensor say anything about them.
+func ridden(ctx context.Context, db *sql.DB, person int64, from, to string) (map[string]float64, error) {
+	rows, err := db.QueryContext(ctx, `SELECT date, SUM(amount) FROM exercise_entries
+		WHERE person_id = ? AND date BETWEEN ? AND ? AND exercise_id IN (`+rides+`) GROUP BY date`, person, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	days := map[string]float64{}
+	for rows.Next() {
+		var date string
+		var metres float64
+		if err := rows.Scan(&date, &metres); err != nil {
+			return nil, err
+		}
+		days[date] = metres
+	}
+	return days, rows.Err()
+}
+
+// rides are the exercises that count for journeys by bike.
+const rides = `SELECT id FROM exercises WHERE ride AND unit IN ('metres', 'kilometres')`
+
+// firstRide is the first day on which someone logged a ride, or empty.
+func firstRide(ctx context.Context, db *sql.DB, person int64) (string, error) {
+	var first string
+	err := db.QueryRowContext(ctx, `SELECT ifnull((SELECT date FROM exercise_entries
+		WHERE person_id = ? AND exercise_id IN (`+rides+`) ORDER BY date LIMIT 1), '')`, person).Scan(&first)
+	return first, err
 }
 
 // span is a time in which someone takes part. An empty To has no end.

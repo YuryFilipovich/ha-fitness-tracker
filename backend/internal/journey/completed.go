@@ -37,29 +37,34 @@ func CompletedBy(ctx context.Context, db *sql.DB, person int64, mine bool, today
 	if err != nil {
 		return nil, err
 	}
-	since := map[int64]string{}
+	since := map[bool]map[int64]string{false: {}, true: {}} // by bike or not
 	for _, j := range journeys {
 		if j.Kind == "race" {
 			spans[j.ID] = slices.DeleteFunc(spans[j.ID], func(s span) bool { return s.Person != person })
 		}
 		for _, s := range spans[j.ID] {
-			if old, ok := since[s.Person]; !ok || s.From < old {
-				since[s.Person] = s.From
+			if old, ok := since[j.Ride][s.Person]; !ok || s.From < old {
+				since[j.Ride][s.Person] = s.From
 			}
 		}
 	}
-	days := map[int64]map[string]float64{}
-	for id, first := range since {
+	days := map[bool]map[int64]map[string]float64{false: {}, true: {}}
+	for id, first := range since[true] {
+		if days[true][id], err = ridden(ctx, db, id, first, today); err != nil {
+			return nil, err
+		}
+	}
+	for id, first := range since[false] {
 		step, err := stepsOf(ctx, db, id, today)
 		if err != nil {
 			return nil, err
 		}
-		if days[id], err = walked(ctx, db, id, step, first, today); err != nil {
+		if days[false][id], err = walked(ctx, db, id, step, first, today); err != nil {
 			return nil, err
 		}
 	}
 	for _, j := range journeys {
-		if date := follow(routes[j.Route], today, spans[j.ID], days).Finished; date >= from && date <= to {
+		if date := follow(routes[j.Route], today, spans[j.ID], days[j.Ride]).Finished; date >= from && date <= to {
 			list = append(list, Completed{date, routes[j.Route].Name})
 		}
 	}

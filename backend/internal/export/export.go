@@ -42,7 +42,8 @@ var files = []struct{ name, query string }{
 		CASE WHEN x.unit = 'weight' THEN g.target / 1000.0 ELSE g.target END AS target
 		FROM weekly_goals g JOIN exercises x ON x.id = g.exercise_id WHERE g.person_id = ? ORDER BY x.position, x.id`},
 	{"journeys.csv", `SELECT ifnull(r.name, j.route) AS route,
-		       CASE WHEN j.race THEN 'race' WHEN j.kind = 'solo' THEN 'alone' ELSE 'together' END AS kind, w.first_day, w.last_day
+		       CASE WHEN j.race THEN 'race' WHEN j.kind = 'solo' THEN 'alone' ELSE 'together' END AS kind,
+		       CASE WHEN j.ride THEN 'bike' ELSE 'foot' END AS "by", w.first_day, w.last_day
 		FROM journey_walks w JOIN journeys j ON j.id = w.journey_id
 		  LEFT JOIN journey_routes r ON 'own-' || r.id = j.route WHERE w.person_id = ? ORDER BY w.first_day, j.id`},
 	{"treasures.csv", `SELECT week, date, find FROM island_treasures WHERE person_id = ? ORDER BY week`},

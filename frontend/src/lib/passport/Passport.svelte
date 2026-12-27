@@ -110,7 +110,7 @@
       {#each books as b (b.j.id)}
         <button type="button" aria-pressed={b === book} onclick={() => ((chosen = b.j.id), (picked = ''))}>
           <strong>{b.route.name}</strong>
-          <small>{b.got.length === b.all.length ? 'Complete' : `${b.got.length} of ${plural(b.all.length, 'stamp')}`}{unseen.get(b.j.id) ? `, ${unseen.get(b.j.id)} new` : ''}</small>
+          <small>{b.j.ride ? 'By bike · ' : ''}{b.got.length === b.all.length ? 'Complete' : `${b.got.length} of ${plural(b.all.length, 'stamp')}`}{unseen.get(b.j.id) ? `, ${unseen.get(b.j.id)} new` : ''}</small>
         </button>
       {/each}
     </div>
@@ -156,7 +156,7 @@
                 aria-pressed={s === open}
                 onclick={() => pick(s)}
               >
-                <StampArt stamp={s} number={numberOf(s)} />
+                <StampArt stamp={s} by={book.j.ride ? 'by bike' : 'on foot'} number={numberOf(s)} />
                 <span class="spoken">{s.name}, {longDate(s.date!)}</span>
               </button>
             </li>

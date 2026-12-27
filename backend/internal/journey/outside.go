@@ -140,8 +140,17 @@ func (s *Services) search(ctx context.Context, text string) ([]Place, error) {
 	return list, nil
 }
 
-// route finds the way on foot. Parts by ferry end one leg and begin the next.
-func (s *Services) route(ctx context.Context, from, to point) ([][]point, error) {
+// ways is the server for people on foot or on a bike. The public one keeps them apart by
+// the end of the address. Any other server is used as it is.
+func (s *Services) ways(ride bool) string {
+	if base, ok := strings.CutSuffix(s.Routes, "/routed-foot"); ok && ride {
+		return base + "/routed-bike"
+	}
+	return s.Routes
+}
+
+// route finds the way on foot or by bike. Parts by ferry end one leg and begin the next.
+func (s *Services) route(ctx context.Context, from, to point, ride bool) ([][]point, error) {
 	var got struct {
 		Code   string `json:"code"`
 		Routes []struct {
@@ -156,13 +165,17 @@ func (s *Services) route(ctx context.Context, from, to point) ([][]point, error)
 			Location [2]float64 `json:"location"`
 		} `json:"waypoints"`
 	}
-	address := fmt.Sprintf("%s/route/v1/foot/%.5f,%.5f;%.5f,%.5f?overview=false&steps=true&geometries=polyline6",
-		s.Routes, from.Lon, from.Lat, to.Lon, to.Lat)
+	profile, by := "foot", "on foot"
+	if ride {
+		profile, by = "bike", "by bike"
+	}
+	address := fmt.Sprintf("%s/route/v1/%s/%.5f,%.5f;%.5f,%.5f?overview=false&steps=true&geometries=polyline6",
+		s.ways(ride), profile, from.Lon, from.Lat, to.Lon, to.Lat)
 	if err := s.get(ctx, address, &got); err != nil {
 		return nil, err
 	}
 	if got.Code == "NoRoute" || got.Code == "NoSegment" || got.Code == "Ok" && len(got.Routes) == 0 {
-		return nil, refusal("There is no way on foot between these two places.")
+		return nil, refusal("There is no way " + by + " between these two places.")
 	}
 	if got.Code != "Ok" {
 		log.Printf("route search: the server answered %q", got.Code)
@@ -171,7 +184,7 @@ func (s *Services) route(ctx context.Context, from, to point) ([][]point, error)
 	// The server starts at the nearest road it knows, however far that is.
 	for i, p := range []point{from, to} {
 		if i < len(got.Waypoints) && metresBetween(p, point{got.Waypoints[i].Location[1], got.Waypoints[i].Location[0]}) > 20_000 {
-			return nil, refusal("There is no way on foot between these two places, or no road near one of them.")
+			return nil, refusal("There is no way " + by + " between these two places, or no road near one of them.")
 		}
 	}
 	var legs [][]point

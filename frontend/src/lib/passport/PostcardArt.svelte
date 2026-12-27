@@ -5,7 +5,7 @@
   import { paint } from './scenes'
 
   /** The front of a postcard. It is also what is saved as a picture, so everything is in the SVG. */
-  let { stamp: s, route }: { stamp: Stamp; route: string } = $props()
+  let { stamp: s, route, by }: { stamp: Stamp; route: string; by: 'on foot' | 'by bike' } = $props()
   const id = $props.id()
   const letters = $derived([...s.name].length)
   const size = $derived(Math.min(38, 420 / (letters * 0.62)))
@@ -24,7 +24,7 @@
     <text x="21" y={size < 24 ? 470 : 478} font-size={size} font-weight="800" letter-spacing="-.5">{s.name}</text>
     <g text-anchor="end" fill="#665d6b" font-size="13" font-weight="500">
       <text x="618" y="444">{s.date ? longDate(s.date) : ''}</text>
-      <text x="618" y="461">{s.at ? `${distance(s.at, 0)} on foot` : 'First steps'}</text>
+      <text x="618" y="461">{s.at ? `${distance(s.at, 0)} ${by}` : by === 'on foot' ? 'First steps' : 'Setting off'}</text>
       <text x="618" y="478" font-size="11">{letters > 24 ? '' : below}</text>
     </g>
   </g>

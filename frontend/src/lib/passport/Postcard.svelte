@@ -36,14 +36,15 @@
 
   const day = $derived(daysBetween(j.from, s.date!) + 1)
   const we = $derived(names.length > 1)
+  const by = $derived(j.ride ? 'by bike' : 'on foot')
   const start = $derived(route.stops[0].name)
   const end = $derived(route.stops.at(-1)!.name)
   const text = $derived(
     {
-      start: `Day 1. ${we ? 'We are' : 'I am'} setting off for ${end}, ${distance(route.length, 0)} on foot.`,
-      stop: `Day ${day}, and ${distance(s.at, 0)} on foot since ${start}. ${distance(route.length - s.at, 0)} to go until ${end}.`,
-      halfway: `Day ${day}, and half of the way from ${start} to ${end} is done: ${distance(s.at, 0)} on foot.`,
-      end: `Day ${day}. ${we ? 'We' : 'I'} walked all the way from ${start} to ${end}: ${distance(route.length, 0)} on foot.`,
+      start: `Day 1. ${we ? 'We are' : 'I am'} setting off for ${end}, ${distance(route.length, 0)} ${by}.`,
+      stop: `Day ${day}, and ${distance(s.at, 0)} ${by} since ${start}. ${distance(route.length - s.at, 0)} to go until ${end}.`,
+      halfway: `Day ${day}, and half of the way from ${start} to ${end} is done: ${distance(s.at, 0)} ${by}.`,
+      end: `Day ${day}. ${we ? 'We' : 'I'} ${j.ride ? 'cycled' : 'walked'} all the way from ${start} to ${end}: ${distance(route.length, 0)} ${by}.`,
     }[s.kind],
   )
 
@@ -90,7 +91,7 @@
   <!-- The button below does the same for the keyboard and for screen readers. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class={['card3d', { turned }]} onclick={() => (turned = !turned)}>
-    <div class="face front" bind:this={front} inert={turned}><PostcardArt stamp={s} route={route.name} /></div>
+    <div class="face front" bind:this={front} inert={turned}><PostcardArt stamp={s} {by} route={route.name} /></div>
     <div class="face back" inert={!turned}>
       <div class="text">
         <div class="mark">
@@ -98,7 +99,7 @@
             <rect x="3" y="3" width="84" height="64" fill="#fff" stroke="#e9dfc6" stroke-width="5" stroke-dasharray="0 7" stroke-linecap="round" />
             <svg x="8" y="8" width="74" height="54" viewBox="60 0 480 350">{@html paint(s.scene, s.name, `${id}-post`)}</svg>
           </svg>
-          <div><StampArt stamp={s} {number} /></div>
+          <div><StampArt stamp={s} {by} {number} /></div>
         </div>
         <p class="hand">{text}</p>
         {#if s.about}<p>{s.about}</p>{/if}

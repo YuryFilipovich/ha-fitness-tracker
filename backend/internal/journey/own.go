@@ -160,6 +160,7 @@ func (h handler) findRoute(w http.ResponseWriter, r *http.Request) {
 		Key   string `json:"key"`
 		Start Place  `json:"start"`
 		End   Place  `json:"end"`
+		Ride  bool   `json:"ride"`
 	}
 	if !web.Decode(w, r, &in) || !h.mayAdd(w, r, person, in.Key) {
 		return
@@ -173,7 +174,7 @@ func (h handler) findRoute(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusBadRequest, "Choose where the route starts and ends.")
 		return
 	}
-	legs, err := h.outside.route(r.Context(), from, to)
+	legs, err := h.outside.route(r.Context(), from, to, in.Ride)
 	if err != nil {
 		h.refuse(w, err, web.StatusElsewhere)
 		return

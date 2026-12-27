@@ -50,6 +50,24 @@ func TestExerciseList(t *testing.T) {
 	call("POST", "/api/people/1/exercises", `{"name":"","unit":"reps"}`, 400)
 	call("POST", "/api/people/1/exercises", `{"name":"Row","unit":"km"}`, 400)
 
+	// Whether it is a ride: a page from before there were rides says nothing, and changes nothing.
+	ride := func(list []ListItem) bool { return list[len(list)-1].Ride }
+	call("POST", "/api/people/2/exercises", `{"name":"Bike","unit":"reps","ride":true}`, 200)
+	for _, c := range []struct {
+		body string
+		want bool
+	}{
+		{`{"name":"Bike","unit":"reps","ride":true}`, false}, {`{"name":"Bike","unit":"kilometres","ride":true}`, true},
+		{`{"name":"Bike","unit":"metres"}`, true}, {`{"name":"Bike","unit":"metres","ride":false}`, false},
+	} {
+		if got := ride(call("PUT", "/api/people/2/exercises/10", c.body, 200)); got != c.want {
+			t.Errorf("%s: a ride is %v", c.body, got)
+		}
+	}
+	if _, err := db.Exec(`DELETE FROM exercises WHERE id = 10`); err != nil {
+		t.Fatal(err)
+	}
+
 	// Push-ups have a record: the name can change, the unit cannot.
 	call("PUT", "/api/people/1/exercises/1", `{"name":"Push-ups","unit":"seconds"}`, 409)
 	call("PUT", "/api/people/1/exercises/1", `{"name":"Press-ups","unit":"reps","shown":false}`, 200)

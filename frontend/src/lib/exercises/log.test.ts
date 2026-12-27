@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { suggestTag, type Tag, type Unit } from './log'
+import { suggestRide, suggestTag, type Tag, type Unit } from './log'
 
 test('a new exercise gets a type that fits its name and measure', () => {
   // The same examples are in store_test.go, for the exercises from before there were types.
@@ -11,4 +11,10 @@ test('a new exercise gets a type that fits its name and measure', () => {
     ['Morning YOGA', 'seconds', '', 'stretch'], ['Balance board', 'reps', '', 'stretch'], ['Przysiady', 'reps', '', 'strength'],
   ]
   for (const [name, unit, count_name, tag] of examples) expect([name, suggestTag(name, { unit, count_name })]).toEqual([name, tag])
+})
+
+test('cycling is recognised by its name', () => {
+  // The same examples are in store_test.go.
+  for (const name of ['Cycling', 'Indoor cycling', 'E-bike']) expect([name, suggestRide(name)]).toEqual([name, true])
+  for (const name of ['Motorbike', 'Hiking', 'Rowing', '']) expect([name, suggestRide(name)]).toEqual([name, false])
 })

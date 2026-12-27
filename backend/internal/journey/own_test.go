@@ -409,6 +409,19 @@ func TestSearch(t *testing.T) {
 	if asked.Load() != 2 {
 		t.Error("asked again for a route that is saved")
 	}
+	// By bike, the public server has an address of its own.
+	answer = func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/routed-bike/route/v1/bike/20.00000,50.00000;20.00000,51.00000" {
+			t.Error(r.URL)
+		}
+		fmt.Fprint(w, `{"code":"NoRoute"}`)
+	}
+	if _, _, text := a.call("anna", "POST", "1/journey-routes", strings.Replace(fmt.Sprintf(find, "bike"), "{", `{"ride":true,`, 1)); !strings.Contains(text, "no way by bike") {
+		t.Error(text)
+	}
+	if own := NewServices("http://a", "http://b/osrm"); own.ways(true) != "http://b/osrm" {
+		t.Error(own.ways(true))
+	}
 	first := asked.Load()
 	answer = func(w http.ResponseWriter, r *http.Request) {
 		if asked.Load() == first+1 {

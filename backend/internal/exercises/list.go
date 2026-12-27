@@ -29,8 +29,10 @@ const entriesOfX = `SELECT 1 FROM people p CROSS JOIN exercise_entries e
 type ListItem struct {
 	Exercise
 	// Tag is the type of exercise, one of TagNames.
-	Tag   string `json:"tag"`
-	Shown bool   `json:"shown"`
+	Tag string `json:"tag"`
+	// Ride means that its distances count for journeys by bike.
+	Ride  bool `json:"ride"`
+	Shown bool `json:"shown"`
 	// Used means that someone has records of it.
 	Used bool `json:"used"`
 }
@@ -43,7 +45,7 @@ func (h handler) list(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.store.db.QueryContext(r.Context(), `
 		SELECT x.id, x.slug, x.name, x.unit, x.count_name, x.hint, ifnull(c.shown, NOT x.hidden),
 		       EXISTS (`+entriesOfX+`),
-		       ifnull((SELECT tag FROM exercise_tags t WHERE t.exercise_id = x.id ORDER BY since DESC LIMIT 1), 'strength')
+		       ifnull((SELECT tag FROM exercise_tags t WHERE t.exercise_id = x.id ORDER BY since DESC LIMIT 1), 'strength'), x.ride
 		  FROM exercises x
 		  LEFT JOIN exercise_choices c ON c.exercise_id = x.id AND c.person_id = ?
 		 ORDER BY ifnull(c.position, x.position), x.id`, person)
@@ -55,7 +57,7 @@ func (h handler) list(w http.ResponseWriter, r *http.Request) {
 	items := []ListItem{}
 	for rows.Next() {
 		var x ListItem
-		if err := rows.Scan(&x.ID, &x.Slug, &x.Name, &x.Unit, &x.CountName, &x.Hint, &x.Shown, &x.Used, &x.Tag); err != nil {
+		if err := rows.Scan(&x.ID, &x.Slug, &x.Name, &x.Unit, &x.CountName, &x.Hint, &x.Shown, &x.Used, &x.Tag, &x.Ride); err != nil {
 			web.ServerError(w, err)
 			return
 		}
@@ -83,7 +85,8 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 		Unit      string `json:"unit"`
 		CountName string `json:"count_name"`
 		Hint      string `json:"hint"`
-		Tag       string `json:"tag"` // without one a changed exercise keeps its own
+		Tag       string `json:"tag"`  // without one a changed exercise keeps its own
+		Ride      *bool  `json:"ride"` // the same
 		Shown     bool   `json:"shown"`
 	}
 	if !web.Decode(w, r, &in) {
@@ -161,6 +164,9 @@ func (h handler) put(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil && in.Tag != "" {
 		err = setTag(tx, id, in.Tag, used, h.today())
+	}
+	if err == nil && in.Ride != nil {
+		_, err = tx.Exec(`UPDATE exercises SET ride = ? WHERE id = ?`, *in.Ride && stored[in.Unit] == "metres", id)
 	}
 	if err == nil {
 		_, err = tx.Exec(`INSERT INTO exercise_choices (person_id, exercise_id, shown) VALUES (?, ?, ?)

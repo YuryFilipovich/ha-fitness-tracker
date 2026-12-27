@@ -2,7 +2,7 @@
   import { untrack } from 'svelte'
   import { api, explain } from '../api'
   import Dialog from '../Dialog.svelte'
-  import { measures, sameStorage, suggestTag, tags, type ListItem, type Tag } from './log'
+  import { measures, sameStorage, suggestRide, suggestTag, tags, type ListItem, type Tag, type Unit } from './log'
 
   let { personId, exercise, onsaved, onclose }: {
     personId: number
@@ -23,6 +23,11 @@
   /** Follows the name and the measure of a new exercise until someone chooses. */
   let chosen = $state<Tag | undefined>(start?.tag)
   const tag = $derived(chosen ?? suggestTag(form.name, form))
+  /** The same for cycling. */
+  const isFar = (unit: Unit) => unit === 'kilometres' || unit === 'metres'
+  let cycling = $state(start && isFar(start.unit) ? start.ride : undefined)
+  const far = $derived(isFar(form.unit))
+  const ride = $derived(far && (cycling ?? suggestRide(form.name)))
   let busy = $state(false)
   let problem = $state('')
 
@@ -34,7 +39,7 @@
       onsaved(
         await api<ListItem[]>(`api/people/${personId}/exercises${start ? `/${start.id}` : ''}`, {
           method: start ? 'PUT' : 'POST',
-          body: { ...form, tag, shown: start?.shown ?? true },
+          body: { ...form, tag, ride, shown: start?.shown ?? true },
         }),
       )
     } catch (err) {
@@ -74,6 +79,12 @@
         {:else}The treasure hunts of your island can ask for it.{chosen ? '' : ' This is a suggestion, so change it if it does not fit.'}{/if}
       </small>
     </label>
+    {#if far}
+      <label class="measure">
+        <input type="checkbox" bind:checked={() => ride, (on) => (cycling = on)} />
+        <span>Counts for journeys by bike<small class="muted">Indoors or outdoors{start?.used ? '. Rides already logged count too' : ''}</small></span>
+      </label>
+    {/if}
     <label>
       Hint while logging
       <input bind:value={form.hint} maxlength="100" autocomplete="off" placeholder="Optional, such as: count both sides" />
