@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
+import { seeThrough } from './background'
 import { open, openSettings } from './open'
 import { expect, test } from './test'
 
@@ -15,6 +16,7 @@ async function check(page: Page, where: string) {
     .analyze()
   const said = found.violations.flatMap((v) => v.nodes.map((n) => `${where}: ${v.id} at ${n.target.join(' ')} ${n.any[0]?.message ?? v.help}`))
   expect.soft(said).toEqual([])
+  expect.soft(await seeThrough(page), `${where}: what has no background`).toEqual([])
 }
 
 for (const colorScheme of ['dark', 'light'] as const)
@@ -70,6 +72,36 @@ for (const colorScheme of ['dark', 'light'] as const)
         await openSettings(page, 'People')
         await page.getByRole('button', { name: /^Edit/ }).first().click()
         await check(page, 'person form')
+        // The demo has no Home Assistant, so the list gets its sensor here.
+        await page.route('**/api/sensors', (route) => route.fulfill({ json: [{ entity_id: 'sensor.example', name: 'Example', state: '1', unit: '', distance: false, sleep: false }] }))
+        await page.getByRole('button', { name: 'Cancel' }).click()
+        await page.getByRole('button', { name: /^Edit/ }).first().click()
+        await page.getByLabel('Sleep sensor').fill('exam')
+        await expect(page.getByRole('listbox')).toBeVisible()
+        await check(page, 'sensor list')
+      })
+
+      test('what lies over the page has a background', async ({ page }) => {
+        const solid = async (where: string) => expect.soft(await seeThrough(page), where).toEqual([])
+        await page.goto('./')
+        await page.getByRole('button', { name: 'Anna', exact: true }).click()
+        await open(page, 'Progress')
+        await page.locator('[data-part=chart] svg').first().hover()
+        await expect(page.locator('.tip')).toBeVisible()
+        await solid('value in a graph')
+        await open(page, 'Together')
+        await page.getByRole('button', { name: 'New challenge' }).click()
+        const measure = page.getByLabel('What counts')
+        await measure.click()
+        await solid('open list of a select')
+        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('Enter')
+        await expect(measure).toHaveValue('steps')
+        await page.getByRole('button', { name: 'Close' }).click()
+        await open(page, 'Island')
+        await page.getByRole('button', { name: 'Larger picture' }).click()
+        await expect(page.locator('.scene.large')).toBeVisible()
+        await solid('large island')
       })
     })
   }

@@ -122,6 +122,59 @@ textarea {
   border-radius: 12px;
 }
 
+/* The page draws the list of a select too. Left to Android, a tablet shows it in the same
+   kind of window as a <datalist>, which had no background in the Home Assistant app. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  /* A long name wraps instead of making the page wider. */
+  select,
+  option {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  select {
+    align-items: center;
+  }
+
+  ::picker(select) {
+    margin-block: 4px;
+    padding: 0;
+    max-width: calc(100vw - 2rem);
+    max-height: min(24rem, 60dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  }
+
+  option {
+    min-height: 48px;
+    padding: 0.5rem 0.75rem;
+  }
+
+  option:checked {
+    font-weight: 600;
+  }
+
+  option::checkmark {
+    color: var(--accent-text);
+  }
+
+  option:focus-visible {
+    outline-offset: -2px;
+    border-radius: 12px;
+  }
+}
+
 /* With their own look, iPhones make date fields wider than the space they are given. */
 input[type='date'] {
   appearance: none;

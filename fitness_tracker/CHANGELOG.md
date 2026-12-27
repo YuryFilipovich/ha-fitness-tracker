@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1
+
+- Lists to choose from, such as the year, the phone for reminders or what a challenge counts, are now drawn by the app itself. An Android tablet could show them without a background, like the list of sensors before 0.16.2.
+
 ## 0.17.0
 
 Weight and body fat can come from sensors. What you saved until now stays as it is.
