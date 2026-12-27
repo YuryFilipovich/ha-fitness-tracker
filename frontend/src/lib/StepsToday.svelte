@@ -35,7 +35,7 @@
   /** What arrives soon after a restart is not saved, because it may be from another day. */
   const note = $derived.by(() => {
     if (steps === null && status?.condition === 'waiting_restart')
-      return 'From 10 minutes after the restart, open the Home Assistant app on your phone to send them.'
+      return 'From 10 minutes after the restart, open the Home Assistant app on your phone to send your steps.'
     if (lastSync) return `Last sync ${syncTime(lastSync)}`
     return person.step_sensor ? 'The first reading can take a minute.' : 'Typed by hand'
   })
