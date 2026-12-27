@@ -59,7 +59,10 @@ func run() error {
 			log.Printf("the time zone at start-up is not known: %v", err)
 		}
 	}
-	log.Printf("Days follow the time zone %s", day.Location())
+	_, docker := os.LookupEnv("FITNESS_SECRET")
+	if !docker { // there Home Assistant is asked first, see waitForZone
+		log.Printf("Days follow the time zone %s", day.Location())
+	}
 
 	// The defaults are the real values of a Home Assistant app. The variables exist for
 	// development and for Home Assistant in Docker (docker/README.md).
@@ -79,6 +82,11 @@ func run() error {
 	defer changes.Close()
 	client := ha.New(env("FITNESS_HA_URL", ha.DefaultURL), env("FITNESS_HA_TOKEN", os.Getenv("SUPERVISOR_TOKEN")))
 	client.Page = os.Getenv("FITNESS_PAGE")
+	if docker {
+		if err := waitForZone(ctx, client, 5*time.Second); err != nil {
+			return nil // stopped while waiting
+		}
+	}
 
 	mux, readings, home := routes(db, client, time.Now, env("FITNESS_OPTIONS", "/data/options.json"))
 	mux.Handle("/", static(ui.Files()))
@@ -135,6 +143,35 @@ func guardFromEnv() (func(http.Handler) http.Handler, error) {
 		return nil, err
 	}
 	return func(next http.Handler) http.Handler { return ingress.Guard(allowed, next) }, nil
+}
+
+// waitForZone waits until Home Assistant tells its time zone. In Docker nobody else does,
+// and after a restart of the computer the app is often ready first. Going on without it
+// would put steps and exercises on the wrong day.
+func waitForZone(ctx context.Context, client *ha.Client, every time.Duration) error {
+	last := ""
+	for {
+		zone, err := client.TimeZone(ctx)
+		if err == nil {
+			err = day.Use(zone)
+		}
+		if err == nil {
+			log.Printf("Home Assistant answers. Days follow the time zone %s", zone)
+			return nil
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if text := err.Error(); text != last {
+			last = text
+			log.Printf("waiting for Home Assistant, check FITNESS_HA_URL and FITNESS_HA_TOKEN if this stays: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(every):
+		}
+	}
 }
 
 // followZone keeps the days in the time zone that is set in Home Assistant. The one from

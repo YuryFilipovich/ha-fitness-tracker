@@ -1,8 +1,15 @@
 package main
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
+	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/ha"
 )
 
 func TestGuardFromEnv(t *testing.T) {
@@ -25,5 +32,33 @@ func TestGuardFromEnv(t *testing.T) {
 				t.Errorf("got error %v", err)
 			}
 		})
+	}
+}
+
+// After a restart of the computer the app in Docker is often ready before Home Assistant.
+func TestWaitForZone(t *testing.T) {
+	before := day.Location().String()
+	t.Cleanup(func() { _ = day.Use(before) })
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if calls++; calls < 3 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte(`{"time_zone":"America/Los_Angeles"}`))
+	}))
+	defer server.Close()
+	client := ha.New(server.URL+"/api/", "token")
+	if err := waitForZone(t.Context(), client, time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	if got := day.Location().String(); got != "America/Los_Angeles" || calls != 3 {
+		t.Errorf("zone %s after %d calls", got, calls)
+	}
+
+	stopped, stop := context.WithCancel(t.Context())
+	stop()
+	if err := waitForZone(stopped, client, time.Hour); err == nil {
+		t.Error("a stopped app did not stop waiting")
 	}
 }

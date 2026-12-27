@@ -78,7 +78,13 @@ New versions show an **Update** button in Home Assistant. See the [guide](fitnes
 
 ### Home Assistant in Docker
 
-Home Assistant Container has no app store, but the app can run next to it as a second container. This is experimental and takes more steps: follow the [Docker guide](docker/README.md).
+Home Assistant Container has no app store, but Fitness Tracker can run next to it as a second container. **This is experimental.** You get the same app in the sidebar, with the same logins. You need:
+
+- Home Assistant 2026.11 or newer, or an older one with HACS
+- [hass_ingress](https://github.com/lovelylain/hass_ingress), a free integration from the Marketplace that shows the app in the sidebar
+- an access token of an administrator
+
+**[Follow the Docker guide](docker/README.md)** for the steps and a ready `compose.yaml`. Updates and backups are up to you there: Home Assistant has no Update button for the app, and its backups do not contain your records.
 
 ### Sensors to choose on an iPhone
 

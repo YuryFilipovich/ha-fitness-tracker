@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.1
+
+Only for Home Assistant in Docker. Nothing changes on Home Assistant Operating System.
+
+- After a restart of the computer, the app now waits for Home Assistant and its time zone. Until now it could use the time in Warsaw for up to five minutes, so what you logged then could land on the wrong day.
+- If the app cannot reach Home Assistant or the token is wrong, the log now says so.
+
 ## 0.15.0
 
 Fitness Tracker can now also run next to Home Assistant in Docker. No saved record changes.

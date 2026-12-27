@@ -17,7 +17,7 @@ You need a 64-bit PC or ARM device, hass_ingress 1.3.0 or newer, and Home Assist
    echo "FITNESS_HA_TOKEN=paste-your-token-here" >> .env
    ```
 
-   Then start it and look at the log. It should say that days follow the time zone of your Home Assistant.
+   Then start it and look at the log. It should say that Home Assistant answers, with your time zone.
 
    ```sh
    docker compose up -d
@@ -87,8 +87,9 @@ To restore, stop the app, put the copy back in place of `fitness-data` and start
 - **"Open this app from Home Assistant."** The secret in `configuration.yaml` is not the one in `.env`, or you opened port 8099 directly.
 - **No steps yet:** what the phone sends in the first 10 minutes after a restart of Home Assistant is not saved, because it may be from another day. Open the Home Assistant app on your phone after that.
 - **The database cannot be opened:** let Docker create the folder `fitness-data`. A folder that you made yourself has the wrong owner.
-- **502 Bad Gateway:** Home Assistant cannot reach the app. Check that it runs and that `url` is right.
-- **No sensors to choose, or errors about Home Assistant in the log:** the app cannot reach Home Assistant, or the token is wrong or not an administrator's.
+- **502 Bad Gateway:** Home Assistant cannot reach the app. The app opens only after it has reached Home Assistant, so look at the log first (`docker compose logs`). If it says that it is listening, check `url`.
+- **"waiting for Home Assistant" stays in the log:** "401 Unauthorized" means that the token is wrong. Anything else means that `FITNESS_HA_URL` is wrong or Home Assistant is not running. After a change in `.env`, run `docker compose up -d`.
+- **Sensors or steps are missing although the app opens:** the token may not be an administrator's.
 - **Your login is not recognised:** check the three `X-Remote-User` lines and the version of hass_ingress.
 
 ## Settings
