@@ -326,9 +326,11 @@ type sensor struct {
 	Name     string `json:"name"`
 	State    string `json:"state"`
 	Unit     string `json:"unit"`
-	// Whether the unit can be read as a distance or as a duration.
+	// Whether the unit can be read as a distance, a duration, a weight or a body fat.
 	Distance bool `json:"distance"`
 	Sleep    bool `json:"sleep"`
+	Weight   bool `json:"weight"`
+	Fat      bool `json:"fat"`
 }
 
 func (a *api) listSensors(w http.ResponseWriter, r *http.Request) {
@@ -345,6 +347,7 @@ func (a *api) listSensors(w http.ResponseWriter, r *http.Request) {
 		list = append(list, sensor{
 			EntityID: s.EntityID, Name: name, State: s.State, Unit: unit,
 			Distance: metrics.Reads(metrics.Distance, unit), Sleep: metrics.Reads(metrics.Sleep, unit),
+			Weight: metrics.Reads(metrics.Weight, unit), Fat: metrics.Reads(metrics.Fat, unit),
 		})
 	}
 	web.JSON(w, http.StatusOK, list)

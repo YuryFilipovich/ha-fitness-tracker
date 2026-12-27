@@ -50,11 +50,12 @@ test('every screen follows the units', () => {
     goalField(goalFrom('10', cycling)!, cycling) + goalName(cycling),
     goalField(goalFrom('10,000', lifting)!, lifting) + goalName(lifting),
     formatBody(80_000, kinds()[0]),
-    formatBody(870, kinds()[1]),
+    formatBody(870, kinds()[2]),
+    formatBody(185, kinds()[1]),
   ]
-  expect(shown()).toEqual(['16.09 km', '400 m', '8 × 61.24 kg · 5 × 60 kg', '4:58', '16.1 km', '10km', '10000kg lifted', '80.0 kg', '87.0 cm'])
+  expect(shown()).toEqual(['16.09 km', '400 m', '8 × 61.24 kg · 5 × 60 kg', '4:58', '16.1 km', '10km', '10000kg lifted', '80.0 kg', '87.0 cm', '18.5%'])
   Object.assign(units, { distance: 'mi', weight: 'lb' })
-  expect(shown()).toEqual(['10 mi', '400 m', '8 × 135 lb · 5 × 132.28 lb', '8:00', '10 mi', '10mi', '10000lb lifted', '176.4 lb', '34.3 in'])
+  expect(shown()).toEqual(['10 mi', '400 m', '8 × 135 lb · 5 × 132.28 lb', '8:00', '10 mi', '10mi', '10000lb lifted', '176.4 lb', '34.3 in', '18.5%'])
   // Units can be mixed, as in Britain.
   units.weight = 'kg'
   expect(shown().slice(0, 3)).toEqual(['10 mi', '400 m', '8 × 61.24 kg · 5 × 60 kg'])
@@ -63,11 +64,13 @@ test('every screen follows the units', () => {
 test('body limits lie within those of the server', () => {
   for (const weightUnit of ['kg', 'lb'] as const) {
     units.weight = weightUnit
-    const [weight, waist] = kinds()
+    const [weight, fat, waist] = kinds()
     expect(bodyFrom(String(weight.from), weight)).toBeGreaterThanOrEqual(20_000)
     expect(bodyFrom(String(weight.to), weight)).toBeLessThanOrEqual(400_000)
     expect(bodyFrom(String(waist.from), waist)).toBeGreaterThanOrEqual(300)
     expect(bodyFrom(String(waist.to), waist)).toBeLessThanOrEqual(2500)
+    expect(bodyFrom(String(fat.from), fat)).toBeGreaterThanOrEqual(20)
+    expect(bodyFrom(String(fat.to), fat)).toBeLessThanOrEqual(750)
   }
   expect(bodyFrom('900', kinds()[0])).toBe('Weight must be from 45 to 880 lb.')
 })

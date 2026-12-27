@@ -35,7 +35,8 @@ var released = map[string]string{
 	"0060_island.sql":            "a48605281322023c",
 	"0070_treasures.sql":         "150635bc4784e3ca",
 	"0090_exercise_tags.sql":     "863cecb0755e7498",
-	"0100_cycling.sql":          "0e5f0674c0f86460",
+	"0100_cycling.sql":           "0e5f0674c0f86460",
+	"0110_body_sensors.sql":      "bb02073881c9ef60",
 }
 
 func TestReleasedMigrationsStayAsTheyWere(t *testing.T) {
@@ -86,7 +87,8 @@ var examples = []struct{ table, rows string }{
 	{"weekly_goal_people", `VALUES (1)`},
 	{"weekly_goals", `VALUES (1, 1, 200)`},
 	{"body_people", `VALUES (1, 'ann')`},
-	{"body_measurements", `VALUES (1, 'ann', '2027-01-01', 80500, NULL)`},
+	{"body_measurements", `(person_id, ha_user_id, date, weight_g) VALUES (1, 'ann', '2027-01-01', 80500)`},
+	{"body_sensors", `VALUES (1, 'ann', 'weight', 'sensor.example_weight', 80500, '2027-01-01T07:00:00Z')`},
 	{"imports", `VALUES (5, 1, 'Apple Health', 'x', 'k')`},
 	{"import_changes", `VALUES (5, '2027-01-01', 'steps', 9000, NULL, 8000)`},
 	{"days_off", `VALUES (1, '2027-01-03', 'sick', 'ann')`},

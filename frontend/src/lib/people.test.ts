@@ -10,7 +10,7 @@ test('colours close to white or black are changed so that they can be seen', () 
 })
 
 test('sensors are found by words from their name or entity id, in any order', () => {
-  const sensor = (entity_id: string, name: string) => ({ entity_id, name, state: '1', unit: '', distance: false, sleep: false })
+  const sensor = (entity_id: string, name: string) => ({ entity_id, name, state: '1', unit: '', distance: false, sleep: false, weight: false, fat: false })
   const all = [sensor('sensor.example_sleep_start', 'Phone Sleep start'), sensor('sensor.example_steps', 'Daily steps')]
   const ids = (typed: string) => matching(all, typed).map((s) => s.entity_id)
   expect(ids('')).toHaveLength(2)

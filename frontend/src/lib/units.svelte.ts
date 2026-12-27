@@ -8,8 +8,8 @@
 export type Units = { distance: 'km' | 'mi'; weight: 'kg' | 'lb' }
 export const units = $state<Units>({ distance: 'km', weight: 'kg' })
 
-/** What one shown unit is in saved units: metres, grams or millimetres. */
-const factors = { km: 1000, mi: 1609.344, kg: 1000, lb: 453.59237, cm: 10, in: 25.4 }
+/** What one shown unit is in saved units: metres, grams, millimetres or tenths of a per cent. */
+const factors = { km: 1000, mi: 1609.344, kg: 1000, lb: 453.59237, cm: 10, in: 25.4, '%': 10 }
 export type ShownUnit = keyof typeof factors
 
 /** Whoever weighs in pounds measures the waist in inches. */

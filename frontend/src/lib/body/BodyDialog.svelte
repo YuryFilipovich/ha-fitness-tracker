@@ -4,7 +4,7 @@
   import Dialog from '../Dialog.svelte'
   import DaySwitch from '../exercises/DaySwitch.svelte'
   import { toField } from '../units.svelte'
-  import { fromField, kinds as measured, type Body, type Entry } from './body'
+  import { fromField, kinds as measured, type Body, type Entry, type Measure } from './body'
 
   let { path, body, date, onsaved, onclose }: {
     path: string
@@ -18,13 +18,14 @@
 
   const kinds = $derived(measured())
   let day = $state(untrack(() => date))
-  let fields = $state<string[]>(['', ''])
+  let fields = $state<string[]>([])
   let busy = $state(false)
   let problem = $state('')
   const uid = $props.id()
 
-  const entry = $derived(body.entries.find((e) => e.date === day) ?? { date: day, weight_g: null, waist_mm: null })
-  const exists = $derived(entry.weight_g !== null || entry.waist_mm !== null)
+  const entry = $derived(body.entries.find((e) => e.date === day) ?? { date: day, weight_g: null, fat_permille: null, waist_mm: null, weight_auto: false, fat_auto: false })
+  const exists = $derived(kinds.some((k) => entry[k.id] !== null))
+  const read = $derived([...(entry.weight_auto ? ['Weight'] : []), ...(entry.fat_auto ? ['body fat'] : [])])
   // The last values help to spot a slip of the finger.
   const last = $derived(kinds.map((k) => body.entries.findLast((e) => e.date < day && e[k.id] !== null)?.[k.id]))
 
@@ -40,13 +41,14 @@
     problem = ''
   }
 
-  async function put(values: (number | null)[]) {
+  /** Sends only what changed, so that it never undoes what a sensor gave in the meantime. */
+  async function put(values: Partial<Record<Measure, number | null>>, deleted: boolean) {
     busy = true
     problem = ''
     const before = { ...entry }
     try {
-      const next = await api<Body>(`${path}/${day}`, { method: 'PUT', body: { weight_g: values[0], waist_mm: values[1] } })
-      onsaved(next, before, values.every((v) => v === null))
+      const next = await api<Body>(`${path}/${day}`, { method: 'PUT', body: values })
+      onsaved(next, before, deleted)
     } catch (err) {
       problem = `Not saved. ${explain(err)}`
     } finally {
@@ -60,8 +62,8 @@
     const values = kinds.map((k, i) => (fields[i] === filled[i] ? entry[k.id] : fromField(fields[i], k)))
     const wrong = values.find((v) => typeof v === 'string')
     if (wrong) problem = String(wrong)
-    else if (values.every((v) => v === null)) problem = 'Enter your weight, your waist or both.'
-    else void put(values as (number | null)[])
+    else if (values.every((v) => v === null)) problem = 'Enter at least one of the three.'
+    else void put(Object.fromEntries(kinds.flatMap((k, i) => (values[i] === entry[k.id] ? [] : [[k.id, values[i]]]))), false)
   }
 </script>
 
@@ -85,10 +87,11 @@
         </div>
       {/each}
     </div>
-    <p class="muted small">One of the two is enough. For a steady trend, measure at the same time of day.</p>
+    <p class="muted small">One of the three is enough. For a steady trend, measure at the same time of day.</p>
+    {#if read.length}<p class="muted small">{read.join(' and ').replace(/^b/, 'B')} came from {read.length > 1 ? 'sensors' : 'a sensor'}. What you type here replaces it.</p>{/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     <button class="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-    {#if exists}<button type="button" class="btn danger" disabled={busy} onclick={() => put([null, null])}>Delete this day</button>{/if}
+    {#if exists}<button type="button" class="btn danger" disabled={busy} onclick={() => put({ weight_g: null, fat_permille: null, waist_mm: null }, true)}>Delete this day</button>{/if}
   </form>
 </Dialog>
 

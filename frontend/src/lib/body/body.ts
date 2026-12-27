@@ -2,25 +2,35 @@ import { addDays } from '../exercises/log'
 import { factorOf, lengthUnit, toSaved, units, type ShownUnit } from '../units.svelte'
 import { typedNumber } from '../key'
 
-export type Entry = { date: string; weight_g: number | null; waist_mm: number | null }
-export type Body = { on: boolean; today: string; saved: number; entries: Entry[] }
+export type Entry = {
+  date: string
+  weight_g: number | null
+  waist_mm: number | null
+  fat_permille: number | null
+  /** Whether a sensor gave the value. */
+  weight_auto: boolean
+  fat_auto: boolean
+}
+export type Body = { on: boolean; today: string; saved: number; entries: Entry[]; sensors: { weight: string; fat: string } }
 
-export type Measure = 'weight_g' | 'waist_mm'
+export type Measure = 'weight_g' | 'fat_permille' | 'waist_mm'
 /** What can be measured, in the chosen units. The limits lie within those of the server. */
 export const kinds = (): { id: Measure; name: string; unit: ShownUnit; factor: number; from: number; to: number }[] => [
   { id: 'weight_g', name: 'Weight', unit: units.weight, factor: factorOf(units.weight), ...(units.weight === 'lb' ? { from: 45, to: 880 } : { from: 20, to: 400 }) },
+  { id: 'fat_permille', name: 'Body fat', unit: '%', factor: factorOf('%'), from: 2, to: 75 },
   { id: 'waist_mm', name: 'Waist', unit: lengthUnit(), factor: factorOf(lengthUnit()), ...(lengthUnit() === 'in' ? { from: 12, to: 98 } : { from: 30, to: 250 }) },
 ]
 export type Kind = ReturnType<typeof kinds>[number]
 
+const withUnit = (n: string | number, kind: Kind) => `${n}${kind.unit === '%' ? '' : ' '}${kind.unit}`
 const oneDecimal = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-export const format = (stored: number, kind: Kind) => `${oneDecimal.format(stored / kind.factor)} ${kind.unit}`
+export const format = (stored: number, kind: Kind) => withUnit(oneDecimal.format(stored / kind.factor), kind)
 
 /** The stored value of a field, null if it is empty, or a sentence about what is wrong. */
 export function fromField(text: string, kind: Kind): number | null | string {
   const n = typedNumber(text)
   if (n === null) return null
-  return n >= kind.from && n <= kind.to ? toSaved(n, kind.unit, 'single') : `${kind.name} must be from ${kind.from} to ${kind.to} ${kind.unit}.`
+  return n >= kind.from && n <= kind.to ? toSaved(n, kind.unit, 'single') : `${kind.name} must be from ${kind.from} to ${withUnit(kind.to, kind)}.`
 }
 
 export type Point = { date: string; value: number; trend: number }

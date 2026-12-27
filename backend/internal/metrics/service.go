@@ -30,20 +30,25 @@ func New(db *sql.DB, src Source, now func() time.Time) *Service {
 }
 
 // Run polls until ctx is cancelled. A failed poll is tried again. The log gets one
-// line when reading starts to fail and one when it works again, not one a minute.
+// line when reading starts to fail and one when it works again, not one each time.
 func (s *Service) Run(ctx context.Context) {
-	ticker := time.NewTicker(pollInterval)
+	Repeat(ctx, pollInterval, "sensors", s.Poll)
+}
+
+// Repeat calls poll now and then again and again. what names it in the log.
+func Repeat(ctx context.Context, every time.Duration, what string, poll func(context.Context) error) {
+	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 	failing := false
 	for {
 		pollCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		err := s.Poll(pollCtx)
+		err := poll(pollCtx)
 		switch {
 		case ctx.Err() != nil:
 		case err != nil && !failing:
-			log.Printf("sensors not read, trying again every minute: %v", err)
+			log.Printf("%s not read, trying again every %v minutes: %v", what, every.Minutes(), err)
 		case err == nil && failing:
-			log.Print("sensors are read again")
+			log.Printf("%s are read again", what)
 		}
 		failing = err != nil
 		cancel()
@@ -71,7 +76,7 @@ func (s *Service) Poll(ctx context.Context) error {
 	for i, sn := range sensors {
 		ids[i] = sn.entityID
 	}
-	started, states, err := fetch(ctx, s.src, ids)
+	started, states, err := Fetch(ctx, s.src, ids)
 	if err != nil {
 		for _, sn := range sensors {
 			s.setStatus(sn, Status{Condition: Unreachable})
@@ -80,7 +85,7 @@ func (s *Service) Poll(ctx context.Context) error {
 	}
 	var errs []error
 	for _, sn := range sensors {
-		r, ok := states[sn.entityID].reading(sn.metric)
+		r, ok := states[sn.entityID].Reading(sn.metric)
 		if !ok {
 			s.setStatus(sn, Status{Condition: NoValue})
 			continue

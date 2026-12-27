@@ -60,7 +60,7 @@ func newApp(t testing.TB, now string) *app {
 	if err := os.WriteFile(options, []byte(`{"route_search":false,"custom_css":true}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	mux, _, _ := routes(db, ha.New(outside.URL+"/", ""), func() time.Time { return a.now }, options)
+	mux, _, _, _ := routes(db, ha.New(outside.URL+"/", ""), func() time.Time { return a.now }, options)
 	a.h = ingress.Guard(ingress.SupervisorAddr, mux)
 
 	for i, name := range []string{"Ann", "Bob"} {
@@ -136,7 +136,8 @@ var writes = []struct{ route, path, body string }{
 	{"POST /api/people/{person}/races", "people/1/races", `{"key":"race","name":"City run","date":"2027-05-01","distance_m":10000}`},
 	{"PUT /api/people/{person}/races/{id}", "people/1/races/1", `{"key":"","name":"City run","date":"2027-05-02","distance_m":21097}`},
 	{"PUT /api/people/{person}/body", "people/1/body", `{"on":true}`},
-	{"PUT /api/people/{person}/body/{date}", "people/1/body/2027-03-09", `{"weight_g":80500,"waist_mm":900}`},
+	{"PUT /api/people/{person}/body/{date}", "people/1/body/2027-03-09", `{"weight_g":80500,"waist_mm":900,"fat_permille":185}`},
+	{"PUT /api/people/{person}/body/sensors", "people/1/body/sensors", `{"weight":"sensor.example_weight","fat":""}`},
 	{"PUT /api/people/{person}/household", "people/1/household", `{"joined":true}`},
 	{"POST /api/people/{person}/challenges", "people/1/challenges", `{"key":"c1","name":"March","mode":"together","measure":"run_km","target":100.5,"from":"2027-03-10","to":"2027-03-31","people":[2]}`},
 	{"PUT /api/people/{person}/challenges/{id}", "people/1/challenges/1", `{"accept":true}`},

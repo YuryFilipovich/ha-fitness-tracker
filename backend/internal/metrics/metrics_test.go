@@ -27,7 +27,7 @@ const (
 // an unchanged value from the phone moves only last_reported.
 type fakeHA struct {
 	started time.Time
-	sensors map[string]sensorState
+	sensors map[string]SensorState
 	err     error
 }
 
@@ -68,7 +68,7 @@ func newWorld(t *testing.T) *world {
 		t.Fatal(err)
 	}
 	w := &world{t: t, db: db, mux: http.NewServeMux(),
-		ha: &fakeHA{started: at("2027-01-01 00:00"), sensors: map[string]sensorState{}}}
+		ha: &fakeHA{started: at("2027-01-01 00:00"), sensors: map[string]SensorState{}}}
 	w.s = New(db, w.ha, func() time.Time { return w.now })
 	w.s.Register(w.mux)
 	return w
@@ -90,7 +90,7 @@ func (w *world) sync(when, id, value string) {
 	ts := at(when).Format(time.RFC3339Nano)
 	s := w.ha.sensors[id]
 	if s.State != value {
-		s = sensorState{State: value, Unit: units[id], Changed: ts}
+		s = SensorState{State: value, Unit: units[id], Changed: ts}
 	}
 	s.Reported = ts
 	w.ha.sensors[id] = s
@@ -158,7 +158,7 @@ func TestChangeBeforeMidnightReadAfterIt(t *testing.T) {
 	w := newWorld(t)
 	w.sync("2027-03-01 21:00", stepsID, "9000")
 	ts := at("2027-03-01 23:59").Format(time.RFC3339Nano)
-	w.ha.sensors[stepsID] = sensorState{State: "9900", Unit: "steps", Changed: ts, Reported: ts}
+	w.ha.sensors[stepsID] = SensorState{State: "9900", Unit: "steps", Changed: ts, Reported: ts}
 	w.poll("2027-03-02 00:01")
 	w.want("2027-03-01", "steps", 9900)
 	w.want("2027-03-02", "steps", nil)
@@ -213,7 +213,7 @@ func TestIntegrationReloadAfterMidnight(t *testing.T) {
 
 func TestFirstRunJustAfterRestart(t *testing.T) {
 	w := newWorld(t)
-	w.ha.sensors[stepsID] = sensorState{State: "9800", Unit: "steps"}
+	w.ha.sensors[stepsID] = SensorState{State: "9800", Unit: "steps"}
 	w.restart("2027-03-02 03:00", nil)
 	w.want("2027-03-02", "steps", nil)
 	w.sync("2027-03-02 07:00", stepsID, "300")
@@ -257,7 +257,7 @@ func TestLatePhoneSync(t *testing.T) {
 		w := newWorld(t)
 		w.sync("2027-03-01 21:00", stepsID, "9000")
 		ts := at("2027-03-01 23:30").Format(time.RFC3339Nano)
-		w.ha.sensors[stepsID] = sensorState{State: "9700", Unit: "steps", Changed: ts, Reported: ts}
+		w.ha.sensors[stepsID] = SensorState{State: "9700", Unit: "steps", Changed: ts, Reported: ts}
 		w.poll("2027-03-02 09:00")
 		w.want("2027-03-01", "steps", 9700)
 		w.want("2027-03-02", "steps", nil)
@@ -380,7 +380,7 @@ func TestClockChanges(t *testing.T) {
 	first := time.Date(2027, 10, 31, 0, 30, 0, 0, time.UTC)
 	for i, v := range []string{"100", "180"} {
 		ts := first.Add(time.Duration(i) * time.Hour)
-		w.ha.sensors[stepsID] = sensorState{State: v, Unit: "steps",
+		w.ha.sensors[stepsID] = SensorState{State: v, Unit: "steps",
 			Changed: ts.Format(time.RFC3339), Reported: ts.Format(time.RFC3339)}
 		w.now = ts
 		if err := w.s.Poll(context.Background()); err != nil {
@@ -394,7 +394,7 @@ func TestUnitsAndBadStates(t *testing.T) {
 	w := newWorld(t)
 	set := func(id, state, unit string) {
 		ts := at("2027-03-02 12:00").Format(time.RFC3339)
-		w.ha.sensors[id] = sensorState{State: state, Unit: unit, Changed: ts, Reported: ts}
+		w.ha.sensors[id] = SensorState{State: state, Unit: unit, Changed: ts, Reported: ts}
 	}
 	set(distanceID, "3.0", "mi")
 	set(sleepID, "7.5", "h")
@@ -490,7 +490,7 @@ func TestSensorStatus(t *testing.T) {
 
 	// The sensor is chosen in the evening, after Home Assistant was restarted.
 	w.ha.started = at("2027-03-02 19:00")
-	w.ha.sensors[sleepID] = sensorState{State: "432", Unit: "min",
+	w.ha.sensors[sleepID] = SensorState{State: "432", Unit: "min",
 		Changed: at("2027-03-02 19:00").Format(time.RFC3339), Reported: at("2027-03-02 19:00").Format(time.RFC3339)}
 	w.poll("2027-03-02 20:01")
 	check("after a restart", WaitingRestart, 432, "")
@@ -533,7 +533,7 @@ func TestImpossibleReadingsAreNotSaved(t *testing.T) {
 		for _, state := range states {
 			w.now = at("2027-03-02 12:00")
 			when := w.now.Format(time.RFC3339)
-			w.ha.sensors = map[string]sensorState{id: {State: state, Unit: units[id], Changed: when, Reported: when}}
+			w.ha.sensors = map[string]SensorState{id: {State: state, Unit: units[id], Changed: when, Reported: when}}
 			if err := w.s.Poll(context.Background()); err != nil {
 				t.Fatal(err)
 			}
@@ -551,7 +551,7 @@ func TestImpossibleReadingsAreNotSaved(t *testing.T) {
 	// The next good value is saved as if nothing had happened.
 	when := at("2027-03-02 12:05").Format(time.RFC3339)
 	w.now = at("2027-03-02 12:05")
-	w.ha.sensors = map[string]sensorState{stepsID: {State: "6000", Unit: "steps", Changed: when, Reported: when}}
+	w.ha.sensors = map[string]SensorState{stepsID: {State: "6000", Unit: "steps", Changed: when, Reported: when}}
 	if err := w.s.Poll(context.Background()); err != nil {
 		t.Fatal(err)
 	}

@@ -50,7 +50,7 @@ var files = []struct{ name, query string }{
 }
 
 // measurements is only for the login they belong to, see package body.
-const measurements = `SELECT date, weight_g / 1000.0 AS weight_kg, waist_mm / 10.0 AS waist_cm
+const measurements = `SELECT date, weight_g / 1000.0 AS weight_kg, waist_mm / 10.0 AS waist_cm, fat_permille / 10.0 AS body_fat_percent
 	FROM body_measurements WHERE person_id = ? AND ha_user_id = ? ORDER BY date`
 
 // Register adds GET /api/people/{person}/export, a zip file with one CSV file per

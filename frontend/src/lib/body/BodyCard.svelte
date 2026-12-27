@@ -41,6 +41,8 @@
     void today
     void load()
   })
+  // A sensor may have been read since the page was last looked at.
+  const look = () => document.visibilityState === 'visible' && !editing && void load()
 
   const charts = $derived.by(() => {
     if (!body) return []
@@ -63,6 +65,8 @@
     })
   })
 
+  /** The columns of the table: nobody needs an empty one. */
+  const used = $derived(charts.map((c) => c.kind))
   const signed = (by: number, unit: (n: number) => string) => (by < 0 ? '−' : '+') + unit(Math.abs(by))
 
   function saved(next: Body, before: Entry, deleted: boolean) {
@@ -71,12 +75,14 @@
     toast = {
       text: deleted ? 'Measurements deleted' : 'Measurements saved',
       undo: async () => {
-        const { date, ...values } = before
-        body = await api<Body>(`${path}/${date}`, { method: 'PUT', body: values })
+        const { date, weight_g, fat_permille, waist_mm } = before
+        body = await api<Body>(`${path}/${date}`, { method: 'PUT', body: { weight_g, fat_permille, waist_mm } })
       },
     }
   }
 </script>
+
+<svelte:document onvisibilitychange={look} />
 
 {#if error}
   <p class="card error" role="alert">{error} <button type="button" class="btn" onclick={load}>Try again</button></p>
@@ -84,7 +90,7 @@
   <section data-part="body" class="card" aria-label="Measurements">
     <header>
       <div>
-        <h2>Weight and waist</h2>
+        <h2>Weight, body fat and waist</h2>
         <p class="muted private"><Icon name="lock" size={16} />Only your login sees this</p>
       </div>
       <button type="button" class="btn primary" onclick={() => (editing = body!.today)}>Add measurements</button>
@@ -101,12 +107,12 @@
       {#if table}
         <div class="scroll">
           <table>
-            <thead><tr><th>Day</th>{#each kinds() as k}<th>{k.name}</th>{/each}<td></td></tr></thead>
+            <thead><tr><th>Day</th>{#each used as k}<th>{k.name}</th>{/each}<td></td></tr></thead>
             <tbody>
               {#each [...body.entries].reverse() as e (e.date)}
                 <tr>
                   <th scope="row">{longDate(e.date)}</th>
-                  {#each kinds() as k}<td>{e[k.id] === null ? '–' : format(e[k.id]!, k)}</td>{/each}
+                  {#each used as k}<td>{e[k.id] === null ? '–' : format(e[k.id]!, k)}</td>{/each}
                   <td><button type="button" class="view" aria-label="Edit {longDate(e.date)}" onclick={() => (editing = e.date)}>Edit</button></td>
                 </tr>
               {/each}

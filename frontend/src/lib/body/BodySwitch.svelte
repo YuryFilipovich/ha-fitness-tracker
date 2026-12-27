@@ -5,6 +5,7 @@
   import { plural } from '../progress'
   import Switch from '../Switch.svelte'
   import type { Body } from './body'
+  import BodySensors from './BodySensors.svelte'
 
   // Mounted afresh for each person.
   let { person, me }: { person: Person; me: Me } = $props()
@@ -37,7 +38,7 @@
 
 <div data-part="body-switch" class="card">
   <Switch
-    title="Weight and waist"
+    title="Weight, body fat and waist"
     about={own
       ? 'A trend line in Progress that only your Home Assistant login can see. It is never part of Together, Wrapped or anyone else’s download.'
       : me.user
@@ -48,9 +49,10 @@
     onchange={(on) => ask('PUT', { on })}
   />
   {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {#if own && body?.on}<BodySensors {path} chosen={body.sensors} onsaved={(next) => (body = next)} />{/if}
   {#if own && body && (body.on || body.saved)}
     <p class="muted small">
-      Anyone who uses this same login sees them too, and whoever can open Home Assistant’s backups could read them there.
+      Anyone who uses this same login sees the measurements too, and whoever can open Home Assistant’s backups could read them there.
     </p>
   {/if}
   {#if own && body && !body.on && body.saved}

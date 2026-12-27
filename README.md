@@ -22,7 +22,7 @@ The people and numbers in the pictures are invented.
 - **Running** shows your distance per week and month, pace and records, and counts down to your race with an estimated finish time. Runs are typed in.
 - **Progress** compares your steps with an even pace to your goal, and adds graphs, a calendar of active days, streaks, records and badges.
 - **Rest, sick and holiday days** pause your streaks instead of ending them. Mark one day or a whole week, afterwards or up to a year ahead. The household sees that a day was off, but not why.
-- **Weight and waist** get a trend line, visible only to the Home Assistant login they belong to.
+- **Weight, body fat and waist** get a trend line, visible only to the Home Assistant login they belong to. Type them in, or let weight and body fat come from sensors, such as those of the phone app with Health Connect or Apple Health.
 - **Together** puts the household side by side. Challenge each other, or work towards one shared target. A fair measure compares everyone with their own usual steps, so different goals do not matter.
 - **Virtual journeys** turn the distance you walk or cycle, outdoors or on an indoor bike, into progress along a real route on a map, such as Warsaw to Lisbon, the Camino de Santiago or Route 66, alone or added up as a household. Race the others in your household, walk around the world, or make your own route between any two places or from a GPX file. Milestones wait on the way. The maps are part of the app.
 - **The journey passport** collects a stamp and an illustrated postcard for each place you reach, on prepared routes and on your own. Turn a postcard over to read about the place, or save it as a picture. A journey together shows your names and the way, not who walked more.
@@ -51,7 +51,7 @@ Each person decides what the app shows them, in **Settings**, behind the gear at
 - **Sensors and step goal:** all optional. Without a sleep sensor, sleep is left out everywhere.
 - **Exercises:** choose which ones you see, and in which order.
 - **Weekly goals:** off until you turn them on, and only for the exercises you choose.
-- **Weight and waist:** off until you turn them on. Needs a Home Assistant login linked to you.
+- **Weight, body fat and waist:** off until you turn them on, with or without sensors. Needs a Home Assistant login linked to you.
 - **Running:** can be switched off. Saved runs are kept.
 - **Rest, sick and holiday days:** can be switched off. Marked days are kept.
 - **Comparison and challenges:** off until you turn them on. Each challenge has to be accepted.
@@ -101,7 +101,7 @@ On an iPhone, Apple Health sensors are off until you turn them on in the Home As
 ## Your data
 
 - Records are part of Home Assistant backups. Uninstalling the app deletes them. With Docker you [back them up yourself](docker/README.md#back-up).
-- Everyone with a login to the same Home Assistant who can open the app sees and can edit every profile: names, sensors, step goals and past days. A parent can look after the profiles of the children that way. It is made for people who trust each other. The exceptions are weight and waist, and why a day was off, which only the login they belong to can see. They are still part of the backups, so whoever can open a backup can read them.
+- Everyone with a login to the same Home Assistant who can open the app sees and can edit every profile: names, sensors, step goals and past days. A parent can look after the profiles of the children that way. It is made for people who trust each other. The exceptions are weight, body fat and waist, and why a day was off, which only the login they belong to can see. They are still part of the backups, so whoever can open a backup can read them.
 - Two optional features send something out of your home: reminders, and the search for your own routes. Both are described above. Apart from what a reminder says, such as the steps left, your records stay at home.
 - This repository holds only code. Never put real sensor names, addresses or health data in an issue, a commit or a test; tests use `sensor.example_*`.
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0
+
+Weight and body fat can come from sensors. What you saved until now stays as it is.
+
+- Turn on **Weight, body fat and waist** under **Settings > Features** and choose a weight sensor, a body fat sensor or both. They usually come from the Home Assistant app on your phone, with Health Connect on Android or Apple Health on an iPhone. You can still type everything in, and what you typed is never replaced.
+- Body fat is new, with its own trend line on Progress and a column in your download.
+- As before, only your own login sees the measurements in this app. The sensors themselves may be visible to others in Home Assistant.
+- An iPhone does not tell when you stepped on the scale. The app therefore starts with the next new value, and saves it for the day it arrives.
+
 ## 0.16.2
 
 - The list of sensors under **Settings > People** is readable in the Home Assistant app on Android. The phone could show it without a background, on top of the text behind it. The app now draws the list itself, and finds sensors by any words from their name.

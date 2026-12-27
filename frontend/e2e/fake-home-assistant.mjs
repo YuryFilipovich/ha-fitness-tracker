@@ -6,6 +6,8 @@ import http from 'node:http'
 const { APP = 'http://127.0.0.1:8099', PORT = '8123', API_PORT = '8124', TOKEN = 'test-token' } = process.env
 export const base = '/api/hassio_ingress/test-session/'
 
+/** Android tells when someone stepped on the scale: yesterday at about this time. */
+const measured = new Date(Date.now() - 86_400_000).toISOString()
 const sensors = [
   ['sensor.example_steps', 'Example Steps', '240', 'steps'],
   ['sensor.example_distance', 'Example Distance', '4.6', 'km'],
@@ -14,11 +16,13 @@ const sensors = [
   ['sensor.example_hours', 'Example Hours', '7.5', 'h'],
   ['sensor.example_unsynced_sleep', 'Example Unsynced Sleep', '444', 'min'],
   ['sensor.example_power', 'Example Power', '300', 'W'],
+  ['sensor.example_weight', 'Example Weight', '72450', 'g', measured],
+  ['sensor.example_body_fat', 'Example Body Fat', '24.31', '%', measured],
   ['light.kitchen', 'Kitchen', 'on', undefined],
-].map(([entity_id, friendly_name, state, unit_of_measurement]) => ({
+].map(([entity_id, friendly_name, state, unit_of_measurement, date]) => ({
   entity_id,
   state,
-  attributes: { friendly_name, unit_of_measurement },
+  attributes: { friendly_name, unit_of_measurement, date },
 }))
 
 // The answer to the sensor template in backend/internal/metrics/source.go: Home
@@ -33,7 +37,7 @@ function snapshot() {
     sensors: Object.fromEntries(
       sensors.map((s) => [
         s.entity_id,
-        { state: s.state, unit: s.attributes.unit_of_measurement ?? '', changed: sent(s.entity_id), reported: sent(s.entity_id) },
+        { state: s.state, unit: s.attributes.unit_of_measurement ?? '', changed: sent(s.entity_id), reported: sent(s.entity_id), date: s.attributes.date ?? '' },
       ]),
     ),
   }

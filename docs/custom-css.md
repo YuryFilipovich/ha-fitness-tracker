@@ -29,7 +29,7 @@ Most changes need only these. Set them on `:root`. A value set there applies to 
 | `--exercise` | Exercises in graphs |
 | `--sleep` | Sleep in graphs |
 | `--run` | Runs in graphs |
-| `--body` | Weight and waist in graphs |
+| `--body` | Weight, body fat and waist in graphs |
 | `--map-land` | Journey map: land |
 | `--map-near` | Journey map: land along the way |
 | `--map-water` | Journey map: sea, lakes and rivers |
@@ -56,7 +56,7 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `week-ready`, `week` | The notice on Today and the weekly summary itself |
 | `streaks`, `badges`, `goal`, `active-days`, `records` | Streaks, badges and progress |
 | `chart` | A graph with bars |
-| `body` | Weight and waist on Progress |
+| `body` | Weight, body fat and waist on Progress |
 | `race`, `run-totals`, `pace`, `runs`, `run-records` | Running |
 | `challenge`, `comparison` | Together |
 | `journey`, `journey-finish`, `journey-map`, `journey-rides`, `journey-stops` | Journey |
@@ -65,7 +65,7 @@ Select a part with its name, for example `[data-part='streaks'] { … }`.
 | `island`, `island-scene`, `island-today`, `island-hunt`, `island-buildings`, `island-finds`, `island-names`, `island-neighbours` | Island. The drawing itself keeps its own colours |
 | `island-card` | The island on Today |
 | `past-day` | Days |
-| `person`, `running-switch`, `days-off-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `goal-settings`, `body-switch`, `journey-switch`, `island-switch`, `exercise-list`, `own-css`, `export`, `import`, `login`, `units` | Settings |
+| `person`, `running-switch`, `days-off-switch`, `weekly-switch`, `home-sensors`, `reminders`, `household`, `goal-settings`, `body-switch`, `body-sensors`, `journey-switch`, `island-switch`, `exercise-list`, `own-css`, `export`, `import`, `login`, `units` | Settings |
 | `wrapped` | Wrapped, around the cards |
 
 The open tab is on the outermost element: `[data-tab='today'] [data-part='steps']` is the steps card on Today only. The names are `today`, `progress`, `together`, `journey` and `settings`, and `island`, `running`, `days` and `wrapped` for the pages of Progress.

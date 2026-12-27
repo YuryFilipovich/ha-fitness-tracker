@@ -25,7 +25,7 @@ export type Me = {
   time_zone: string
 }
 
-export type Sensor = { entity_id: string; name: string; state: string; unit: string; distance: boolean; sleep: boolean }
+export type Sensor = { entity_id: string; name: string; state: string; unit: string; distance: boolean; sleep: boolean; weight: boolean; fat: boolean }
 
 /** The sensors with every typed word somewhere in their name or entity id. */
 export function matching(sensors: Sensor[], typed: string): Sensor[] {

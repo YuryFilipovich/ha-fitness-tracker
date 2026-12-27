@@ -118,7 +118,7 @@ func run(addr, date string, clock bool, fill func(*sql.DB, time.Time) error) err
 	goals.Register(mux, db, now)
 	journey.Register(mux, db, now, journey.NewServices("", ""))
 	island.Register(mux, db, now)
-	body.Register(mux, db, now)
+	body.New(db, noSensors{}, now).Register(mux)
 	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)
 	styles.Register(mux, db, true)

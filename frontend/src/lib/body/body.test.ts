@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { change, fromField, kinds, levels, points, type Entry } from './body'
 
-const entry = (date: string, weight_g: number | null): Entry => ({ date, weight_g, waist_mm: null })
+const entry = (date: string, weight_g: number | null): Entry => ({ date, weight_g, waist_mm: null, fat_permille: null, weight_auto: false, fat_auto: false })
 
 test('the trend averages the seven days up to each value', () => {
   const list = points([entry('2027-03-01', 80_000), entry('2027-03-02', null), entry('2027-03-07', 82_000), entry('2027-03-08', 81_000), entry('2027-04-08', 70_000)], 'weight_g')
@@ -12,9 +12,11 @@ test('the trend averages the seven days up to each value', () => {
 })
 
 test('typed values are checked before they are sent', () => {
-  const [weight, waist] = kinds()
+  const [weight, fat, waist] = kinds()
   expect(fromField('80,4', weight)).toBe(80_400)
   expect(fromField('91.3', waist)).toBe(913)
+  expect(fromField('18,5', fat)).toBe(185)
+  expect(fromField('99', fat)).toBe('Body fat must be from 2 to 75%.')
   expect(fromField(' ', weight)).toBeNull()
   expect(fromField('8', weight)).toBe('Weight must be from 20 to 400 kg.')
   expect(fromField('x', waist)).toBe('Waist must be from 30 to 250 cm.')

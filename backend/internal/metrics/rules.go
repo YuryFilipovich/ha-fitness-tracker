@@ -13,6 +13,10 @@ const (
 	Steps    Metric = "steps"
 	Distance Metric = "distance"
 	Sleep    Metric = "sleep"
+
+	// Weight and Fat are private. They are saved by package body, never here.
+	Weight Metric = "weight"
+	Fat    Metric = "fat"
 )
 
 const (
@@ -39,6 +43,17 @@ type Reading struct {
 	Value    float64
 	Changed  time.Time // last_changed: also reset by a restart
 	Reported time.Time // last_reported: moves when the phone re-sends the same value
+	Measured time.Time // zero unless the sensor tells
+}
+
+// SentAt is when the phone sent the value. It is not known if Home Assistant, last
+// started at started, has only shown the value from before that start.
+func (r Reading) SentAt(started time.Time) (at time.Time, known bool) {
+	settled := started.Add(startupWindow)
+	if r.Changed.After(settled) {
+		return r.Changed, true
+	}
+	return r.Reported, r.Reported.After(settled)
 }
 
 // Previous is the last reading that was handled for the same sensor.
@@ -79,20 +94,15 @@ func decide(m Metric, r Reading, prev *Previous, started, now time.Time) decisio
 		return decision{action: skip}
 	}
 
-	at := r.Changed
-	if !r.Changed.After(started.Add(startupWindow)) {
-		switch {
-		case r.Reported.After(started.Add(startupWindow)):
-			// The phone has sent this value since the restart.
-			at = r.Reported
-		case m != Sleep && prev != nil && prev.Day == day.Of(r.Changed):
-			// Same day on both sides of the restart: highest-wins makes an old
-			// total harmless.
-		default:
+	at, known := r.SentAt(started)
+	if !known {
+		if m == Sleep || prev == nil || prev.Day != day.Of(r.Changed) {
 			// After a power cut Home Assistant can restore a value older than the
 			// last one seen, so a different value is no proof of a phone sync.
 			return decision{action: wait, waiting: WaitingRestart}
 		}
+		// Same day on both sides of the restart: highest-wins makes an old total harmless.
+		at = r.Changed
 	}
 
 	if m == Sleep {

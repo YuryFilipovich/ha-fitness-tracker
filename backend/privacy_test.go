@@ -3,6 +3,8 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -32,7 +34,19 @@ import (
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/wrapped"
 )
 
-// Weight, waist and the reasons of days off may reach only the login they belong to. This goes through every
+// scales answers the sensor template.
+type scales map[string]metrics.SensorState
+
+func (s scales) Template(context.Context, string) (string, error) {
+	for id, x := range s {
+		x.Changed, x.Reported = "2027-12-17T08:00:00Z", "2027-12-17T08:00:00Z"
+		s[id] = x
+	}
+	out, err := json.Marshal(map[string]any{"started": "2027-12-01T00:00:00Z", "sensors": s})
+	return string(out), err
+}
+
+// Weight, body fat, waist and the reasons of days off may reach only the login they belong to. This goes through every
 // address that hands out records, so it fails if any of them starts to include them.
 func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	db, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
@@ -57,7 +71,8 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	goals.Register(mux, db, now)
 	journey.Register(mux, db, now, journey.NewServices("", ""))
 	island.Register(mux, db, now)
-	body.Register(mux, db, now)
+	scale := scales{"sensor.example_weight": {State: "87.654", Unit: "kg", Date: "2027-12-17T07:00:00Z"}, "sensor.example_body_fat": {State: "31.7", Unit: "%", Date: "2027-12-17T07:00:00Z"}}
+	body.New(db, scale, now).Register(mux)
 	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)
 	metrics.New(db, nil, now).Register(mux)
@@ -93,7 +108,7 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	}
 	// Numbers that appear nowhere else, in the stored unit and as they are shown.
 	holds := func(out string) bool {
-		for _, secret := range []string{"87654", "87.654", "9137", "913.7", "measurements.csv"} {
+		for _, secret := range []string{"87654", "87.654", "9137", "913.7", "317", "31.7", "sensor.example_weight", "sensor.example_body_fat", "measurements.csv"} {
 			if strings.Contains(out, secret) {
 				return true
 			}
@@ -107,6 +122,9 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	if code, out := call("ann", "PUT", "people/1/body/2027-12-19", `{"weight_g":87654,"waist_mm":913}`); code != 200 || !strings.Contains(out, "87654") {
 		t.Fatal(code, out)
 	}
+	if code, out := call("ann", "PUT", "people/1/body/sensors", `{"weight":"sensor.example_weight","fat":"sensor.example_body_fat"}`); code != 200 || !strings.Contains(out, `"date":"2027-12-17","weight_g":87654,"waist_mm":null,"fat_permille":317,"weight_auto":true,"fat_auto":true`) {
+		t.Fatal(code, out)
+	}
 	// Why a day was off is private in the same way. That it was off is not.
 	reasons := func(out string) bool { return strings.Contains(out, "sick") || strings.Contains(out, "holiday") }
 	if code, out := call("ann", "PUT", "people/1/days-off", `{"days":{"2027-12-18":"sick","2027-12-24":"holiday"}}`); code != 200 || !reasons(out) {
@@ -115,7 +133,7 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	if _, out := call("ann", "GET", "people/1/export", ""); !strings.Contains(out, "days_off.csv\n\uFEFFdate,reason\n2027-12-18,sick\n") {
 		t.Errorf("own export: %s", out)
 	}
-	if _, out := call("ann", "GET", "people/1/export", ""); !strings.Contains(out, "measurements.csv\n\uFEFFdate,weight_kg,waist_cm\n2027-12-19,87.654,91.3\n") {
+	if _, out := call("ann", "GET", "people/1/export", ""); !strings.Contains(out, "measurements.csv\n\uFEFFdate,weight_kg,waist_cm,body_fat_percent\n2027-12-17,87.654,,31.7\n2027-12-19,87.654,91.3,\n") {
 		t.Errorf("own export: %s", out)
 	}
 
@@ -125,6 +143,7 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 			for _, c := range [][3]string{
 				{"GET", "people/1/body", ""}, {"PUT", "people/1/body", `{"on":false}`}, {"DELETE", "people/1/body", ""},
 				{"PUT", "people/1/body/2027-12-19", `{"weight_g":60000}`}, {"GET", "people/3/body", ""},
+				{"PUT", "people/1/body/sensors", `{"weight":"","fat":""}`},
 			} {
 				if code, out := call(user, c[0], c[1], c[2]); code != 403 || holds(out) {
 					t.Errorf("%s: %q %s %s got %d %s", when, user, c[0], c[1], code, out)
@@ -183,14 +202,15 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	strangers("linked again")
 
 	// Switched off, nothing is handed out, but it is kept.
-	if _, out := call("ann", "PUT", "people/1/body", `{"on":false}`); holds(out) || !strings.Contains(out, `"saved":1`) {
+	if _, out := call("ann", "PUT", "people/1/body", `{"on":false}`); strings.Contains(out, "2027-12-1") || !strings.Contains(out, `"saved":2`) {
 		t.Errorf("switched off: %s", out)
 	}
 	for _, c := range []struct {
 		in   string
 		want int
 	}{
-		{`{"weight_g":805}`, 400}, {`{"waist_mm":85}`, 400}, {`{"weight_g":80500}`, 200}, {`{"waist_mm":null}`, 200},
+		{`{"weight_g":805}`, 400}, {`{"waist_mm":85}`, 400}, {`{"fat_permille":12}`, 400}, {`{"fat_permille":751}`, 400},
+		{`{"weight_g":80500}`, 200}, {`{"waist_mm":null}`, 200}, {`{"weight_g":null}`, 200},
 	} {
 		if code, _ := call("ann", "PUT", "people/1/body/2027-12-19", c.in); code != c.want {
 			t.Errorf("%s got %d", c.in, code)
@@ -199,7 +219,7 @@ func TestPrivateRecordsReachOnlyTheirOwner(t *testing.T) {
 	if code, _ := call("ann", "PUT", "people/1/body/2027-12-21", `{"weight_g":80500}`); code != 400 {
 		t.Errorf("a future day got %d", code)
 	}
-	if _, out := call("ann", "GET", "people/1/body", ""); !strings.Contains(out, `"saved":0`) {
+	if _, out := call("ann", "GET", "people/1/body", ""); !strings.Contains(out, `"saved":1`) {
 		t.Errorf("an empty day stays: %s", out)
 	}
 }

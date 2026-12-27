@@ -88,7 +88,7 @@ func run() error {
 		}
 	}
 
-	mux, readings, home := routes(db, client, time.Now, env("FITNESS_OPTIONS", "/data/options.json"))
+	mux, readings, measurements, home := routes(db, client, time.Now, env("FITNESS_OPTIONS", "/data/options.json"))
 	mux.Handle("/", static(ui.Files()))
 
 	today := func() string { return day.Of(time.Now()) }
@@ -104,6 +104,7 @@ func run() error {
 	defer workers.Wait()
 	workers.Go(func() { followZone(ctx, client, 5*time.Minute) })
 	workers.Go(func() { readings.Run(ctx) })
+	workers.Go(func() { measurements.Run(ctx) })
 	workers.Go(func() { home.Run(ctx) })
 
 	failed := make(chan error, 1)
@@ -199,7 +200,7 @@ func followZone(ctx context.Context, client *ha.Client, every time.Duration) {
 }
 
 // routes adds the whole API. The tests use it too, so that they see what the app serves.
-func routes(db *sql.DB, client *ha.Client, now func() time.Time, options string) (*http.ServeMux, *metrics.Service, *home.Service) {
+func routes(db *sql.DB, client *ha.Client, now func() time.Time, options string) (*http.ServeMux, *metrics.Service, *body.Service, *home.Service) {
 	mux := http.NewServeMux()
 	people.Register(mux, db, client, now)
 	exercises.Register(mux, db, now)
@@ -212,7 +213,8 @@ func routes(db *sql.DB, client *ha.Client, now func() time.Time, options string)
 	goals.Register(mux, db, now)
 	journey.Register(mux, db, now, journey.ServicesFromOptions(options))
 	island.Register(mux, db, now)
-	body.Register(mux, db, now)
+	body := body.New(db, client, now)
+	body.Register(mux)
 	daysoff.Register(mux, db, now)
 	imports.Register(mux, db, now)
 	styles.Register(mux, db, styles.Allowed(options))
@@ -223,7 +225,7 @@ func routes(db *sql.DB, client *ha.Client, now func() time.Time, options string)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		web.Error(w, http.StatusNotFound, "Not found.")
 	})
-	return mux, readings, home
+	return mux, readings, body, home
 }
 
 func env(name, fallback string) string {
