@@ -135,7 +135,7 @@
     {/each}
   </datalist>
   <small class="muted">
-    {sensorNote || 'Sensors are optional. They usually come from the Home Assistant app on the phone. Steps and distance must count from midnight, not from the last restart of the phone.'}
+    {sensorNote || 'Sensors are optional. They usually come from the Home Assistant app on the phone. Steps and distance must count from midnight, not from the last restart of the phone. On an iPhone, choose “Health Steps”: “Steps” counts only what the phone itself measured.'}
   </small>
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}

@@ -4,7 +4,9 @@
 
 Fitness Tracker can now also run next to Home Assistant in Docker. No saved record changes.
 
-- Experimental support for Home Assistant in Docker.
+- Experimental support for Home Assistant in Docker, with a [guide](https://github.com/YuryFilipovich/ha-fitness-tracker/blob/main/docker/README.md).
+- After a restart of Home Assistant, Today now says when and how your steps arrive.
+- The choice of sensors now says which steps sensor to take on an iPhone.
 - Nothing changes on Home Assistant Operating System: installing, updating, backups and logging in work as before.
 
 ## 0.14.5

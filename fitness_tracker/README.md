@@ -25,7 +25,7 @@ On an iPhone, Apple Health sensors are off until you turn them on in the Home As
 | Distance | Walking + Running Distance | `sensor.<your_phone>_walking_running_distance` |
 | Sleep | Sleep Duration | `sensor.<your_phone>_sleep_duration` |
 
-`<your_phone>` stands for the name of your phone in Home Assistant. Some installations leave that part out, and a sensor you renamed keeps your name. Start typing `health_steps` in the field to find yours. The [Home Assistant documentation](https://companion.home-assistant.io/docs/core/sensors) describes all of them.
+`<your_phone>` stands for the name of your phone in Home Assistant. Some installations leave that part out, and a sensor you renamed keeps your name. Start typing `health_steps` in the field to find yours. The sensor called only **Steps** counts what the iPhone itself measured, without a watch. The [Home Assistant documentation](https://companion.home-assistant.io/docs/core/sensors) describes all of them.
 
 ## Screens
 

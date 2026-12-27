@@ -1,0 +1,19 @@
+# Fitness Tracker for Home Assistant in Docker. Read README.md in this folder first.
+services:
+  fitness-tracker:
+    image: ghcr.io/yuryfilipovich/ha-fitness-tracker:latest
+    container_name: fitness-tracker
+    restart: unless-stopped
+    # On the host's network, but only this computer can reach the app (FITNESS_LISTEN).
+    network_mode: host
+    environment:
+      FITNESS_LISTEN: 127.0.0.1:8099
+      FITNESS_HA_URL: http://127.0.0.1:8123/api/
+      FITNESS_HA_TOKEN: ${FITNESS_HA_TOKEN:?is missing in .env}
+      FITNESS_SECRET: ${FITNESS_SECRET:?is missing in .env}
+      FITNESS_PAGE: /fitness
+    volumes:
+      - ./fitness-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

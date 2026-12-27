@@ -62,7 +62,7 @@ func run() error {
 	log.Printf("Days follow the time zone %s", day.Location())
 
 	// The defaults are the real values of a Home Assistant app. The variables exist for
-	// development and for Home Assistant in Docker (guardFromEnv).
+	// development and for Home Assistant in Docker (docker/README.md).
 	guard, err := guardFromEnv()
 	if err != nil {
 		return err

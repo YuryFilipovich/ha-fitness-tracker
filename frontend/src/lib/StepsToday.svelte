@@ -32,6 +32,14 @@
     return 'No steps received today yet.'
   })
 
+  /** What arrives soon after a restart is not saved, because it may be from another day. */
+  const note = $derived.by(() => {
+    if (steps === null && status?.condition === 'waiting_restart')
+      return 'From 10 minutes after the restart, open the Home Assistant app on your phone to send them.'
+    if (lastSync) return `Last sync ${syncTime(lastSync)}`
+    return person.step_sensor ? 'The first reading can take a minute.' : 'Typed by hand'
+  })
+
   const R = 88
   const round = 2 * Math.PI * R
 
@@ -81,9 +89,7 @@
         <small class="muted">{isToday ? 'Last 7 days' : 'The 7 days up to then'}</small>
       </div>
     {/if}
-    {#if isToday}<small class="muted">
-      {lastSync ? `Last sync ${syncTime(lastSync)}` : person.step_sensor ? 'The first reading can take a minute.' : 'Typed by hand'}
-    </small>{:else}
+    {#if isToday}<small class="muted">{note}</small>{:else}
       <button type="button" class="btn" onclick={() => onopen(day.date)}>
         {steps === null ? 'Add steps' : 'Correct this day'}
       </button>

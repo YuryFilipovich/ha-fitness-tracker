@@ -64,7 +64,7 @@ Each person decides what the app shows them, in **Settings**, behind the gear at
 
 ## Install
 
-You need Home Assistant Operating System on a 64-bit PC or a 64-bit ARM device such as a Raspberry Pi 4 or 5.
+You need Home Assistant Operating System on a 64-bit PC or a 64-bit ARM device such as a Raspberry Pi 4 or 5. For Home Assistant in Docker, see [below](#home-assistant-in-docker).
 
 1. Add this repository to Home Assistant:
 
@@ -76,6 +76,10 @@ You need Home Assistant Operating System on a 64-bit PC or a 64-bit ARM device s
 
 New versions show an **Update** button in Home Assistant. See the [guide](fitness_tracker/README.md) for sensors that work and everyday use, and the [changelog](fitness_tracker/CHANGELOG.md) for what is new.
 
+### Home Assistant in Docker
+
+Home Assistant Container has no app store, but the app can run next to it as a second container. This is experimental and takes more steps: follow the [Docker guide](docker/README.md).
+
 ### Sensors to choose on an iPhone
 
 On an iPhone, Apple Health sensors are off until you turn them on in the Home Assistant app, under **Settings > Companion app > Sensors > Apple Health Sensors**. Turn on these three and choose them for yourself in Fitness Tracker:
@@ -86,11 +90,11 @@ On an iPhone, Apple Health sensors are off until you turn them on in the Home As
 | Distance | Walking + Running Distance | `sensor.<your_phone>_walking_running_distance` |
 | Sleep | Sleep Duration | `sensor.<your_phone>_sleep_duration` |
 
-`<your_phone>` stands for the name of your phone in Home Assistant. Some installations leave that part out, and a sensor you renamed keeps your name. Start typing `health_steps` in the field to find yours. The [Home Assistant documentation](https://companion.home-assistant.io/docs/core/sensors) describes all of them.
+`<your_phone>` stands for the name of your phone in Home Assistant. Some installations leave that part out, and a sensor you renamed keeps your name. Start typing `health_steps` in the field to find yours. The sensor called only **Steps** counts what the iPhone itself measured, without a watch. The [Home Assistant documentation](https://companion.home-assistant.io/docs/core/sensors) describes all of them.
 
 ## Your data
 
-- Records are part of Home Assistant backups. Uninstalling the app deletes them.
+- Records are part of Home Assistant backups. Uninstalling the app deletes them. With Docker you [back them up yourself](docker/README.md#back-up).
 - Everyone with a login to the same Home Assistant who can open the app sees and can edit every profile: names, sensors, step goals and past days. A parent can look after the profiles of the children that way. It is made for people who trust each other. The exceptions are weight and waist, and why a day was off, which only the login they belong to can see. They are still part of the backups, so whoever can open a backup can read them.
 - Two optional features send something out of your home: reminders, and the search for your own routes. Both are described above. Apart from what a reminder says, such as the steps left, your records stay at home.
 - This repository holds only code. Never put real sensor names, addresses or health data in an issue, a commit or a test; tests use `sensor.example_*`.
@@ -114,7 +118,7 @@ To try a change on a real Home Assistant, run `scripts/local-app.sh` and copy `b
 - Database changes go into a new numbered file in `backend/internal/store/migrations/`. Never edit a file that has been released.
 - Links in the frontend are always relative (`api/people`), because the address under Ingress changes.
 - People's own CSS relies on the variables in `frontend/src/app.css` and on the `data-part` names. Do not rename them; describe new ones in [docs/custom-css.md](docs/custom-css.md).
-- The server accepts requests only from `172.30.32.2`, the Home Assistant Supervisor, and takes the login from its `X-Remote-User-*` headers.
+- The server accepts requests only from `172.30.32.2`, the Home Assistant Supervisor, and takes the login from its `X-Remote-User-*` headers. With `FITNESS_SECRET` set, for Home Assistant in Docker, it goes by that secret instead of the address.
 
 Pull requests are welcome. Please open an issue first for anything larger than a fix.
 
@@ -122,8 +126,8 @@ Pull requests are welcome. Please open an issue first for anything larger than a
 
 Home Assistant offers an update as soon as `main` has a new version number, so publish the container first:
 
-1. On a branch, set `version` in `fitness_tracker/config.yaml` and describe the change in `fitness_tracker/CHANGELOG.md`.
-2. On GitHub, open **Actions > Release > Run workflow** and choose that branch. It runs the tests and publishes the container for both processor types.
+1. On the branch `dev`, set `version` in `fitness_tracker/config.yaml` and describe the change in `fitness_tracker/CHANGELOG.md`.
+2. On GitHub, open **Actions > Release > Run workflow** and choose `dev`. It runs the tests and publishes the container for both processor types.
 3. When it has succeeded, push the same commit to `main`.
 
 A version that is already published is never replaced. A push to `main` runs the same workflow and publishes a version that is still missing.
