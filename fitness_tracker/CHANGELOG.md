@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.0
+
+Fitness Tracker can now also run next to Home Assistant in Docker. No saved record changes.
+
+- Experimental support for Home Assistant in Docker.
+- Nothing changes on Home Assistant Operating System: installing, updating, backups and logging in work as before.
+
 ## 0.14.5
 
 Ready for the new year. No saved record changes.

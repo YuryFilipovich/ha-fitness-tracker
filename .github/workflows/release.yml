@@ -42,6 +42,8 @@ jobs:
             echo "$version is already published."
           else
             echo "new=true" >> "$GITHUB_OUTPUT"
+            # Test versions such as 0.15.0-beta.1 never become "latest".
+            case "$version" in *-*) ;; *) echo "latest=$IMAGE:latest" >> "$GITHUB_OUTPUT" ;; esac
           fi
       - uses: docker/build-push-action@v7
         if: steps.version.outputs.new == 'true'
@@ -52,4 +54,7 @@ jobs:
           push: true
           provenance: false
           build-args: BUILD_VERSION=${{ steps.version.outputs.version }}
-          tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+          # Home Assistant uses the version, Docker installs can use latest.
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+            ${{ steps.version.outputs.latest }}

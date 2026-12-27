@@ -32,6 +32,9 @@ type State struct {
 
 // Client calls the Home Assistant REST API.
 type Client struct {
+	// Page is the address of this app inside Home Assistant. Empty means ask the Supervisor.
+	Page string
+
 	base  string
 	token string
 	http  *http.Client
@@ -200,6 +203,9 @@ func (c *Client) Clear(ctx context.Context, phone, tag string) error {
 // page is the address of this app inside Home Assistant, or "" if the Supervisor does
 // not tell. An app that is shown in the sidebar has its own page there.
 func (c *Client) page(ctx context.Context) string {
+	if c.Page != "" {
+		return c.Page
+	}
 	body, err := c.call(ctx, http.MethodGet, "../../addons/self/info", nil)
 	if err != nil {
 		return ""

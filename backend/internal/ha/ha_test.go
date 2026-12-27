@@ -126,6 +126,18 @@ func TestNotifyWithoutAPage(t *testing.T) {
 	}
 }
 
+// Home Assistant in Docker has no Supervisor to ask, so the page is a setting.
+func TestNotifyWithAPageFromTheSettings(t *testing.T) {
+	c, told := home(t, map[string]string{"POST /core/api/services/notify/mobile_app_a": "[]"})
+	c.Page = "/fitness"
+	if err := c.Notify(context.Background(), "mobile_app_a", Notification{"Title", "Text", "tag"}); err != nil {
+		t.Error(err)
+	}
+	if len(*told) != 1 || !strings.Contains((*told)[0], `"clickAction":"/fitness"`) {
+		t.Errorf("sent %s", *told)
+	}
+}
+
 // An answer that was cut off may not look like a home with fewer sensors.
 func TestCutOffAnswers(t *testing.T) {
 	for _, answer := range []string{"", "[", `[{"entity_id":"sensor.a","state":"1"}`, `[{"entity_id":"sensor.a"`, "<html>", "null"} {

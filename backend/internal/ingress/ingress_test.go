@@ -52,3 +52,39 @@ func TestGuard(t *testing.T) {
 		t.Errorf("same-origin POST got %d", code)
 	}
 }
+
+func TestGuardSecret(t *testing.T) {
+	const secret = "0123456789abcdef0123456789abcdef"
+	call := func(guard http.Handler, addr, sent string) (int, string) {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = addr
+		r.Header.Set("X-Remote-User-Id", "u1")
+		if sent != "" {
+			r.Header.Set(SecretHeader, sent)
+		}
+		w := httptest.NewRecorder()
+		guard.ServeHTTP(w, r)
+		return w.Code, w.Header().Get("X-User")
+	}
+	inner := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u, _ := UserFrom(r.Context())
+		w.Header().Set("X-User", u.ID)
+	})
+	h := GuardSecret(secret, inner)
+	if code, user := call(h, "192.168.1.5:1", secret); code != 200 || user != "u1" {
+		t.Errorf("the right secret got %d %q", code, user)
+	}
+	// Not even the Supervisor's address helps without the secret.
+	for _, sent := range []string{"", "wrong", secret + "0"} {
+		if code, _ := call(h, SupervisorAddr.String()+":1", sent); code != 403 {
+			t.Errorf("secret %q got %d, want 403", sent, code)
+		}
+	}
+	if code, _ := call(GuardSecret("", inner), "192.168.1.5:1", ""); code != 403 {
+		t.Errorf("an empty secret got %d, want 403", code)
+	}
+	// In a Home Assistant app a secret is no way around the address.
+	if code, _ := call(Guard(SupervisorAddr, inner), "192.168.1.5:1", secret); code != 403 {
+		t.Errorf("a secret from a wrong address got %d, want 403", code)
+	}
+}

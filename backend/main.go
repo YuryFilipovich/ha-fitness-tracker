@@ -61,9 +61,9 @@ func run() error {
 	}
 	log.Printf("Days follow the time zone %s", day.Location())
 
-	// The defaults are the real Home Assistant values. The variables exist for
-	// development only.
-	allowed, err := netip.ParseAddr(env("FITNESS_ALLOWED_ADDR", ingress.SupervisorAddr.String()))
+	// The defaults are the real values of a Home Assistant app. The variables exist for
+	// development and for Home Assistant in Docker (guardFromEnv).
+	guard, err := guardFromEnv()
 	if err != nil {
 		return err
 	}
@@ -77,7 +77,8 @@ func run() error {
 		return err
 	}
 	defer changes.Close()
-	client := ha.New(env("FITNESS_HA_URL", ha.DefaultURL), os.Getenv("SUPERVISOR_TOKEN"))
+	client := ha.New(env("FITNESS_HA_URL", ha.DefaultURL), env("FITNESS_HA_TOKEN", os.Getenv("SUPERVISOR_TOKEN")))
+	client.Page = os.Getenv("FITNESS_PAGE")
 
 	mux, readings, home := routes(db, client, time.Now, env("FITNESS_OPTIONS", "/data/options.json"))
 	mux.Handle("/", static(ui.Files()))
@@ -85,7 +86,7 @@ func run() error {
 	today := func() string { return day.Of(time.Now()) }
 	srv := &http.Server{
 		Addr:              env("FITNESS_LISTEN", ":8099"),
-		Handler:           ingress.Guard(allowed, unchanged.Skip(changes.Version, today, mux)),
+		Handler:           guard(unchanged.Skip(changes.Version, today, mux)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
@@ -115,6 +116,25 @@ func run() error {
 	}
 	log.Print("Fitness Tracker stopped")
 	return nil
+}
+
+// guardFromEnv chooses how the app recognises Home Assistant: by the address of the
+// Supervisor or, for Home Assistant in Docker, by a secret.
+func guardFromEnv() (func(http.Handler) http.Handler, error) {
+	if secret, set := os.LookupEnv("FITNESS_SECRET"); set {
+		if len(secret) < 32 {
+			return nil, errors.New("FITNESS_SECRET needs at least 32 characters")
+		}
+		if os.Getenv("FITNESS_HA_URL") == "" || os.Getenv("FITNESS_HA_TOKEN") == "" {
+			return nil, errors.New("FITNESS_SECRET also needs FITNESS_HA_URL and FITNESS_HA_TOKEN")
+		}
+		return func(next http.Handler) http.Handler { return ingress.GuardSecret(secret, next) }, nil
+	}
+	allowed, err := netip.ParseAddr(env("FITNESS_ALLOWED_ADDR", ingress.SupervisorAddr.String()))
+	if err != nil {
+		return nil, err
+	}
+	return func(next http.Handler) http.Handler { return ingress.Guard(allowed, next) }, nil
 }
 
 // followZone keeps the days in the time zone that is set in Home Assistant. The one from
