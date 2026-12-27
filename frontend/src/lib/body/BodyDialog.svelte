@@ -6,11 +6,13 @@
   import { toField } from '../units.svelte'
   import { fromField, kinds as measured, type Body, type Entry, type Measure } from './body'
 
-  let { path, body, date, onsaved, onclose }: {
+  let { path, body, date, offered = {}, onsaved, onclose }: {
     path: string
     body: Body
     /** The day it opens on. */
     date: string
+    /** Sensor readings without a date, filled in where the day has no value yet. */
+    offered?: Partial<Record<Measure, number>>
     /** Gets the new state, and the entry as it was, for undoing. */
     onsaved: (next: Body, before: Entry, deleted: boolean) => void
     onclose: () => void
@@ -30,13 +32,14 @@
   const last = $derived(kinds.map((k) => body.entries.findLast((e) => e.date < day && e[k.id] !== null)?.[k.id]))
 
   const fill = () => kinds.map((k) => (entry[k.id] === null ? '' : toField(entry[k.id]!, k.unit, 'single')))
-  fields = untrack(fill)
+  const offer = () => fill().map((text, i) => text || (offered[kinds[i].id] ? toField(offered[kinds[i].id]!, kinds[i].unit, 'single') : ''))
+  fields = untrack(offer)
   /** As filled in. What nobody changed is kept as saved, also if it was typed in another unit. */
   let filled = untrack(fill)
 
   function move(to: string) {
     day = to
-    fields = fill()
+    fields = offer()
     filled = fill()
     problem = ''
   }
@@ -88,6 +91,7 @@
       {/each}
     </div>
     <p class="muted small">One of the three is enough. For a steady trend, measure at the same time of day.</p>
+    {#if Object.keys(offered).length}<p class="muted small">Filled in from your sensors, which do not say when you measured. Choose the day above.</p>{/if}
     {#if read.length}<p class="muted small">{read.join(' and ').replace(/^b/, 'B')} came from {read.length > 1 ? 'sensors' : 'a sensor'}. What you type here replaces it.</p>{/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     <button class="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>

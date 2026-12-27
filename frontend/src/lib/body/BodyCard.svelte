@@ -67,11 +67,16 @@
 
   /** The columns of the table: nobody needs an empty one. */
   const used = $derived(charts.map((c) => c.kind))
+  const unsaved = $derived((body?.unsaved ?? []).map((u) => ({ ...u, kind: kinds().find((k) => k.id === u.field)! })))
+  /** Readings that wait for someone to say which day they belong to. */
+  const offered = $derived(Object.fromEntries(unsaved.flatMap((u) => (u.value === null ? [] : [[u.field, u.value]]))))
+  let offering = $state(false)
   const signed = (by: number, unit: (n: number) => string) => (by < 0 ? '−' : '+') + unit(Math.abs(by))
 
   function saved(next: Body, before: Entry, deleted: boolean) {
     body = next
     editing = ''
+    offering = false
     toast = {
       text: deleted ? 'Measurements deleted' : 'Measurements saved',
       undo: async () => {
@@ -95,6 +100,29 @@
       </div>
       <button type="button" class="btn primary" onclick={() => (editing = body!.today)}>Add measurements</button>
     </header>
+    {#if unsaved.length}
+      <div class="unsaved">
+        <div>
+          {#each unsaved as u (u.field)}
+            <p>
+              {#if u.value === null}
+                <strong>{u.kind.name}:</strong> the sensor has no value that can be saved right now.
+              {:else}
+                <strong>{u.kind.name}: {format(u.value, u.kind)}</strong> from the sensor, not saved yet.
+              {/if}
+            </p>
+          {/each}
+          {#if unsaved.some((u) => u.reason === 'undated')}
+            <p class="muted small">The sensor does not say when you measured, and its first value can be old. Save it for the right day here. New values are saved by themselves on the day they arrive.</p>
+          {:else if unsaved.some((u) => u.reason === 'restart')}
+            <p class="muted small">Home Assistant was restarted, so it is not clear whether this is new. It is saved by itself once the phone sends it again.</p>
+          {/if}
+        </div>
+        {#if Object.keys(offered).length}
+          <button type="button" class="btn" onclick={() => ((offering = true), (editing = body!.today))}>Choose the day</button>
+        {/if}
+      </div>
+    {/if}
     {#if charts.length}
       <div class="tools">
         <div class="range" role="group" aria-label="Period of the measurements">
@@ -144,7 +172,7 @@
   </section>
 {/if}
 {#if body && editing}
-  <BodyDialog {path} {body} date={editing} onsaved={saved} onclose={() => (editing = '')} />
+  <BodyDialog {path} {body} date={editing} offered={offering ? offered : {}} onsaved={saved} onclose={() => ((editing = ''), (offering = false))} />
 {/if}
 <Toast bind:message={toast} />
 
@@ -161,6 +189,21 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
+  }
+  .unsaved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-radius: 14px;
+    background: var(--bg);
+  }
+  .unsaved > div {
+    flex: 1 1 260px;
+    display: grid;
+    gap: 0.25rem;
   }
   .private {
     display: flex;

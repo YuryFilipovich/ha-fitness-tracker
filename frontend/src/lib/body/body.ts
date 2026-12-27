@@ -11,7 +11,9 @@ export type Entry = {
   weight_auto: boolean
   fat_auto: boolean
 }
-export type Body = { on: boolean; today: string; saved: number; entries: Entry[]; sensors: { weight: string; fat: string } }
+/** What a sensor says that is not among the measurements, and why. */
+export type Unsaved = { field: 'weight_g' | 'fat_permille'; reason: 'no_value' | 'undated' | 'restart'; value: number | null }
+export type Body = { on: boolean; today: string; saved: number; entries: Entry[]; sensors: { weight: string; fat: string }; unsaved: Unsaved[] }
 
 export type Measure = 'weight_g' | 'fat_permille' | 'waist_mm'
 /** What can be measured, in the chosen units. The limits lie within those of the server. */

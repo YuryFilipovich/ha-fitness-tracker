@@ -38,7 +38,7 @@ Turn on **Weight, body fat and waist** in Settings, under **Features**. Then cho
 
 - The app reads them every five minutes. A day keeps its latest reading, and a value you typed is never replaced.
 - **Android** tells when you stepped on the scale, so each value goes to the right day, also when the phone sends it later. The newest one from the last 30 days is there at once.
-- **An iPhone** does not tell that. Its first value can be up to a year old, so the app skips it and starts with the next new value, which is saved for the day it arrives. Exactly the same weight twice in a row is not noticed; type it in if you want it.
+- **An iPhone** does not tell that. Its first value can be up to a year old, so Progress shows it and asks for the day. Each new value after that is saved for the day it arrives. Exactly the same weight twice in a row is not noticed; type it in if you want it.
 - The measurements in this app are private, the sensors are not: others may be able to see them in Home Assistant.
 
 ## Screens

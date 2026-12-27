@@ -51,7 +51,7 @@
   <SensorField label="Weight sensor (optional)" value={weight} {sensors} note={check('weight', weight)} onchange={(v) => (weight = v)} />
   <SensorField label="Body fat sensor (optional)" value={fat} {sensors} note={check('fat', fat)} onchange={(v) => (fat = v)} />
   <small class="muted">
-    {listNote || 'They usually come from the Home Assistant app on the phone. What you type yourself is never replaced. An iPhone does not tell when you stepped on the scale, so the app starts with the next new value and saves it for the day it arrives.'}
+    {listNote || 'They usually come from the Home Assistant app on the phone. What you type yourself is never replaced. An iPhone does not tell when you stepped on the scale, so Progress asks you which day its first value belongs to. New values are saved for the day they arrive.'}
   </small>
   {#if chosen.weight || chosen.fat || weight || fat}
     <small class="muted">The sensors themselves are not private: others in your home may be able to see them in Home Assistant.</small>

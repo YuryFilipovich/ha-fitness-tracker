@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.2
+
+- When a weight or body fat sensor gives a value that is not saved, Progress now shows the value and says why. An iPhone does not tell when you measured, so the first value waits there until you choose its day. In 0.17.0 it was skipped without a word.
+
 ## 0.17.1
 
 - Lists to choose from, such as the year, the phone for reminders or what a challenge counts, are now drawn by the app itself. An Android tablet could show them without a background, like the list of sensors before 0.16.2.

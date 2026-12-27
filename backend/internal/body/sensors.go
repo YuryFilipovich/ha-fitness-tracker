@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,6 +26,51 @@ var columns = map[metrics.Metric]struct {
 }{
 	metrics.Weight: {"weight_g", "weight_auto", minGrams, maxGrams},
 	metrics.Fat:    {"fat_permille", "fat_auto", minFat, maxFat},
+}
+
+// Why a reading is not saved.
+const (
+	noValue = "no_value" // missing, unavailable, no number, or no possible weight or body fat
+	undated = "undated"  // the first value of a sensor that does not tell when it was measured
+	restart = "restart"  // Home Assistant restarted and the phone has sent nothing since
+)
+
+// Unsaved is a reading that is not among the measurements.
+type Unsaved struct {
+	Field  string `json:"field"` // like the fields of Entry
+	Reason string `json:"reason"`
+	Value  *int64 `json:"value"` // nil with noValue
+}
+
+// unsaved leaves out what was typed in the meantime, also if it was rounded to 0.1 kg.
+func (a *Service) unsaved(person int64, login string, chosen Sensors, entries []Entry) []Unsaved {
+	out := []Unsaved{}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, s := range []sensor{{person, login, metrics.Weight, chosen.Weight}, {person, login, metrics.Fat, chosen.Fat}} {
+		u, ok := a.latest[s]
+		if !ok || u.Value != nil && slices.ContainsFunc(entries, func(e Entry) bool {
+			if s.metric == metrics.Weight {
+				return e.WeightG != nil && max(*e.WeightG-*u.Value, *u.Value-*e.WeightG) <= 50
+			}
+			return e.Fat != nil && *e.Fat == *u.Value
+		}) {
+			continue
+		}
+		out = append(out, u)
+	}
+	return out
+}
+
+// note keeps why a reading was not saved. An empty reason means that nothing is open.
+func (a *Service) note(s sensor, reason string, value *int64) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if reason == "" {
+		delete(a.latest, s)
+		return
+	}
+	a.latest[s] = Unsaved{columns[s.metric].value, reason, value}
 }
 
 // Run reads the chosen sensors until ctx is cancelled.
@@ -110,6 +156,7 @@ func (a *Service) Poll(ctx context.Context) error {
 	for _, s := range sensors {
 		r, ok := states[s.entityID].Reading(s.metric)
 		if c := columns[s.metric]; !ok || r.Value < float64(c.low) || r.Value > float64(c.high) {
+			a.note(s, noValue, nil)
 			continue
 		}
 		if err := a.handle(ctx, s, r, started); err != nil {
@@ -165,15 +212,19 @@ func (a *Service) handle(ctx context.Context, s sensor, r metrics.Reading, start
 	at, measured := r.Measured, sql.NullString{}
 	if at.IsZero() {
 		if last.Valid && last.Int64 == value {
+			// Either saved, or the first value, and then it is not among the measurements.
+			a.note(s, undated, &value)
 			return nil
 		}
 		var known bool
 		if at, known = r.SentAt(started); !known {
+			a.note(s, restart, &value)
 			return nil // it may be older than the last one, so wait for the phone
 		}
 	} else {
 		measured = sql.NullString{String: at.UTC().Format(time.RFC3339Nano), Valid: true}
 		if last.Valid && last.Int64 == value && lastTime == measured {
+			a.note(s, "", nil)
 			return nil
 		}
 	}
@@ -193,5 +244,13 @@ func (a *Service) handle(ctx context.Context, s sensor, r metrics.Reading, start
 		WHERE person_id = ? AND ha_user_id = ? AND metric = ?`, value, measured, s.person, s.login, s.metric); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if measured.Valid || last.Valid {
+		a.note(s, "", nil)
+	} else {
+		a.note(s, undated, &value)
+	}
+	return nil
 }

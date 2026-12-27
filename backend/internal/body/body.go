@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/YuryFilipovich/ha-fitness-tracker/backend/internal/day"
@@ -66,16 +67,21 @@ type answer struct {
 	Saved   int     `json:"saved"`
 	Entries []Entry `json:"entries"` // oldest first; empty while switched off
 	Sensors Sensors `json:"sensors"`
+	// Unsaved tells what the sensors say that is not among the measurements, and why.
+	Unsaved []Unsaved `json:"unsaved"`
 }
 
 type Service struct {
 	db  *sql.DB
 	src metrics.Source
 	now func() time.Time
+
+	mu     sync.Mutex
+	latest map[sensor]Unsaved // what the last look at each sensor could not save
 }
 
 func New(db *sql.DB, src metrics.Source, now func() time.Time) *Service {
-	return &Service{db, src, now}
+	return &Service{db: db, src: src, now: now, latest: map[sensor]Unsaved{}}
 }
 
 // Register adds the measurements. Every route answers 403 to anyone but the owner.
@@ -119,7 +125,7 @@ func (a *Service) get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Service) answer(w http.ResponseWriter, r *http.Request, person int64, login string) {
-	res := answer{Today: day.Of(a.now()), Entries: []Entry{}}
+	res := answer{Today: day.Of(a.now()), Entries: []Entry{}, Unsaved: []Unsaved{}}
 	if err := a.db.QueryRowContext(r.Context(), `SELECT
 		EXISTS (SELECT 1 FROM body_people WHERE person_id = ?1 AND ha_user_id = ?2),
 		(SELECT COUNT(*) FROM body_measurements WHERE person_id = ?1 AND ha_user_id = ?2),
@@ -149,6 +155,7 @@ func (a *Service) answer(w http.ResponseWriter, r *http.Request, person int64, l
 			web.ServerError(w, err)
 			return
 		}
+		res.Unsaved = a.unsaved(person, login, res.Sensors, res.Entries)
 	}
 	web.JSONIfChanged(w, r, res)
 }

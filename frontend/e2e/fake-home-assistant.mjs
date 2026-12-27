@@ -18,6 +18,9 @@ const sensors = [
   ['sensor.example_power', 'Example Power', '300', 'W'],
   ['sensor.example_weight', 'Example Weight', '72450', 'g', measured],
   ['sensor.example_body_fat', 'Example Body Fat', '24.31', '%', measured],
+  // An iPhone does not tell when.
+  ['sensor.example_undated_weight', 'Example Undated Weight', '68.3', 'kg'],
+  ['sensor.example_undated_body_fat', 'Example Undated Body Fat', '21.4', '%'],
   ['light.kitchen', 'Kitchen', 'on', undefined],
 ].map(([entity_id, friendly_name, state, unit_of_measurement, date]) => ({
   entity_id,

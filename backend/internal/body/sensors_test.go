@@ -184,6 +184,43 @@ func TestIPhoneDoesNotTellWhenItWasMeasured(t *testing.T) {
 	w.want("2027-03-12 79900* -", "2027-03-14 79500* -")
 }
 
+func TestUnsavedReadingsSayWhy(t *testing.T) {
+	w := newWorld(t)
+	w.ok("PUT", "/sensors", both)
+	unsaved := func(want string) {
+		t.Helper()
+		r := httptest.NewRequest("GET", "/api/people/1/body", nil)
+		r.RemoteAddr = "172.30.32.2:1234"
+		r.Header.Set("X-Remote-User-Id", "ann")
+		out := httptest.NewRecorder()
+		w.h.ServeHTTP(out, r)
+		if _, got, _ := strings.Cut(strings.TrimSpace(out.Body.String()), `"unsaved":`); got != want+"}" {
+			t.Errorf("got %s, want %s", got, want)
+		}
+	}
+	fat := `{"field":"fat_permille","reason":"no_value","value":null}`
+	w.send("2027-03-10 13:00", weightID, "80.44", "kg", "")
+	unsaved(`[{"field":"weight_g","reason":"undated","value":80440},` + fat + `]`)
+	w.s = New(w.db, w, w.s.now) // the app starts again
+	mux := http.NewServeMux()
+	w.s.Register(mux)
+	w.h = ingress.Guard(ingress.SupervisorAddr, mux)
+	w.poll()
+	unsaved(`[{"field":"weight_g","reason":"undated","value":80440},` + fat + `]`)
+	// Typed as it is shown, with one decimal.
+	w.ok("PUT", "/2027-03-09", `{"weight_g":80400}`)
+	unsaved(`[` + fat + `]`)
+
+	w.restart("2027-03-11 08:00", weightID, "79")
+	unsaved(`[{"field":"weight_g","reason":"restart","value":79000},` + fat + `]`)
+	w.send("2027-03-11 13:00", weightID, "79", "kg", "")
+	w.send("2027-03-11 13:00", fatID, "20", "%", "2027-03-11 12:00")
+	unsaved(`[]`)
+	w.want("2027-03-09 80400 -", "2027-03-11 79000* 200*")
+	w.ok("PUT", "", `{"on":false}`)
+	unsaved(`[]`)
+}
+
 func TestTypedValuesWinOverTheSensor(t *testing.T) {
 	w := newWorld(t)
 	w.ok("PUT", "/sensors", both)

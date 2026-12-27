@@ -132,6 +132,28 @@ test('weight and body fat come from sensors, and typed values win', async ({ pag
   expect(entries).toMatchObject([{ weight_g: 71_000, weight_auto: false, fat_permille: 243, fat_auto: true }])
 })
 
+test('a sensor without a date asks for the day of its first value', async ({ page, baseURL }) => {
+  const id = await person(page, 'Yvonne')
+  await login(page, 'yvonne', baseURL!)
+  expect((await page.request.put('api/me', { data: { person_id: id } })).ok()).toBe(true)
+  await page.request.put(`api/people/${id}/body`, { data: { on: true } })
+  await page.request.put(`api/people/${id}/body/sensors`, { data: { weight: 'sensor.example_undated_weight', fat: 'sensor.example_undated_body_fat' } })
+  await page.goto('')
+  await open(page, 'Progress')
+  const card = page.getByRole('region', { name: 'Measurements' })
+  await expect(card).toContainText('Weight: 68.3 kg from the sensor, not saved yet.')
+  await expect(card).toContainText('Body fat: 21.4% from the sensor, not saved yet.')
+  await button(page, 'Choose the day').tap()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Yesterday' }).tap()
+  await expect(dialog.getByLabel('Weight, kg')).toHaveValue('68.3')
+  await expect(dialog.getByLabel('Body fat, %')).toHaveValue('21.4')
+  await dialog.getByRole('button', { name: 'Save' }).tap()
+  await expect(dialog).toHaveCount(0)
+  await expect(card.locator('.figure')).toHaveText(['68.3 kg', '21.4%'])
+  await expect(card).not.toContainText('not saved yet')
+})
+
 test('an import shows what it would change and can be undone', async ({ page }) => {
   const id = await person(page, 'Ivy', { step_sensor: 'sensor.example_imported' })
   expect((await page.request.put(`api/people/${id}/days/2026-11-02`, { data: { steps: 4000 } })).ok()).toBe(true)
